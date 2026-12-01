@@ -976,7 +976,7 @@ class FramedDataset(Dataset):
         self.measurements = np.vstack(measurements_list)
         self.obs_descriptors = _framed_obs_descriptors(obs_descriptors, cond_descriptor, combos, labels)
         descriptors = dict(parse_input_descriptor(descriptors))
-        descriptors['noise'] = noise
+        descriptors['noise'] = [noise]  # wrapped: dataset descriptors become length-1 rdm_descriptors
         descriptors['is_framed'] = True
         descriptors['cond_descriptor'] = cond_descriptor
         descriptors['all_c_scale'] = all_c_scale
@@ -1000,7 +1000,7 @@ class FramedDataset(Dataset):
             sigma_k = sigmak_from_measurements(self,
                                                self.descriptors['cond_descriptor'],
                                                cv_desc,
-                                               self.descriptors['noise'])
+                                               self.descriptors['noise'][0])
         return sigma_k
 
     def get_framed_rdm_mask(self):

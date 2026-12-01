@@ -59,7 +59,8 @@ class TestFramedDataset(unittest.TestCase):
     def test_mask(self):
         mask = self.dataset_full.get_framed_rdm_mask()
         assert mask.shape == (self.n_stim + 2, self.n_stim + 2)
-        assert mask.sum() == 2 * (self.n_stim + 2) - 1
+        # rows and columns of the two framing patterns: (n+2)^2 - n^2 entries
+        assert mask.sum() == 4 * (self.n_stim + 2) - 4
         assert mask[0, 0] == 1
         assert mask[-1, -1] == 1
         assert mask[1, 1] == 0
