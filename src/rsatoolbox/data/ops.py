@@ -8,7 +8,7 @@ try:
     from typing import Literal  # pylint: disable=ungrouped-imports
 except ImportError:
     from typing_extensions import Literal
-from numpy import concatenate, repeat
+from numpy import array_equal, concatenate, empty, ndarray, repeat
 import rsatoolbox
 if TYPE_CHECKING:
     DESC_LEVEL = Union[Literal['obs'], Literal['set']]
@@ -57,13 +57,24 @@ def merge_datasets(sets: Union[List[Dataset], List[TemporalDataset]]
         obs_descs[k] = concatenate([ds.obs_descriptors[k] for ds in sets])
     dat_decs = dict()
     for k in _shared_descriptors(sets):
-        if len({s.descriptors[k] for s in sets}) == 1:
+        values = [ds.descriptors[k] for ds in sets]
+        try:
+            identical = len(set(values)) == 1
+        except TypeError:
+            identical = all(_descriptor_equal(value, values[0]) for value in values[1:])
+            if not identical:
+                # Keep each structured value together when repeating it by observation.
+                objects = empty(len(values), dtype=object)
+                for i, value in enumerate(values):
+                    objects[i] = value
+                values = objects
+        if identical:
             # descriptor always has the same value
             dat_decs[k] = ds0.descriptors[k]
         else:
             # descriptor varies across subsets, so repeat it by observation
             obs_descs[k] = repeat(
-                [ds.descriptors[k] for ds in sets],
+                values,
                 [ds.n_obs for ds in sets]
             )
     # order is important as long as TemporalDataset inherits from Dataset
@@ -83,6 +94,17 @@ def merge_datasets(sets: Union[List[Dataset], List[TemporalDataset]]
             channel_descriptors=deepcopy(ds0.channel_descriptors)
         )
     raise ValueError('Unsupported Dataset type')
+
+
+def _descriptor_equal(left, right):
+    """Compare structured descriptor values without flattening or string coercion."""
+    if isinstance(left, ndarray) or isinstance(right, ndarray):
+        return array_equal(left, right)
+    if isinstance(left, (list, tuple)) and isinstance(right, type(left)):
+        return len(left) == len(right) and all(_descriptor_equal(a, b) for a, b in zip(left, right))
+    if isinstance(left, dict) and isinstance(right, dict):
+        return left.keys() == right.keys() and all(_descriptor_equal(left[k], right[k]) for k in left)
+    return left == right
 
 
 def _shared_descriptors(
