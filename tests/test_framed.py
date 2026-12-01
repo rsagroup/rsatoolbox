@@ -45,25 +45,68 @@ class TestFramedDataset(unittest.TestCase):
     def test_full_shape(self):
         assert self.dataset_full.measurements.shape[0] == self.n_trials + self.n_fold * 2
 
+    def _framed_inds(self, ds):
+        labels = list(np.unique(ds.obs_descriptors['stim']))  # calc_rdm's (alphabetical) order
+        return labels.index('all_z'), labels.index('all_c')
+
     def test_sigmak(self):
         sigma_k_fromdata = self.dataset_full.get_sigmak(from_data=True, cv_desc='fold')
         sigma_k_notdata = self.dataset_full.get_sigmak(from_data=False, cv_desc='fold')
         assert sigma_k_fromdata.shape == (self.n_stim + 2, self.n_stim + 2)
         assert sigma_k_notdata.shape == (self.n_stim + 2, self.n_stim + 2)
-        assert sigma_k_fromdata[0, 0] == 0
-        assert sigma_k_fromdata[-1, -1] == 0
-        assert sigma_k_notdata[0, 0] == 0
-        assert sigma_k_notdata[-1, -1] == 0
-        assert sigma_k_notdata[1, 1] == 1
+        i_z, i_c = self._framed_inds(self.dataset_full)
+        for i in (i_z, i_c):
+            assert sigma_k_notdata[i, i] == 0
+            assert np.all(sigma_k_fromdata[i, :] == 0) and np.all(sigma_k_fromdata[:, i] == 0)
+        real = [i for i in range(self.n_stim + 2) if i not in (i_z, i_c)]
+        assert np.all(np.diag(sigma_k_notdata)[real] == 1)
+        assert np.all(np.diag(sigma_k_fromdata)[real] > 0)
 
     def test_mask(self):
         mask = self.dataset_full.get_framed_rdm_mask()
         assert mask.shape == (self.n_stim + 2, self.n_stim + 2)
         # rows and columns of the two framing patterns: (n+2)^2 - n^2 entries
         assert mask.sum() == 4 * (self.n_stim + 2) - 4
-        assert mask[0, 0] == 1
-        assert mask[-1, -1] == 1
-        assert mask[1, 1] == 0
+        i_z, i_c = self._framed_inds(self.dataset_full)
+        assert mask[i_z, i_z] == 1 and mask[i_c, i_c] == 1 and mask[i_z, i_c] == 1
+
+    def test_mask_matches_rdm_order(self):
+        # stimuli listed in reverse, so first-appearance order differs from calc_rdm's sorted order
+        import rsatoolbox.rdm as rsr
+        stim = np.repeat(np.arange(self.n_stim)[::-1], self.n_fold)
+        folds = np.tile(np.arange(self.n_fold), self.n_stim)
+        ds = rsd.FramedDataset(measurements=self.patterns_orig, obs_descriptors={'stim': stim, 'fold': folds},
+                               cond_descriptor='stim')
+        rdm = rsr.calc_rdm(ds, method='crossnobis', descriptor='stim', cv_descriptor='fold')
+        rdm_labels = list(rdm.pattern_descriptors['stim'])
+        mask = ds.get_framed_rdm_mask()
+        framed = [rdm_labels.index('all_z'), rdm_labels.index('all_c')]
+        expected = np.zeros_like(mask)
+        expected[framed, :] = expected[:, framed] = 1
+        np.testing.assert_array_equal(mask, expected)
+        sigma_k = ds.get_sigmak(from_data=True, cv_desc='fold')
+        for i in framed:
+            assert np.all(sigma_k[i, :] == 0)
+
+    def test_n_obs(self):
+        assert self.dataset_full.n_obs == self.dataset_full.measurements.shape[0]
+        assert self.dataset_basic.n_obs == self.n_trials
+
+    def test_labels_kept_without_framing(self):
+        np.testing.assert_array_equal(self.dataset_basic.obs_descriptors['stim'],
+                                      np.repeat(np.arange(self.n_stim), self.n_fold))
+
+    def test_label_collision(self):
+        with self.assertRaises(ValueError):
+            rsd.FramedDataset(measurements=self.patterns_orig[:2],
+                              obs_descriptors={'stim': np.array([1, '1'], dtype=object)},
+                              cond_descriptor='stim')
+
+    def test_noise_shape(self):
+        with self.assertRaises(ValueError):
+            rsd.FramedDataset(measurements=self.patterns_orig,
+                              obs_descriptors={'stim': np.repeat(np.arange(self.n_stim), self.n_fold)},
+                              cond_descriptor='stim', noise=np.eye(self.n_channel + 1))
 
     def test_framing_labels_and_order(self):
         stim = self.dataset_full.obs_descriptors['stim']

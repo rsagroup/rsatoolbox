@@ -903,17 +903,20 @@ class FramedDataset(Dataset):
     crossvalidation fold). Include a noise covariance matrix to scale the all-c based on the whitened patterns.
 
     Args:
-        measurements (numpy.ndarray): n_obs x n_channel x time 3d-array,
+        measurements (numpy.ndarray): n_obs x n_channel 2d-array (before the framing patterns are added),
         descriptors (dict):           descriptors (metadata)
         obs_descriptors (dict):       observation descriptors (all
             are array-like with shape = (n_obs,...))
         channel_descriptors (dict):   channel descriptors (all are
             array-like with shape = (n_channel,...))
-        cond_descriptor (str):    the obs_descriptor that delineates conditions in subsequent RSA analyses
+        cond_descriptor (str):    the obs_descriptor that delineates conditions in subsequent RSA analyses.
+            When framing patterns are added, its values are stored as strings (e.g. select with
+            subset_obs('stim', '2'), not 2), and conditions are ordered alphabetically as calc_rdm orders them.
         include_all_zeros (bool):        whether to add all-zero vectors to the dataset (default: True)
         all_c_scale (float or None):     the scaling factor the all-c vector to be inserted; this is the ratio
             of the norm of the all-c vector to the mean norm of the stimulus vectors. Put None to omit this vector.
-        noise (np.ndarray): voxel-by-voxel covariance matrix to be used for scaling the all-c (default: identity matrix)
+        noise (np.ndarray): channel-by-channel noise precision matrix (inverse covariance), as for the noise
+            argument of calc_rdm; used to whiten the patterns when scaling the all-c (default: identity matrix)
             (n_channel x n_channel)
         check_dims (bool):          whether to check the dimensions of the descriptors (default: True)
 
@@ -942,16 +945,16 @@ class FramedDataset(Dataset):
                              "be used to define experimental conditions in subsequent RSA analyses.")
         if noise is None:
             noise = np.eye(measurements.shape[1])
-        elif (type(noise) is not np.ndarray) or (len(noise.shape) != 2) or (noise.shape[0] != noise.shape[1]):
-            raise ValueError("Noise must be a square np.ndarray with shape (n_channel x n_channel), or "
+        elif (type(noise) is not np.ndarray) or (noise.shape != (measurements.shape[1], measurements.shape[1])):
+            raise ValueError("Noise must be a np.ndarray with shape (n_channel x n_channel), or "
                              "None for identity matrix.")
 
-        self.n_obs, self.n_channel = measurements.shape  # n_obs based on original number of observations
+        n_obs_orig, self.n_channel = measurements.shape
 
         if check_dims:
             check_descriptor_length_error(obs_descriptors,
                                           "obs_descriptors",
-                                          self.n_obs
+                                          n_obs_orig
                                           )
             check_descriptor_length_error(channel_descriptors,
                                           "channel_descriptors",
@@ -974,6 +977,7 @@ class FramedDataset(Dataset):
             labels.append('all_c')
 
         self.measurements = np.vstack(measurements_list)
+        self.n_obs = self.measurements.shape[0]  # includes the framing patterns
         self.obs_descriptors = _framed_obs_descriptors(obs_descriptors, cond_descriptor, combos, labels)
         descriptors = dict(parse_input_descriptor(descriptors))
         descriptors['noise'] = [noise]  # wrapped: dataset descriptors become length-1 rdm_descriptors
@@ -1001,6 +1005,10 @@ class FramedDataset(Dataset):
                                                self.descriptors['cond_descriptor'],
                                                cv_desc,
                                                self.descriptors['noise'][0])
+            # sigmak_from_measurements orders conditions by first appearance; reorder to calc_rdm's order
+            first_order = get_unique_unsorted(self.obs_descriptors[self.descriptors['cond_descriptor']])
+            perm = np.argsort(first_order, kind='stable')
+            sigma_k = sigma_k[np.ix_(perm, perm)]
         return sigma_k
 
     def get_framed_rdm_mask(self):
@@ -1015,9 +1023,9 @@ class FramedDataset(Dataset):
 
     def _get_framed_inds(self):
         """Utility function for getting the indices corresponding to the framing patterns; returns n_cond
-        as well for convenience."""
+        as well for convenience. Conditions are in sorted order, matching the RDMs returned by calc_rdm."""
         framed_inds = []
-        cond_order = list(get_unique_unsorted(self.obs_descriptors[self.descriptors['cond_descriptor']]))
+        cond_order = list(np.unique(self.obs_descriptors[self.descriptors['cond_descriptor']]))
         if 'all_z' in cond_order:
             framed_inds.append(cond_order.index('all_z'))
         if 'all_c' in cond_order:
@@ -1053,8 +1061,13 @@ def _framed_obs_descriptors(obs_descriptors, cond_descriptor, combos, labels):
     converted to strings, because numpy cannot hold the original values and the framing labels in one
     array in a way that np.unique can still sort."""
     cond = np.asarray(obs_descriptors[cond_descriptor])
-    if np.isin(['all_z', 'all_c'], cond.astype(str)).any():
-        raise ValueError("The cond_descriptor values 'all_z' and 'all_c' are reserved for the framing patterns.")
+    as_str = any(label is not None for label in labels)  # keep the original labels when nothing is added
+    if as_str:
+        cond_str = cond.astype(str)
+        if np.isin(['all_z', 'all_c'], cond_str).any():
+            raise ValueError("The cond_descriptor values 'all_z' and 'all_c' are reserved for the framing patterns.")
+        if len(set(cond.tolist())) != len(set(cond_str.tolist())):
+            raise ValueError("Distinct cond_descriptor values become equal as strings (e.g. 1 and '1').")
     other_descriptors = [key for key in obs_descriptors if key != cond_descriptor]
     n_combs = len(combos)
     new_obs = {}
@@ -1063,7 +1076,7 @@ def _framed_obs_descriptors(obs_descriptors, cond_descriptor, combos, labels):
         blocks = []
         for label in labels:
             if label is None:
-                blocks.append(values.astype(str) if key == cond_descriptor else values)
+                blocks.append(values.astype(str) if (key == cond_descriptor and as_str) else values)
             elif key == cond_descriptor:
                 blocks.append(np.array([label] * n_combs))
             else:
