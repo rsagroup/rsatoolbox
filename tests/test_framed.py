@@ -233,3 +233,91 @@ class TestFramedDataset(unittest.TestCase):
         rdms = rsr.calc_rdm(self.dataset_full, method='crossnobis', descriptor='stim',
                             cv_descriptor='fold')
         assert rdms.n_cond == self.n_stim + 2
+
+    def test_copy_and_sort_stored_rows(self):
+        original = self.dataset_full
+        copied = original.copy()
+        assert isinstance(copied, rsd.FramedDataset)
+        assert copied.sort_by('stim') is copied
+        order = np.argsort(original.obs_descriptors['stim'], kind='stable')
+        np.testing.assert_array_equal(copied.measurements, original.measurements[order])
+        np.testing.assert_array_equal(copied.get_sigmak(), original.get_sigmak())
+        copied.descriptors['noise'][0][0, 0] = 2
+        assert original.descriptors['noise'][0][0, 0] == 1
+
+    def test_observation_selections(self):
+        ds = self.dataset_full
+        for part in [ds.subset_obs('stim', ['1', 'all_c']), ds.subset_obs('stim', 'missing'),
+                     *ds.split_obs('stim')]:
+            assert isinstance(part, rsd.FramedDataset)
+            labels = np.unique(part.obs_descriptors['stim'])
+            selection = np.isin(ds.obs_descriptors['stim'], labels)
+            np.testing.assert_array_equal(part.measurements, ds.measurements[selection])
+            framed = np.isin(labels, ['all_c', 'all_z'])
+            assert part.descriptors['n_framing_patterns'] == framed.sum()
+            np.testing.assert_array_equal(part.get_framed_rdm_mask(), framed[:, None] | framed)
+            np.testing.assert_array_equal(np.diag(part.get_sigmak()), ~framed)
+        assert ds.descriptors['n_framing_patterns'] == 2
+
+    def test_channel_selections(self):
+        noise = np.diag([1., 2., 3.]) + 0.25
+        ds = rsd.FramedDataset(self.patterns_orig[:2, :3], noise=noise,
+                               obs_descriptors={'stim': [1, 2]}, cond_descriptor='stim',
+                               channel_descriptors={'roi': ['a', 'b', 'a']})
+        for part, inds in zip([ds.subset_channel('roi', 'a'), *ds.split_channel('roi')],
+                              [[0, 2], [0, 2], [1]]):
+            assert isinstance(part, rsd.FramedDataset)
+            np.testing.assert_array_equal(part.measurements, ds.measurements[:, inds])
+            np.testing.assert_array_equal(part.descriptors['noise'][0], noise[np.ix_(inds, inds)])
+        np.testing.assert_array_equal(ds.descriptors['noise'][0], noise)
+
+    def test_odd_even_stored_rows(self):
+        ds = self.dataset_full
+        plain = rsd.Dataset(ds.measurements, obs_descriptors=ds.obs_descriptors)
+        for method, keys in [('odd_even_split', ('stim',)),
+                             ('nested_odd_even_split', ('fold', 'stim'))]:
+            actual = getattr(ds, method)(*keys)
+            expected = getattr(plain, method)(*keys)
+            for part, reference in zip(actual, expected):
+                assert isinstance(part, rsd.FramedDataset)
+                np.testing.assert_array_equal(part.measurements, reference.measurements)
+                framed = np.isin(np.unique(reference.obs_descriptors['stim']), ['all_z', 'all_c'])
+                np.testing.assert_array_equal(np.diag(part.get_sigmak()), ~framed)
+        _, empty = ds.subset_obs('stim', '1').odd_even_split('stim')
+        assert empty.n_obs == 0 and empty.get_sigmak().shape == (0, 0)
+
+    def test_round_trip(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+        ds = self.dataset_full.subset_obs('stim', ['2', 'all_c'])
+        with TemporaryDirectory() as folder:
+            for fmt in ['pkl', 'hdf5']:
+                filename = str(Path(folder) / ('dataset.' + fmt))
+                ds.save(filename, file_type=fmt)
+                loaded = rsd.load_dataset(filename)
+                assert isinstance(loaded, rsd.FramedDataset)
+                np.testing.assert_array_equal(loaded.measurements, ds.measurements)
+                np.testing.assert_array_equal(loaded.obs_descriptors['stim'], ds.obs_descriptors['stim'])
+                assert isinstance(loaded.descriptors['noise'], list)
+                np.testing.assert_array_equal(loaded.descriptors['noise'], ds.descriptors['noise'])
+                np.testing.assert_array_equal(loaded.get_sigmak(), ds.get_sigmak())
+
+    def test_merge_framed_precision(self):
+        from rsatoolbox.data.ops import merge_datasets
+        first = self.dataset_full
+        second = first.copy()
+        merged = merge_datasets([first, second])
+        assert type(merged) is rsd.Dataset
+        np.testing.assert_array_equal(merged.measurements, np.vstack([first.measurements] * 2))
+        np.testing.assert_array_equal(merged.descriptors['noise'], first.descriptors['noise'])
+        second.descriptors['noise'][0][0, 0] = 2
+        merged = merge_datasets([first, second])
+        assert 'noise' not in merged.descriptors
+        assert len(merged.obs_descriptors['noise']) == merged.n_obs
+        for row, source in [(0, first), (first.n_obs, second)]:
+            np.testing.assert_array_equal(merged.obs_descriptors['noise'][row], source.descriptors['noise'])
+
+    def test_mixed_column_condition_collision(self):
+        with self.assertRaisesRegex(ValueError, 'one to one'):
+            rsd.FramedDataset(self.patterns_orig[:2], obs_descriptors={'stim': [[1], ['1']]},
+                              cond_descriptor='stim')
