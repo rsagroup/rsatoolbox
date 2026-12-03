@@ -1,3 +1,8 @@
+"""Inference subpackage for rsatoolbox.
+
+Exposes the evaluation and cross-validation functions so that they can be
+used directly under the subpackage name.
+"""
 from .bootstrap import bootstrap_sample
 from .bootstrap import bootstrap_sample_rdm
 from .bootstrap import bootstrap_sample_pattern

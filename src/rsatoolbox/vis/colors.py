@@ -4,6 +4,7 @@ Classic colormap ported from matlab rsatoolbox
 @author: iancharest
 """
 from __future__ import annotations
+from typing import Optional
 import numpy as np
 from skimage.color import rgb2hsv, hsv2rgb
 import matplotlib.pyplot as plt
@@ -11,21 +12,19 @@ from matplotlib.colors import ListedColormap
 from scipy.interpolate import interp1d
 
 
-def color_scale(n_cols: int, anchor_cols=None, monitor=False):
-    """ linearly interpolates between a set of given
-    anchor colours to give n_cols and displays them
-    if monitor is set
+def color_scale(n_cols: int, anchor_cols: Optional[np.ndarray] = None, monitor: bool = False) -> np.ndarray:
+    """Linearly interpolate between a set of given anchor colours to produce
+    `n_cols` colours and display them when `monitor` is set.
 
     Args:
-        n_cols (int): number of colors for the colormap
-        anchor_cols (numpy.ndarray, optional): what color space to
-            interpolate. Defaults to None.
-        monitor (boolean, optional): quick visualisation of the
-            resulting colormap. Defaults to False.
+        n_cols (int): Number of colors for the colormap.
+        anchor_cols (np.ndarray, optional): What color space to interpolate.
+            Defaults to None.
+        monitor (bool, optional): Quick visualisation of the resulting colormap.
+            Defaults to False.
 
     Returns:
-        numpy.ndarray: n_cols x 3 RGB array.
-
+        np.ndarray: n_cols x 3 RGB array.
     """
 
     if anchor_cols is None:
@@ -53,20 +52,21 @@ def color_scale(n_cols: int, anchor_cols=None, monitor=False):
     return cols
 
 
-def rdm_colormap_classic(n_cols: int = 256, monitor: bool = False):
-    """this function provides a convenient colormap for visualizing
-    dissimilarity matrices. it goes from blue to yellow and has grey for
-    intermediate values.
+def rdm_colormap_classic(n_cols: int = 256, monitor: bool = False) -> ListedColormap:
+    """Provides a convenient colormap for visualizing dissimilarity matrices,
+    going from blue to yellow with grey for intermediate values.
 
     Args:
-        n_cols (int, optional): precision of the colormap.
-        Defaults to 256.
+        n_cols (int, optional): Precision of the colormap.
+            Defaults to 256.
+        monitor (bool, optional): Quick visualisation of the resulting colormap.
+            Defaults to False.
 
     Returns:
-        [matplotlib ListedColormap]: this matplotlib color object can be
-        used as a cmap in any plot.
+        ListedColormap: This matplotlib color object can be used as a cmap in
+            any plot.
 
-    Example:
+    Examples:
         .. code-block:: python
 
             import numpy as np

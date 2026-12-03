@@ -27,7 +27,7 @@ def merge_datasets(sets: List[Dataset]) -> Dataset:
 
 def merge_datasets(sets: Union[List[Dataset], List[TemporalDataset]]
                    ) -> Union[Dataset, TemporalDataset]:
-    """Concatenate measurements to create one Dataset of the same type
+    """Concatenate measurements to create one Dataset of the same type.
 
     Only descriptors that exist on all subsets are assigned to the merged
     dataset.
@@ -88,7 +88,16 @@ def merge_datasets(sets: Union[List[Dataset], List[TemporalDataset]]
 def _shared_descriptors(
         datasets: Union[List[Dataset], List[TemporalDataset]],
         level: DESC_LEVEL = 'set') -> Set[str]:
-    """Find descriptors that all datasets have in common
+    """Find descriptors that all datasets have in common.
+
+    Args:
+        datasets (Union[List[Dataset], List[TemporalDataset]]): List of
+            Dataset or TemporalDataset objects.
+        level (DESC_LEVEL, optional): Descriptor level to share. Default is
+            'set'.
+
+    Returns:
+        Set[str]: The names of descriptors shared by all datasets.
     """
     if level == 'set':
         each_keys = [set(d.descriptors.keys()) for d in datasets]

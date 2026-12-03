@@ -1,4 +1,4 @@
-"""Conversions from rsatoolbox classes to pandas table objects
+"""Conversions from rsatoolbox classes to pandas table objects.
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING
@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 
 
 def rdms_to_df(rdms: RDMs) -> DataFrame:
-    """Create DataFrame representation of the RDMs object
+    """Create a DataFrame representation of the RDMs object.
 
     A column for:
     - dissimilarity

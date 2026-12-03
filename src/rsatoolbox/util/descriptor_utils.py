@@ -9,25 +9,23 @@ Some of these methods may convert numpy-array descriptors to list-types.
 @author: adkipnis
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Dict, List
+from typing import TYPE_CHECKING, Dict, List, Optional, Union
 from collections.abc import Iterable
 import numpy as np
 if TYPE_CHECKING:
-    DescriptorDict = Dict[str, List | np.ndarray]
+    DescriptorDict = Dict[str, Union[List, np.ndarray]]
 
 
-def bool_index(descriptor, value):
-    """
-    creates a boolean index vector where a descriptor has a value
+def bool_index(descriptor: Union[List, np.ndarray],
+               value: Union[float, int, List]) -> np.ndarray:
+    """Create a boolean index vector where a descriptor has a value.
 
     Args:
-        descriptor (list-like): descriptor vector
-        value:                  value or list of values to mark
+        descriptor (Union[List, np.ndarray]): Descriptor vector.
+        value (Union[float, int, List]): Value or list of values to mark.
 
     Returns:
-        numpy.ndarray:
-            bool_index: boolean index vector where descriptor == value
-
+        np.ndarray: Boolean index vector where ``descriptor == value``.
     """
     descriptor = np.array(descriptor)
     if isinstance(value, (list, tuple, np.ndarray)):
@@ -38,31 +36,28 @@ def bool_index(descriptor, value):
     return index
 
 
-def num_index(descriptor, value):
-    """
-    creates a boolean index vector where a descriptor has a value
+def num_index(descriptor: Union[List, np.ndarray],
+              value: Union[float, int, List]) -> np.ndarray:
+    """Create an integer index vector where a descriptor has a value.
 
     Args:
-        descriptor (list-like): descriptor vector
-        value:                  value or list of values to mark
+        descriptor (Union[List, np.ndarray]): Descriptor vector.
+        value (Union[float, int, List]): Value or list of values to mark.
 
     Returns:
-        numpy.ndarray:
-            bool_index: boolean index vector where descriptor == value
-
+        np.ndarray: Index vector of the positions where ``descriptor == value``.
     """
     return np.where(bool_index(descriptor, value))[0]
 
 
-def format_descriptor(descriptors):
-    """ formats a descriptor dictionary
+def format_descriptor(descriptors: dict) -> str:
+    """Format a descriptor dictionary as a string.
 
     Args:
-        descriptors(dict): the descriptor dictionary
+        descriptors (dict): The descriptor dictionary.
 
     Returns:
-        String: formatted string to show dict
-
+        str: A formatted string showing the dictionary.
     """
     string_descriptors = ''
     for entry in descriptors:
@@ -72,17 +67,20 @@ def format_descriptor(descriptors):
     return string_descriptors
 
 
-def parse_input_descriptor(descriptors):
-    """ parse input descriptor checks whether an input descriptors dictionary
-    is a dictionary. If it is None instead it is replaced by an empty dict.
-    Otherwise an error is raised.
+def parse_input_descriptor(descriptors: Optional[dict]) -> dict:
+    """Parse an input descriptor, ensuring it is a dictionary.
+
+    If the input is ``None`` it is replaced by an empty dict. Otherwise an
+    error is raised.
 
     Args:
-        descriptors(dict/None): the descriptor dictionary
+        descriptors (Optional[dict]): The descriptor dictionary.
 
     Returns:
-        dict: descriptor dictionary
+        dict: The descriptor dictionary.
 
+    Raises:
+        ValueError: If ``descriptors`` is not a dictionary.
     """
     if descriptors is None:
         descriptors = {}
@@ -91,18 +89,17 @@ def parse_input_descriptor(descriptors):
     return descriptors
 
 
-def check_descriptor_length(descriptor, n_element):
-    """
-    Checks whether the entries of a descriptor dictionary have the right length.
-    Converts single-strings to a list of 1 element.
+def check_descriptor_length(descriptor: dict, n_element: int) -> bool:
+    """Check whether the entries of a descriptor dictionary have the right length.
+
+    Single strings are converted to a list of one element.
 
     Args:
-        descriptor(dict): the descriptor dictionary
-        n_element: the correct length of the descriptors
+        descriptor (dict): The descriptor dictionary.
+        n_element (int): The correct length of the descriptors.
 
     Returns:
-        bool
-
+        bool: True if all entries have the right length, else False.
     """
     for k, v in descriptor.items():
         if isinstance(v, str):
@@ -112,17 +109,16 @@ def check_descriptor_length(descriptor, n_element):
     return True
 
 
-def subset_descriptor(descriptor, indices):
-    """
-    Retrieves a subset of a descriptor given by indices.
+def subset_descriptor(descriptor: dict,
+                      indices: Union[int, Iterable]) -> dict:
+    """Retrieve a subset of a descriptor given by indices.
 
     Args:
-        descriptor(dict): the descriptor dictionary
-        indices: the indices to be extracted
+        descriptor (dict): The descriptor dictionary.
+        indices (Union[int, Iterable]): The indices to be extracted.
 
     Returns:
-        extracted_descriptor(dict): the selected subset of the descriptor
-
+        dict: The selected subset of the descriptor.
     """
     extracted_descriptor = {}
     if isinstance(indices, Iterable):
@@ -134,17 +130,15 @@ def subset_descriptor(descriptor, indices):
     return extracted_descriptor
 
 
-def append_descriptor(descriptor, desc_new):
-    """
-    appends a descriptor to an existing one
+def append_descriptor(descriptor: dict, desc_new: dict) -> dict:
+    """Append a descriptor to an existing one.
 
     Args:
-        descriptor(dict): the descriptor dictionary, with list-like values
-        desc_new(dict): the descriptor dictionary to append
+        descriptor (dict): The descriptor dictionary, with list-like values.
+        desc_new (dict): The descriptor dictionary to append.
 
     Returns:
-        descriptor(dict): the longer descriptor
-
+        dict: The longer descriptor.
     """
     for k, v in descriptor.items():
         assert k in desc_new.keys(), f'appended descriptors misses key {k}'
@@ -153,18 +147,18 @@ def append_descriptor(descriptor, desc_new):
     return descriptor
 
 
-def check_descriptor_length_error(descriptor, name, n_element):
-    """
-    Raises an error if the given descriptor does not have the right length
+def check_descriptor_length_error(descriptor: Optional[dict],
+                                 name: str,
+                                 n_element: int) -> None:
+    """Raise an error if the given descriptor does not have the right length.
 
     Args:
-        descriptor(dict/None): the descriptor dictionary
-        name(String): Descriptor name used for error message
-        n_element: the desired descriptor length
+        descriptor (Optional[dict]): The descriptor dictionary.
+        name (str): Descriptor name used for the error message.
+        n_element (int): The desired descriptor length.
 
-    Returns:
-        ---
-
+    Raises:
+        AttributeError: If ``descriptor`` has mismatched dimensions.
     """
     if descriptor is not None:
         if not check_descriptor_length(descriptor, n_element):
@@ -172,9 +166,14 @@ def check_descriptor_length_error(descriptor, name, n_element):
                 name + " have mismatched dimension with measurements.")
 
 
-def dict_to_list(d_dict):
-    """
-    converts a dictionary from a hdf5 file to a list
+def dict_to_list(d_dict: dict) -> dict:
+    """Convert a dictionary read from an hdf5 file to a list-based dictionary.
+
+    Args:
+        d_dict (dict): The dictionary to convert.
+
+    Returns:
+        dict: The dictionary with its values converted to lists.
     """
     for k, v in d_dict.items():
         if isinstance(v, dict):
@@ -187,14 +186,14 @@ def dict_to_list(d_dict):
 
 
 def desc_eq(a: DescriptorDict, b: DescriptorDict) -> bool:
-    """Whether the two descriptor-style dictionaries are equal
+    """Check whether two descriptor-style dictionaries are equal.
 
     Args:
-        a (dict): Dictionary with list or array values
-        b (dict): Dictionary with list or array values
+        a (DescriptorDict): Dictionary with list or array values.
+        b (DescriptorDict): Dictionary with list or array values.
 
     Returns:
-        bool: True if the two dictionaries have the same keys and values
+        bool: True if the two dictionaries have the same keys and values.
     """
     if set(a.keys()) == set(b.keys()):
         return all(

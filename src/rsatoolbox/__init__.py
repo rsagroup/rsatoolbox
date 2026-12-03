@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-""" Top level package: Only imports and organisation
+"""Top level package: Only imports and organisation.
 """
 
 from importlib.metadata import version

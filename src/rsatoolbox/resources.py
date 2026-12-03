@@ -11,7 +11,10 @@ if TYPE_CHECKING:
 
 
 def get_style() -> Path:
-    """Returns the location of the mplstyle file for rsatoolbox
+    """Returns the location of the mplstyle file for rsatoolbox.
+
+    Returns:
+        Path: The file path to the `rdm.mplstyle` file.
     """
     ref = files('rsatoolbox') / 'vis/rdm.mplstyle'
     with as_file(ref) as fpath:

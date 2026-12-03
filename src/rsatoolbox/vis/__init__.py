@@ -1,3 +1,8 @@
+"""Visualization subpackage for rsatoolbox.
+
+Exposes the plotting functions so that they can be used directly under the
+subpackage name.
+"""
 from .rdm_plot import show_rdm, show_rdm_panel
 from .scatter_plot import show_scatter, show_2d, show_MDS, show_tSNE, show_iso
 from .model_plot import plot_model_comparison

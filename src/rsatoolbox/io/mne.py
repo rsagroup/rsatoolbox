@@ -7,13 +7,13 @@ if TYPE_CHECKING:
 
 
 def read_epochs(fpath: str) -> TemporalDataset:
-    """Create TemporalDataset from epochs in mne FIF file
+    """Create a TemporalDataset from epochs in an MNE FIF file.
 
     Args:
-        fpath (str): Full path to epochs file
+        fpath (str): Full path to epochs file.
 
     Returns:
-        TemporalDataset: dataset with epochs
+        TemporalDataset: The dataset with epochs.
     """
     # pylint: disable-next=import-outside-toplevel
     from mne import read_epochs as mne_read_epochs
@@ -27,13 +27,15 @@ def dataset_from_epochs(
             epochs: EpochsFIF,
             descriptors: Optional[Dict] = None
         ) -> TemporalDataset:
-    """Create TemporalDataset from MNE epochs object
+    """Create a TemporalDataset from an MNE epochs object.
 
     Args:
-        fpath (str): Full path to epochs file
+        epochs (EpochsFIF): MNE epochs object.
+        descriptors (Optional[Dict], optional): Additional descriptors.
+            Default is None.
 
     Returns:
-        TemporalDataset: dataset with epochs
+        TemporalDataset: The dataset with epochs.
     """
     descriptors = descriptors or dict()
     return TemporalDataset(
@@ -46,13 +48,13 @@ def dataset_from_epochs(
 
 
 def descriptors_from_bids_filename(fname: str) -> Dict[str, str]:
-    """parse a filename for BIDS-style entities
+    """Parse a filename for BIDS-style entities.
 
     Args:
-        fname (str): filename
+        fname (str): Filename.
 
     Returns:
-        Dict[str, str]: sub, run or task descriptors
+        Dict[str, str]: Sub, run or task descriptors.
     """
     descs = dict()
     for dname in ['sub', 'run', 'task']:

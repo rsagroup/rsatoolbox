@@ -24,30 +24,32 @@ def plot_timecourse(
         colored_conditions: Optional[list] = None,
         plot_individual_dissimilarities: Optional[bool] = None,
 ) -> Tuple[Figure, List[Axes]]:
-    """ plots the RDM movie for a given descriptor
+    """Plot the RDM movie for a given descriptor.
 
     Args:
-        rdms_data (rsatoolbox.rdm.RDMs): rdm movie
-        descriptor (str): name of the descriptor that created the rdm movie
-        n_t_display (int, optional): number of RDM time points to display. Defaults to 20.
-        fig_width (int, optional):  width of the figure (in inches). Defaults to None.
-        timecourse_plot_rel_height (int, optional): height of the timecourse plot (relative to
-            the rdm movie row).
-        time_formatted (List[str], optional): time points formatted as strings.
-            Defaults to None (i.e., rdms_data.time_descriptors['time'] is considered to
-            be in seconds)
-        colored_condiitons (list, optional): vector of pattern condition names to dissimilarities
-        according to a categorical model on colored_conditions Defaults to None.
-        plot_individual_dissimilarities (bool, optional): whether to plot the individual
-            dissimilarities. Defaults to None (i.e., False if colored_conditions is not
-            None, True otherwise).
+        rdms_data (RDMs): RDM movie.
+        descriptor (str): Name of the descriptor that created the RDM movie.
+        n_t_display (int, optional): Number of RDM time points to display.
+            Default is 20.
+        fig_width (Optional[int], optional): Width of the figure (in inches).
+            Default is None.
+        timecourse_plot_rel_height (Optional[int], optional): Height of the
+            timecourse plot (relative to the RDM movie row). Default is None.
+        time_formatted (Optional[List[str]], optional): Time points formatted as
+            strings. Default is None (i.e., rdms_data.time_descriptors['time']
+            is considered to be in seconds).
+        colored_conditions (Optional[list], optional): Vector of pattern
+            condition names mapped to dissimilarities according to a categorical
+            model on colored_conditions. Default is None.
+        plot_individual_dissimilarities (Optional[bool], optional): Whether to
+            plot the individual dissimilarities. Default is None (i.e., False if
+            colored_conditions is not None, True otherwise).
 
     Returns:
-        Tuple[matplotlib.figure.Figure, npt.ArrayLike, collections.defaultdict]:
-
-        Tuple of
-            - Handle to created figure
-            - Subplot axis handles from plt.subplots.
+        Tuple: (fig, axes)
+            fig (matplotlib.figure.Figure): Handle to the created figure.
+            axes (List[matplotlib.axes._axes.Axes]): Subplot axis handles from
+                plt.subplots.
     """
     # create labels
     time = rdms_data.rdm_descriptors['time']
@@ -141,7 +143,7 @@ def plot_timecourse(
 
 
 def unsquareform(a: NDArray) -> NDArray:
-    """Helper function; convert squareform to vector
+    """Convert a square-form matrix to a vector.
     """
     return a[np.nonzero(np.triu(a, k=1))]
 
@@ -151,6 +153,8 @@ def _map_colors(
         plot_individual_dissimilarities: Optional[bool],
         rdms: RDMs
 ) -> Tuple[bool, Dict[str, NDArray]]:
+    """Build the color mapping from categorical colored conditions.
+    """
     n_dissimilarity_elements = rdms.dissimilarities.shape[1]
     # color mapping from colored conditions
     if colored_conditions is not None:

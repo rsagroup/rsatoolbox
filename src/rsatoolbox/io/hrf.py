@@ -1,5 +1,6 @@
-"""Standard haemodynamic response function sampled at 100ms
+"""Standard haemodynamic response function sampled at 100ms.
 """
+from __future__ import annotations
 import numpy
 HRF = numpy.array([
         0.       ,  0.0000053,  0.0000355,  0.000104 ,  0.00022  ,

@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Model family graph visualization
+"""Model family graph visualization.
+
 TODO:
 1. labeling option binary or indicators
 2.
 """
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import bisect
 import operator as op
 from functools import reduce
@@ -14,22 +16,21 @@ import numpy as np
 import networkx as nx
 import matplotlib.pyplot as plt
 
+if TYPE_CHECKING:
+    from rsatoolbox.model.model_family import ModelFamily
+    from rsatoolbox.inference.result import Result
 
-def ncr(n, r):
-    """Calculates n choose r nCr.
 
-    Parameters
-    ----------
-    n : int
-        Total number of possible items
-    r : int
-        Number of items to choose
+def ncr(n: int, r: int) -> int:
+    """Calculate n choose r (nCr).
 
-    Returns
-    -------
-    int
-        Total number of possible ways of choosing r items from n items (n>r)
+    Args:
+        n (int): Total number of possible items.
+        r (int): Number of items to choose.
 
+    Returns:
+        int: Total number of possible ways of choosing r items from n items
+            (n>r).
     """
     r = min(r, n-r)
     numer = reduce(op.mul, range(n, n-r, -1), 1)
@@ -37,23 +38,17 @@ def ncr(n, r):
     return numer // denom
 
 
-def get_node_position(index, num_models):
-    """Get node position of a family member in model family graph visualization
+def get_node_position(index: int, num_models: int) -> tuple[float, int]:
+    """Get node position of a family member in a model family graph.
 
-    Parameters
-    ----------
-    index : int
-        index of the family member
-    num_models : int
-        number of models
-    family_size : int
-        total number of family members
+    Args:
+        index (int): Index of the family member.
+        num_models (int): Number of models.
 
-    Returns
-    -------
-    tuple
-        x,y coordinates of the node
-
+    Returns:
+        tuple: (x, y)
+            x (float): The x coordinate of the node.
+            y (int): The y coordinate of the node.
     """
     family_bounds = []
     num_members_at_level = []
@@ -73,23 +68,20 @@ def get_node_position(index, num_models):
     return pos
 
 
-def show_family_graph(model_family, results, node_labels='presence',
-                      node_property="color", method='corr', **kwargs):
-    """visualizes the model family results in a graph
+def show_family_graph(model_family: ModelFamily, results: Result,
+                      node_labels: str = 'presence',
+                      node_property: str = "color", method: str = 'corr',
+                      **kwargs) -> None:
+    """Visualize the model family results in a graph.
 
-    Parameters
-    ----------
-    model_family : model_family object
-        Model family for which we need to visualize the graph
-    results : results object
-        Evaluation results
-    node_property : string
-        To ilustrate evaluation results of each node by either color or area
-
-    Returns
-    -------
-    None
-
+    Args:
+        model_family (ModelFamily): Model family for which to visualize the graph.
+        results (Result): Evaluation results.
+        node_labels (str, optional): Labeling mode ('presence' or 'binary').
+            Default is 'presence'.
+        node_property (str, optional): How to illustrate the evaluation results
+            of each node, either 'color' or 'area'. Default is 'color'.
+        method (str, optional): Comparison method. Default is 'corr'.
     """
     G = nx.DiGraph()
     scores_model_family = np.mean(results.evaluations, axis=2)[0]

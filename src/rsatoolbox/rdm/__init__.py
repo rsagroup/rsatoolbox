@@ -1,3 +1,8 @@
+"""RDM subpackage for rsatoolbox.
+
+Exposes the RDM classes and dissimilarity calculations so that they can be
+used directly under the subpackage name.
+"""
 from .rdms import RDMs
 from .rdms import concat
 from .rdms import get_categorical_rdm

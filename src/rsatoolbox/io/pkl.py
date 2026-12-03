@@ -1,5 +1,4 @@
-"""
-saving to and reading from pickle files
+"""Saving to and reading from pickle files.
 """
 from __future__ import annotations
 from typing import Union, Dict, IO
@@ -11,13 +10,11 @@ import pickle
 
 
 def write_dict_pkl(fhandle: Union[str, IO], dictionary: Dict) -> None:
-    """ writes a nested dictionary containing strings & arrays as data into
-    a pickle file
+    """Write a nested dictionary of strings and arrays to a pickle file.
 
     Args:
-        file: a filename or opened writable file
-        dictionary(dict): the dict to be saved
-
+        fhandle (Union[str, IO]): A filename or an opened writable file handle.
+        dictionary (Dict): The dictionary to be saved.
     """
     if isinstance(fhandle, str):
         fhandle = open(fhandle, 'wb')
@@ -26,16 +23,13 @@ def write_dict_pkl(fhandle: Union[str, IO], dictionary: Dict) -> None:
 
 
 def read_dict_pkl(fhandle: Union[str, IO]) -> Dict:
-    """ writes a nested dictionary containing strings & arrays as data into
-    a pickle file
+    """Read a nested dictionary of strings and arrays from a pickle file.
 
     Args:
-        file: a filename or opened readable file
+        fhandle (Union[str, IO]): A filename or an opened readable file handle.
 
     Returns:
-        dictionary(dict): the loaded dict
-
-
+        Dict: The loaded dictionary.
     """
     if isinstance(fhandle, str):
         fhandle = open(fhandle, 'rb')

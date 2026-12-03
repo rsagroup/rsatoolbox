@@ -6,6 +6,8 @@ https://github.com/machow/pysearchlight
 
 @author: Daniel Lindh
 """
+from __future__ import annotations
+from typing import TYPE_CHECKING, Callable, List, Optional, Union
 import numpy as np
 from scipy.spatial.distance import cdist
 from tqdm import tqdm
@@ -13,23 +15,32 @@ from joblib import Parallel, delayed
 from rsatoolbox.data.dataset import Dataset
 from rsatoolbox.rdm.calc import calc_rdm
 from rsatoolbox.rdm import RDMs
+if TYPE_CHECKING:
+    from rsatoolbox.model import Model
 
 
-def _get_searchlight_neighbors(mask, center, radius=3, truncate_at_boundary=False):
-    """Return indices for searchlight where distance
-        between a voxel and their center < radius (in voxels)
+def _get_searchlight_neighbors(mask: np.ndarray, center: np.ndarray,
+                               radius: int = 3,
+                               truncate_at_boundary: bool = False) -> tuple:
+    """Return the searchlight voxel indices around a center.
+
+    Indices for which the distance between a voxel and the center is less than
+    ``radius`` (in voxels) are returned.
 
     Args:
-        center (index):  point around which to make searchlight sphere
-        radius (int): radius of the searchlight sphere in voxels
-        truncate_at_boundary (bool): if True, only include voxels where mask is True.
-            if False (default), include all voxels within radius regardless of mask value.
-            Setting to True addresses issue #466 by preventing searchlights from including
-            voxels outside the mask boundary.
+        mask (np.ndarray): 3-dimensional binary brain mask.
+        center (np.ndarray): Point around which to build the searchlight sphere.
+        radius (int, optional): Radius of the searchlight sphere in voxels.
+            Default is 3.
+        truncate_at_boundary (bool, optional): If True, only include voxels
+            where the mask is True. If False (default), include all voxels
+            within the radius regardless of the mask value. Setting to True
+            addresses issue #466 by preventing searchlights from including voxels
+            outside the mask boundary.
 
     Returns:
-        list: the list of volume indices that respect the
-                searchlight radius for the input center.
+        tuple: The volume indices that respect the searchlight radius for the
+            input center.
     """
     center = np.array(center)
     mask_shape = mask.shape
@@ -61,42 +72,38 @@ def _get_searchlight_neighbors(mask, center, radius=3, truncate_at_boundary=Fals
     return tuple(within_radius.T.astype(int).tolist())
 
 
-def get_volume_searchlight(mask, radius=2, threshold=1.0, truncate_at_boundary=False):
-    """
-    Searches through the non-zero voxels of the mask, selects centers where
-    proportion of sphere voxels >= self.threshold.
+def get_volume_searchlight(mask: np.ndarray, radius: int = 2,
+                           threshold: float = 1.0,
+                           truncate_at_boundary: bool = False) -> tuple:
+    """Find searchlight centers in the non-zero voxels of a mask.
+
+    Searches through the non-zero voxels of the mask and selects centers where
+    the proportion of sphere voxels inside the mask is at least ``threshold``.
 
     Args:
-
-        mask ([numpy array]): binary brain mask
-
-        radius (int, optional): the radius of each searchlight, defined in voxels.
-        Defaults to 2.
-
-        threshold (float, optional): Threshold of the proportion of voxels that need to
-        be inside the brain mask in order for it to be
-        considered a good searchlight center.
-        Values go between 0.0 - 1.0 where 1.0 means that
-        100% of the voxels need to be inside
-        the brain mask.
-        Defaults to 1.0.
-
-        truncate_at_boundary (bool, optional): if True, searchlight spheres will only
-        include voxels where the mask is True, effectively truncating spheres at
-        the mask boundary. if False (default), spheres include all voxels within
-        the radius regardless of mask value (maintains backward compatibility).
-        When False and threshold < 1.0, this can lead to artifacts as reported in
-        issue #466. Setting to True fixes this but may require accounting for
-        different variance characteristics in second-level analysis.
-        Defaults to False.
+        mask (np.ndarray): 3-dimensional binary brain mask.
+        radius (int, optional): The radius of each searchlight, in voxels.
+            Default is 2.
+        threshold (float, optional): Threshold of the proportion of voxels that
+            need to be inside the brain mask for a center to be accepted. Values
+            range from 0.0 to 1.0, where 1.0 means that 100% of the voxels need
+            to be inside the brain mask. Default is 1.0.
+        truncate_at_boundary (bool, optional): If True, searchlight spheres only
+            include voxels where the mask is True, effectively truncating spheres
+            at the mask boundary. If False (default), spheres include all voxels
+            within the radius regardless of the mask value (maintains backward
+            compatibility). When False and threshold < 1.0, this can lead to
+            artifacts as reported in issue #466. Setting to True fixes this but
+            may require accounting for different variance characteristics in
+            second-level analysis. Default is False.
 
     Returns:
-        numpy array: array of centers of size n_centers x 3
+        tuple: (centers, neighbors)
 
-        list: list of lists with neighbors - the length of the list will correspond to:
-        n_centers x 3 x n_neighbors
+            centers (np.ndarray): Array of centers of size n_centers x 3.
+            neighbors (list): List of lists of neighbour indices, of length
+            n_centers x 3 x n_neighbors.
     """
-
     mask = np.array(mask)
     assert mask.ndim == 3, "Mask needs to be a 3-dimensional numpy array"
 
@@ -105,7 +112,8 @@ def get_volume_searchlight(mask, radius=2, threshold=1.0, truncate_at_boundary=F
     good_neighbors = []
 
     for center in tqdm(centers, desc='Finding searchlights...'):
-        neighbors = _get_searchlight_neighbors(mask, center, radius, truncate_at_boundary)
+        neighbors = _get_searchlight_neighbors(mask, center, radius,
+                                               truncate_at_boundary)
         if mask[neighbors].mean() >= threshold:
             good_centers.append(center)
             good_neighbors.append(neighbors)
@@ -122,34 +130,30 @@ def get_volume_searchlight(mask, radius=2, threshold=1.0, truncate_at_boundary=F
     return centers, neighbors
 
 
-def get_searchlight_RDMs(data_2d, centers, neighbors, events,
-                         method='correlation', verbose=True):
-    """Iterates over all the searchlight centers and calculates the RDM
+def get_searchlight_RDMs(data_2d: np.ndarray, centers: np.ndarray,
+                         neighbors: list, events: np.ndarray,
+                         method: str = 'correlation',
+                         verbose: bool = True) -> RDMs:
+    """Iterate over all searchlight centers and calculate the RDMs.
 
     Args:
-
-        data_2d (2D numpy array): brain data,
-        shape n_observations x n_channels (i.e. voxels/vertices)
-
-        centers (1D numpy array): center indices for all searchlights as provided
-        by rsatoolbox.util.searchlight.get_volume_searchlight
-
-        neighbors (list): list of lists with neighbor voxel indices for all searchlights
-        as provided by rsatoolbox.util.searchlight.get_volume_searchlight
-
-        events (1D numpy array): 1D array of length n_observations
-
-        method (str, optional): distance metric,
-        see rsatoolbox.rdm.calc for options. Defaults to 'correlation'.
-
-        verbose (bool, optional): Defaults to True.
+        data_2d (np.ndarray): Brain data, shape n_observations x n_channels
+            (i.e. voxels/vertices).
+        centers (np.ndarray): Center indices for all searchlights as provided by
+            ``rsatoolbox.util.searchlight.get_volume_searchlight``.
+        neighbors (list): List of lists of neighbour voxel indices for all
+            searchlights as provided by
+            ``rsatoolbox.util.searchlight.get_volume_searchlight``.
+        events (np.ndarray): 1D array of length n_observations.
+        method (str, optional): Distance metric, see
+            ``rsatoolbox.rdm.calc`` for options. Default is 'correlation'.
+        verbose (bool, optional): Default is True.
 
     Returns:
-        RDM [rsatoolbox.rdm.RDMs]: RDMs object with the RDM for each searchlight
-                              the RDM.rdm_descriptors['voxel_index']
-                              describes the center voxel index each RDM is associated with
+        RDMs: RDMs object holding the RDM for each searchlight. The
+            ``rdm_descriptors['voxel_index']`` describes the center voxel index
+            each RDM is associated with.
     """
-
     data_2d, centers = np.array(data_2d), np.array(centers)
     n_centers = centers.shape[0]
 
@@ -203,27 +207,28 @@ def get_searchlight_RDMs(data_2d, centers, neighbors, events,
     return SL_rdms
 
 
-def evaluate_models_searchlight(sl_RDM, models, eval_function, method='corr', theta=None, n_jobs=1):
-    """evaluates each searchlighth with the given model/models
+def evaluate_models_searchlight(sl_RDM: RDMs,
+                                models: Union[Model, List[Model]],
+                                eval_function: Callable, method: str = 'corr',
+                                theta: Optional[np.ndarray] = None,
+                                n_jobs: int = 1) -> list:
+    """Evaluate each searchlight with the given model or models.
 
     Args:
-
-        sl_RDM ([rsatoolbox.rdm.RDMs]): RDMs object
-        as computed by rsatoolbox.util.searchlight.get_searchlight_RDMs
-
-        models ([rsatoolbox.model]: models to evaluate - can also be list of models
-
-        eval_function (rsatoolbox.inference evaluation-function): [description]
-
-        method (str, optional): see rsatoolbox.rdm.compare for specifics. Defaults to 'corr'.
-
-        n_jobs (int, optional): how many jobs to run. Defaults to 1.
+        sl_RDM (RDMs): RDMs object as computed by
+            ``rsatoolbox.util.searchlight.get_searchlight_RDMs``.
+        models (Union[Model, List[Model]]): Model(s) to evaluate - can also be a
+            list of models.
+        eval_function (Callable): An rsatoolbox.inference evaluation function.
+        method (str, optional): See ``rsatoolbox.rdm.compare`` for specifics.
+            Default is 'corr'.
+        theta (Optional[np.ndarray], optional): Model parameters to use. Default
+            is None.
+        n_jobs (int, optional): How many jobs to run in parallel. Default is 1.
 
     Returns:
-
-        list: list of with the model evaluation for each searchlight center
+        list: The model evaluation for each searchlight center.
     """
-
     results = Parallel(n_jobs=n_jobs)(
         delayed(eval_function)(
             models, x, method=method, theta=theta) for x in tqdm(

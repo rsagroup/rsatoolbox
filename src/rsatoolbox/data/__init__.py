@@ -1,3 +1,8 @@
+"""Data subpackage for rsatoolbox.
+
+Exposes the dataset and its operations so that they can be used directly
+under the subpackage name.
+"""
 from .computations import average_dataset
 from .computations import average_dataset_by
 from .dataset import Dataset

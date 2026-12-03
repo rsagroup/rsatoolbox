@@ -23,6 +23,20 @@ def _build_rdms(
             cv: Optional[str] = None,
             noise: Optional[NDArray] = None
         ) -> RDMs:
+    """Builds RDMs for a given dataset and method.
+
+    Args:
+        utv: The unit total value.
+        ds: The dataset to use.
+        method: The dissimilarity measure to use.
+        obs_desc_name: The name of the observation descriptor to use for averaging.
+        obs_desc_vals: The values of the observation descriptor.
+        cv: The name of the cross-validation descriptor.
+        noise: The noise descriptor.
+
+    Returns:
+        RDMs: The built RDMs.
+    """
     rdms = RDMs(
         dissimilarities=np.array([utv]),
         dissimilarity_measure=method,
@@ -60,6 +74,16 @@ def _averaging_occurred(
             obs_desc_name: str | None,
             obs_desc_vals: NDArray | None
         ) -> bool:
+    """Checks if averaging occurred for the given observation descriptor.
+
+    Args:
+        ds: The dataset.
+        obs_desc_name: The name of the observation descriptor.
+        obs_desc_vals: The values of the observation descriptor.
+
+    Returns:
+        bool: True if averaging occurred, False otherwise.
+    """
     if obs_desc_name is None:
         return False
     orig_obs_desc_vals = ds.obs_descriptors[obs_desc_name]
