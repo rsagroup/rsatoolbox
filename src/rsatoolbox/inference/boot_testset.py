@@ -1,11 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-boostrap-testset evaluation methods
-variants of taking a bootstrap sample and taking the unsampled patterns as
-a testset
+"""Bootstrap-testset evaluation methods.
+
+Variants of taking a bootstrap sample and taking the unsampled patterns as
+a test set.
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, Optional, Callable
 import numpy as np
 from rsatoolbox.util.inference_util import input_check_model
 from .bootstrap import bootstrap_sample
@@ -13,27 +15,36 @@ from .bootstrap import bootstrap_sample_rdm
 from .bootstrap import bootstrap_sample_pattern
 from .evaluate import crossval
 
+if TYPE_CHECKING:
+    from rsatoolbox.model.model import Model
+    from rsatoolbox.rdm.rdms import RDMs
 
-def bootstrap_testset(models, data, method='cosine', fitter=None, N=1000,
-                      pattern_descriptor=None, rdm_descriptor=None):
-    """takes a bootstrap sample and evaluates on the rdms and patterns not
-    sampled
-    also returns the size of each test_set to allow later weighting
-    or selection if this is desired.
+
+def bootstrap_testset(models: Model, data: RDMs, method: str = 'cosine',
+                      fitter: Optional[Callable] = None, N: int = 1000,
+                      pattern_descriptor: Optional[str] = None,
+                      rdm_descriptor: Optional[str] = None) -> tuple[
+                          np.ndarray, np.ndarray, np.ndarray]:
+    """Take a bootstrap sample and evaluate on the unsampled RDMs and patterns.
+
+    Also returns the size of each test_set to allow later weighting or
+    selection if this is desired.
 
     Args:
-        models(rsatoolbox.model.Model): Models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
+        models (Model): Models to be evaluated.
+        data (RDMs): RDM data to use.
+        method (str, optional): Comparison method to use. Default is 'cosine'.
+        fitter (Optional[Callable], optional): Fitting function. Default is None.
+        pattern_descriptor (Optional[str], optional): Descriptor to group
+            patterns. Default is None.
+        rdm_descriptor (Optional[str], optional): Descriptor to group RDMs.
+            Default is None.
 
     Returns:
-        numpy.ndarray: vector of evaluations of length N
-        numpy.ndarray: n_rdm for each test_set
-        numpy.ndarray: n_pattern for each test_set
-
+        tuple: (evaluations, n_rdm, n_pattern)
+            evaluations (np.ndarray): Vector of evaluations of length N.
+            n_rdm (np.ndarray): Number of RDMs for each test_set.
+            n_pattern (np.ndarray): Number of patterns for each test_set.
     """
     models, evaluations, _, fitter = input_check_model(models, None, fitter, N)
     n_rdm = np.zeros(N, dtype=int)
@@ -70,24 +81,28 @@ def bootstrap_testset(models, data, method='cosine', fitter=None, N=1000,
     return evaluations, n_rdm, n_pattern
 
 
-def bootstrap_testset_pattern(models, data, method='cosine', fitter=None,
-                              N=1000, pattern_descriptor=None):
-    """takes a bootstrap sample and evaluates on the patterns not
-    sampled
-    also returns the size of each test_set to allow later weighting
-    or selection if this is desired.
+def bootstrap_testset_pattern(models: Model, data: RDMs, method: str = 'cosine',
+                              fitter: Optional[Callable] = None, N: int = 1000,
+                              pattern_descriptor: Optional[str] = None) -> tuple[
+                                  np.ndarray, np.ndarray]:
+    """Take a bootstrap sample and evaluate on the unsampled patterns.
+
+    Also returns the size of each test_set to allow later weighting or
+    selection if this is desired.
 
     Args:
-        models(rsatoolbox.model.Model): Model to be evaluated
-        datat(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function for the model
-        pattern_descriptor(string): descriptor to group patterns
+        models (Model): Model to be evaluated.
+        data (RDMs): RDM data to use.
+        method (str, optional): Comparison method to use. Default is 'cosine'.
+        fitter (Optional[Callable], optional): Fitting function for the model.
+            Default is None.
+        pattern_descriptor (Optional[str], optional): Descriptor to group
+            patterns. Default is None.
 
     Returns:
-        numpy.ndarray: vector of evaluations of length
-        numpy.ndarray: n_pattern for each test_set
-
+        tuple: (evaluations, n_pattern)
+            evaluations (np.ndarray): Vector of evaluations.
+            n_pattern (np.ndarray): Number of patterns for each test_set.
     """
     models, evaluations, _, fitter = input_check_model(models, None, fitter, N)
     n_pattern = np.zeros(N, dtype=int)
@@ -114,24 +129,29 @@ def bootstrap_testset_pattern(models, data, method='cosine', fitter=None,
     return evaluations, n_pattern
 
 
-def bootstrap_testset_rdm(models, data, method='cosine', fitter=None, N=1000,
-                          rdm_descriptor=None):
-    """takes a bootstrap sample and evaluates on the patterns not
-    sampled
-    also returns the size of each test_set to allow later weighting
-    or selection if this is desired.
+def bootstrap_testset_rdm(models: Model, data: RDMs, method: str = 'cosine',
+                          fitter: Optional[Callable] = None, N: int = 1000,
+                          rdm_descriptor: Optional[str] = None) -> tuple[
+                              np.ndarray, np.ndarray]:
+    """Take a bootstrap sample and evaluate on the unsampled RDMs.
+
+    Also returns the size of each test_set to allow later weighting or
+    selection if this is desired.
 
     Args:
-        model(rsatoolbox.model.Model): Model to be evaluated
-        datat(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function for the model
-        pattern_descriptor(string): descriptor to group patterns
+        models (Model): Model to be evaluated.
+        data (RDMs): RDM data to use.
+        method (str, optional): Comparison method to use. Default is 'cosine'.
+        fitter (Optional[Callable], optional): Fitting function for the model.
+            Default is None.
+        N (int, optional): Number of bootstrap samples. Default is 1000.
+        rdm_descriptor (Optional[str], optional): Descriptor to group RDMs.
+            Default is None.
 
     Returns:
-        numpy.ndarray: vector of evaluations of length
-        numpy.ndarray: n_pattern for each test_set
-
+        tuple: (evaluations, n_rdm)
+            evaluations (np.ndarray): Vector of evaluations.
+            n_rdm (np.ndarray): Number of RDMs for each test_set.
     """
     models, evaluations, _, fitter = input_check_model(models, None, fitter, N)
     n_rdm = np.zeros(N, dtype=int)

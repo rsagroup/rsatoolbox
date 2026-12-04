@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Parameter fitting methods for models
-"""
+"""Parameter fitting methods for models."""
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, Any, Callable, Optional, Tuple, Union
 import numpy as np
 import scipy.optimize as opt
 import scipy.sparse
@@ -11,10 +11,13 @@ from rsatoolbox.rdm import compare
 from rsatoolbox.util.matrix import get_v
 from rsatoolbox.util.pooling import pool_rdm
 from rsatoolbox.util.rdm_utils import _parse_nan_vectors
+if TYPE_CHECKING:
+    from rsatoolbox.model.model import Model
+    from rsatoolbox.rdm.rdms import RDMs
 
 
 class Fitter:
-    """Object to specify a fitting function and parameters
+    """Object to specify a fitting function and parameters.
 
     Effectively this gives the user a convenient way to specify fitting
     functions with different settings than the defaults.
@@ -44,54 +47,76 @@ class Fitter:
     For a general introduction to flexible models see demo_flex.
     """
 
-    def __init__(self, fit_fun, **kwargs):
+    def __init__(self, fit_fun: Callable, **kwargs: Any) -> None:
+        """Stores the fitting function and the keyword arguments to set."""
         self.fit_fun = fit_fun
         self.kwargs = kwargs
 
-    def __call__(self, model, data, *args, **more_args):
+    def __call__(self, model: Model, data: RDMs, *args: Any,
+                 **more_args: Any) -> Union[np.ndarray, int]:
+        """Calls the fitting function with the stored keyword arguments.
+
+        Args:
+            model (Model): model to be fit.
+            data (RDMs): Data to fit to.
+            *args: further positional arguments for the fitting function.
+            **more_args: further keyword arguments for the fitting function.
+
+        Returns:
+            Union[np.ndarray, int]: the fitted parameters.
+        """
         return self.fit_fun(model, data, *args, **more_args, **self.kwargs)
 
 
-def fit_mock(model, data, method='cosine', pattern_idx=None,
-             pattern_descriptor=None, sigma_k=None):
-    """ formally acceptable fitting method which always returns a vector of
-    zeros
+def fit_mock(
+        model: Model, data: RDMs, method: str = 'cosine',
+        pattern_idx: Optional[np.ndarray] = None,
+        pattern_descriptor: Optional[str] = None,
+        sigma_k: Optional[np.ndarray] = None) -> np.ndarray:
+    """Formally acceptable fitting method which always returns a vector of zeros.
 
     Args:
-        model(rsatoolbox.model.Model): model to be fit
-        data(rsatoolbox.rdm.RDMs): Data to fit to
-        method(String): Evaluation method
-        pattern_idx(numpy.ndarray): Which patterns are sampled
-        pattern_descriptor(String): Which descriptor is used
-        sigma_k(matrix): pattern-covariance matrix
+        model (Model): model to be fit.
+        data (RDMs): Data to fit to.
+        method (str, optional): Evaluation method. Default is 'cosine'.
+        pattern_idx (np.ndarray, optional): Which patterns are sampled.
+            Default is None.
+        pattern_descriptor (str, optional): Which descriptor is used.
+            Default is None.
+        sigma_k (np.ndarray, optional): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
-            to compute the covariance matrix for rdms
+            to compute the covariance matrix for rdms. Default is None.
 
     Returns:
-        theta(numpy.ndarray): parameter vector
-
+        np.ndarray: parameter vector of zeros.
     """
     return np.zeros(model.n_param)
 
 
-def fit_select(model, data, method='cosine', pattern_idx=None,
-               pattern_descriptor=None, sigma_k=None):
-    """ fits selection models by evaluating each rdm and selcting the one
-    with best performance. Works only for ModelSelect
+def fit_select(
+        model: Model, data: RDMs, method: str = 'cosine',
+        pattern_idx: Optional[np.ndarray] = None,
+        pattern_descriptor: Optional[str] = None,
+        sigma_k: Optional[np.ndarray] = None) -> int:
+    """Fits selection models by choosing the rdm with the best performance.
+
+    Each rdm is evaluated and the one with best performance is selected.
+    Works only for ModelSelect.
 
     Args:
-        model(rsatoolbox.model.Model): model to be fit
-        data(rsatoolbox.rdm.RDMs): Data to fit to
-        method(String): Evaluation method
-        pattern_idx(numpy.ndarray): Which patterns are sampled
-        pattern_descriptor(String): Which descriptor is used
-        sigma_k(matrix): pattern-covariance matrix
+        model (Model): model to be fit.
+        data (RDMs): Data to fit to.
+        method (str, optional): Evaluation method. Default is 'cosine'.
+        pattern_idx (np.ndarray, optional): Which patterns are sampled.
+            Default is None.
+        pattern_descriptor (str, optional): Which descriptor is used.
+            Default is None.
+        sigma_k (np.ndarray, optional): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
-            to compute the covariance matrix for rdms
+            to compute the covariance matrix for rdms. Default is None.
 
     Returns:
-        theta(int): parameter vector
-
+        int: index of the selected rdm.
     """
     evaluations = np.zeros(model.n_rdm)
     for i_rdm in range(model.n_rdm):
@@ -104,35 +129,42 @@ def fit_select(model, data, method='cosine', pattern_idx=None,
     return theta
 
 
-def fit_optimize(model, data, method='cosine', pattern_idx=None,
-                 pattern_descriptor=None, sigma_k=None, ridge_weight=0,
-                 normalize=True):
-    """
-    fitting theta using optimization
-    currently allowed for ModelWeighted only
+def fit_optimize(
+        model: Model, data: RDMs, method: str = 'cosine',
+        pattern_idx: Optional[np.ndarray] = None,
+        pattern_descriptor: Optional[str] = None,
+        sigma_k: Optional[np.ndarray] = None,
+        ridge_weight: float = 0,
+        normalize: bool = True) -> np.ndarray:
+    """Fitting theta using optimization.
+
+    Currently allowed for ModelWeighted only.
 
     Args:
-        model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
-        pattern_idx(numpy.ndarray, optional)
-            sampled patterns The default is None.
-        pattern_descriptor (String, optional)
-            descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        model (Model): model to be fit.
+        data (RDMs): Data to fit to.
+        method (str, optional): Evaluation method. Default is 'cosine'.
+        pattern_idx (np.ndarray, optional): Which patterns are sampled.
+            Default is None.
+        pattern_descriptor (str, optional): Which descriptor is used.
+            Default is None.
+        sigma_k (np.ndarray, optional): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
-            to compute the covariance matrix for rdms
-        normalize(bool): whether to normalize the theta vector
-            default = True
-            If true, theta is normalized to norm 1.
-            This is sensible for many models where the norm
-            of theta does not vary the loss.
+            to compute the covariance matrix for rdms. Default is None.
+        ridge_weight (float, optional): weight for the ridge-regularisation
+            of the regression. The weight is in comparison to the final
+            regression problem on the appropriately normalized regressors.
+            Default is 0.
+        normalize (bool, optional): whether to normalize the theta vector.
+            If true, theta is normalized to norm 1. This is sensible for many
+            models where the norm of theta does not vary the loss.
+            Default is True.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
-
+        np.ndarray: theta, parameter vector for the model.
     """
-    def _loss_opt(theta):
+    def _loss_opt(theta: np.ndarray) -> float:
+        """Loss as a function of theta only."""
         return _loss(theta, model, data, method=method,
                      pattern_idx=pattern_idx,
                      pattern_descriptor=pattern_descriptor,
@@ -160,35 +192,41 @@ def fit_optimize(model, data, method='cosine', pattern_idx=None,
 
 
 def fit_optimize_positive(
-        model, data, method='cosine', pattern_idx=None,
-        pattern_descriptor=None, sigma_k=None, ridge_weight=0,
-        normalize=True):
-    """
-    fitting theta using optimization enforcing positive weights
-    currently allowed for ModelWeighted only
+        model: Model, data: RDMs, method: str = 'cosine',
+        pattern_idx: Optional[np.ndarray] = None,
+        pattern_descriptor: Optional[str] = None,
+        sigma_k: Optional[np.ndarray] = None,
+        ridge_weight: float = 0,
+        normalize: bool = True) -> np.ndarray:
+    """Fitting theta using optimization enforcing positive weights.
+
+    Currently allowed for ModelWeighted only.
 
     Args:
-        model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
-        pattern_idx(numpy.ndarray, optional)
-            sampled patterns The default is None.
-        pattern_descriptor (String, optional)
-            descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        model (Model): model to be fit.
+        data (RDMs): Data to fit to.
+        method (str, optional): Evaluation method. Default is 'cosine'.
+        pattern_idx (np.ndarray, optional): Which patterns are sampled.
+            Default is None.
+        pattern_descriptor (str, optional): Which descriptor is used.
+            Default is None.
+        sigma_k (np.ndarray, optional): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
-            to compute the covariance matrix for rdms
-        normalize(bool): whether to normalize the theta vector
-            default = True
-            If true, theta is normalized to norm 1.
-            This is sensible for many models where the norm
-            of theta does not vary the loss.
+            to compute the covariance matrix for rdms. Default is None.
+        ridge_weight (float, optional): weight for the ridge-regularisation
+            of the regression. The weight is in comparison to the final
+            regression problem on the appropriately normalized regressors.
+            Default is 0.
+        normalize (bool, optional): whether to normalize the theta vector.
+            If true, theta is normalized to norm 1. This is sensible for many
+            models where the norm of theta does not vary the loss.
+            Default is True.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
-
+        np.ndarray: theta, parameter vector for the model.
     """
-    def _loss_opt(theta):
+    def _loss_opt(theta: np.ndarray) -> float:
+        """Loss as a function of the square root of theta."""
         return _loss(theta ** 2, model, data, method=method,
                      pattern_idx=pattern_idx,
                      pattern_descriptor=pattern_descriptor,
@@ -226,31 +264,34 @@ def fit_optimize_positive(
     return theta.flatten() / np.sqrt(norm)
 
 
-def fit_interpolate(model, data, method='cosine', pattern_idx=None,
-                    pattern_descriptor=None, sigma_k=None):
-    """
-    fitting theta using bisection optimization
-    allowed for ModelInterpolate only
+def fit_interpolate(
+        model: Model, data: RDMs, method: str = 'cosine',
+        pattern_idx: Optional[np.ndarray] = None,
+        pattern_descriptor: Optional[str] = None,
+        sigma_k: Optional[np.ndarray] = None) -> np.ndarray:
+    """Fitting theta using bisection optimization.
+
+    Allowed for ModelInterpolate only.
 
     Args:
-        model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
-        pattern_idx(numpy.ndarray, optional)
-            sampled patterns The default is None.
-        pattern_descriptor (String, optional)
-            descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        model (Model): model to be fit.
+        data (RDMs): Data to fit to.
+        method (str, optional): Evaluation method. Default is 'cosine'.
+        pattern_idx (np.ndarray, optional): Which patterns are sampled.
+            Default is None.
+        pattern_descriptor (str, optional): Which descriptor is used.
+            Default is None.
+        sigma_k (np.ndarray, optional): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
-            to compute the covariance matrix for rdms
+            to compute the covariance matrix for rdms. Default is None.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
-
+        np.ndarray: theta, parameter vector for the model.
     """
     results = []
     for i_pair in range(model.n_rdm - 1):
-        def loss_opt(w):
+        def loss_opt(w: float) -> float:
+            """Loss for interpolating the current pair of rdms with weight w."""
             theta = np.zeros(model.n_param)
             theta[i_pair] = w
             theta[i_pair + 1] = 1 - w
@@ -270,12 +311,16 @@ def fit_interpolate(model, data, method='cosine', pattern_idx=None,
     return theta
 
 
-def fit_regress(model, data, method='cosine', pattern_idx=None,
-                pattern_descriptor=None, ridge_weight=0, sigma_k=None,
-                normalize=True):
-    """
-    fitting theta using linear algebra solutions to the OLS problem
-    allowed for ModelWeighted only
+def fit_regress(
+        model: Model, data: RDMs, method: str = 'cosine',
+        pattern_idx: Optional[np.ndarray] = None,
+        pattern_descriptor: Optional[str] = None,
+        ridge_weight: float = 0,
+        sigma_k: Optional[np.ndarray] = None,
+        normalize: bool = True) -> np.ndarray:
+    """Fitting theta using linear algebra solutions to the OLS problem.
+
+    Allowed for ModelWeighted only.
     This method first normalizes the data and model RDMs appropriately
     for the measure to be optimized. For 'cosine' similarity this is a
     normalization of the data-RDMs to vector length 1. For correlation
@@ -283,29 +328,29 @@ def fit_regress(model, data, method='cosine', pattern_idx=None,
     Then the parameters are estimated using ordinary least squares.
 
     Args:
-        model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
-        pattern_idx(numpy.ndarray, optional)
-            sampled patterns The default is None.
-        pattern_descriptor (String, optional)
-            descriptor used for fitting. The default is None.
-        ridge_weight (float, default=0)
-            weight for the ridge-regularisation of the regression
-            weight is in comparison to the final regression problem on
-            the appropriately normalized regressors
-        sigma_k(matrix): pattern-covariance matrix
+        model (Model): the model to be fit.
+        data (RDMs): data to be fit.
+        method (str, optional): evaluation metric. Default is 'cosine'.
+        pattern_idx (np.ndarray, optional): sampled patterns. Default is None.
+        pattern_descriptor (str, optional): descriptor used for fitting.
+            Default is None.
+        ridge_weight (float, optional): weight for the ridge-regularisation
+            of the regression. The weight is in comparison to the final
+            regression problem on the appropriately normalized regressors.
+            Default is 0.
+        sigma_k (np.ndarray, optional): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
-            to compute the covariance matrix for rdms
-        normalize(bool): whether to normalize the theta vector
-            default = True
-            If true, theta is normalized to norm 1.
-            This is sensible for many models where the norm
-            of theta does not vary the loss.
+            to compute the covariance matrix for rdms. Default is None.
+        normalize (bool, optional): whether to normalize the theta vector.
+            If true, theta is normalized to norm 1. This is sensible for many
+            models where the norm of theta does not vary the loss.
+            Default is True.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        np.ndarray: theta, parameter vector for the model.
 
+    Raises:
+        ValueError: when the method argument is invalid.
     """
     if not (pattern_idx is None or pattern_descriptor is None):
         pred = model.rdm_obj.subsample_pattern(pattern_descriptor, pattern_idx)
@@ -349,42 +394,46 @@ def fit_regress(model, data, method='cosine', pattern_idx=None,
     return theta.flatten() / np.sqrt(np.sum(theta ** 2))
 
 
-def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
-                   pattern_descriptor=None, ridge_weight=0, sigma_k=None,
-                   normalize=True):
-    """
-    fitting theta using linear algebra solutions to the OLS problem
-    allowed for ModelWeighted only
+def fit_regress_nn(
+        model: Model, data: RDMs, method: str = 'cosine',
+        pattern_idx: Optional[np.ndarray] = None,
+        pattern_descriptor: Optional[str] = None,
+        ridge_weight: float = 0,
+        sigma_k: Optional[np.ndarray] = None,
+        normalize: bool = True) -> np.ndarray:
+    """Fitting theta using non-negative least squares.
+
+    Allowed for ModelWeighted only.
     This method first normalizes the data and model RDMs appropriately
     for the measure to be optimized. For 'cosine' similarity this is a
     normalization of the data-RDMs to vector length 1. For correlation
     the mean is removed from both model and data rdms additionally.
-    Then the parameters are estimated using ordinary least squares.
+    Then the parameters are estimated using non-negative least squares.
 
     Args:
-        model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
-        pattern_idx(numpy.ndarray, optional)
-            sampled patterns The default is None.
-        pattern_descriptor (String, optional)
-            descriptor used for fitting. The default is None.
-        ridge_weight (float, default=0)
-            weight for the ridge-regularisation of the regression
-            weight is in comparison to the final regression problem on
-            the appropriately normalized regressors
-        sigma_k(matrix): pattern-covariance matrix
+        model (Model): the model to be fit.
+        data (RDMs): data to be fit.
+        method (str, optional): evaluation metric. Default is 'cosine'.
+        pattern_idx (np.ndarray, optional): sampled patterns. Default is None.
+        pattern_descriptor (str, optional): descriptor used for fitting.
+            Default is None.
+        ridge_weight (float, optional): weight for the ridge-regularisation
+            of the regression. The weight is in comparison to the final
+            regression problem on the appropriately normalized regressors.
+            Default is 0.
+        sigma_k (np.ndarray, optional): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
-            to compute the covariance matrix for rdms
-        normalize(bool): whether to normalize the theta vector
-            default = True
-            If true, theta is normalized to norm 1.
-            This is sensible for many models where the norm
-            of theta does not vary the loss.
+            to compute the covariance matrix for rdms. Default is None.
+        normalize (bool, optional): whether to normalize the theta vector.
+            If true, theta is normalized to norm 1. This is sensible for many
+            models where the norm of theta does not vary the loss.
+            Default is True.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        np.ndarray: theta, parameter vector for the model.
 
+    Raises:
+        ValueError: when the method argument is invalid.
     """
     if not (pattern_idx is None or pattern_descriptor is None):
         pred = model.rdm_obj.subsample_pattern(pattern_descriptor, pattern_idx)
@@ -419,29 +468,29 @@ def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
     return theta.flatten() / np.sqrt(np.sum(theta ** 2))
 
 
-def _loss(theta, model, data, method='cosine', sigma_k=None,
-          pattern_descriptor=None, pattern_idx=None,
-          ridge_weight=0):
-    """Method for calculating a loss for a model and parameter combination
+def _loss(theta: np.ndarray, model: Model, data: RDMs,
+          method: str = 'cosine', sigma_k: Optional[np.ndarray] = None,
+          pattern_descriptor: Optional[str] = None,
+          pattern_idx: Optional[np.ndarray] = None,
+          ridge_weight: float = 0) -> float:
+    """Method for calculating a loss for a model and parameter combination.
 
     Args:
-        theta(numpy.ndarray): evaluated parameter value
-        model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
-        pattern_idx(numpy.ndarray, optional)
-            sampled patterns The default is None.
-        pattern_descriptor (String, optional)
-            descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        theta (np.ndarray): evaluated parameter value.
+        model (Model): the model to be fit.
+        data (RDMs): data to be fit.
+        method (str, optional): evaluation metric. Default is 'cosine'.
+        sigma_k (np.ndarray, optional): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
-            to compute the covariance matrix for rdms
-        ridge_weight(float): weight for a ridge regularisation
+            to compute the covariance matrix for rdms. Default is None.
+        pattern_descriptor (str, optional): descriptor used for fitting.
+            Default is None.
+        pattern_idx (np.ndarray, optional): sampled patterns. Default is None.
+        ridge_weight (float, optional): weight for a ridge regularisation.
+            Default is 0.
 
     Returns:
-
-        numpy.ndarray: loss
-
+        float: loss.
     """
     pred = model.predict_rdm(theta)
     if not (pattern_idx is None or pattern_descriptor is None):
@@ -450,23 +499,38 @@ def _loss(theta, model, data, method='cosine', sigma_k=None,
         + np.sum(theta * theta) * ridge_weight
 
 
-def _nn_least_squares(A, y, ridge_weight=0, V=None):
-    """ non-negative least squares
-    essentially scipy.optimize.nnls extended to accept a ridge_regression
+def _nn_least_squares(A: np.ndarray, y: np.ndarray, ridge_weight: float = 0,
+                      V: Optional[np.ndarray] = None
+                      ) -> Tuple[np.ndarray, float]:
+    """Non-negative least squares.
+
+    Essentially scipy.optimize.nnls extended to accept a ridge_regression
     regularisation and/or a covariance matrix V.
 
-    The algorithm is discribed in detail here:
+    The algorithm is described in detail here:
     Bro, R., & Jong, S. D. (1997). A fast non-negativity-constrained
     least squares algorithm. Journal of Chemometrics, 11, 9.
 
-
     This is an active set algorithm which is somewhat optimized by
     precomputing A^T V^-1 A and A^T V y such that during the optimization
-    only matricies of rank r need to be inverted.
+    only matrices of rank r need to be inverted.
 
     This is tested against the scipy solution for ridge_weight=0 and V=None.
     For other V the validation comes from fitting the same models using
     general optimization.
+
+    Args:
+        A (np.ndarray): n x p design matrix.
+        y (np.ndarray): n vector of observations.
+        ridge_weight (float, optional): weight of the ridge regularisation.
+            Default is 0.
+        V (np.ndarray, optional): n x n covariance matrix of the
+            observations. Default is None, which uses the identity.
+
+    Returns:
+        tuple: (x, loss)
+            x (np.ndarray): the non-negative solution.
+            loss (float): the (weighted) squared error.
     """
     assert A.shape[0] == y.shape[0]
     assert y.ndim == 1

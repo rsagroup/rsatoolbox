@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Collection of helper methods for rdm module
+"""Collection of helper methods for rdm module.
 
 @author: baihan
 """
 from __future__ import annotations
-from typing import Union, List, Dict, Tuple, TYPE_CHECKING
+from typing import Optional, Union, List, Dict, Tuple, TYPE_CHECKING
 import numpy as np
 from scipy.spatial.distance import squareform
 if TYPE_CHECKING:
@@ -13,18 +13,20 @@ if TYPE_CHECKING:
     from rsatoolbox.rdm.rdms import RDMs
 
 
-def batch_to_vectors(x) -> Tuple[NDArray, int, int]:
-    """converts a *stack* of RDMs in vector or matrix form into vector form
+def batch_to_vectors(x: NDArray) -> Tuple[NDArray, int, int]:
+    """Converts a *stack* of RDMs in vector or matrix form into vector form.
 
     Args:
-        x: stack of RDMs
+        x (np.ndarray): stack of RDMs (1D, 2D vector form or 3D matrix form).
 
     Returns:
-        tuple: **v** (np.ndarray): 2D, vector form of the stack of RDMs
+        tuple: (v, n_rdm, n_cond)
+            v (np.ndarray): 2D, vector form of the stack of RDMs.
+            n_rdm (int): number of rdms.
+            n_cond (int): number of conditions.
 
-        **n_rdm** (int): number of rdms
-
-        **n_cond** (int): number of conditions
+    Raises:
+        ValueError: when x has an invalid number of dimensions.
     """
     if x.ndim == 2:
         v = x
@@ -46,18 +48,17 @@ def batch_to_vectors(x) -> Tuple[NDArray, int, int]:
     return v, n_rdm, n_cond
 
 
-def batch_to_matrices(x):
-    """converts a *stack* of RDMs in vector or matrix form into matrix form
+def batch_to_matrices(x: NDArray) -> Tuple[NDArray, int, int]:
+    """Converts a *stack* of RDMs in vector or matrix form into matrix form.
 
     Args:
-        **x**: stack of RDMs
+        x (np.ndarray): stack of RDMs (2D vector form or 3D matrix form).
 
     Returns:
-        tuple: **v** (np.ndarray): 3D, matrix form of the stack of RDMs
-
-        **n_rdm** (int): number of rdms
-
-        **n_cond** (int): number of conditions
+        tuple: (m, n_rdm, n_cond)
+            m (np.ndarray): 3D, matrix form of the stack of RDMs.
+            n_rdm (int): number of rdms.
+            n_cond (int): number of conditions.
     """
     if x.ndim == 2:
         v = x
@@ -73,45 +74,42 @@ def batch_to_matrices(x):
     return m, n_rdm, n_cond
 
 
-def _get_n_from_reduced_vectors(x):
-    """
-    calculates the size of the RDM from the vector representation
+def _get_n_from_reduced_vectors(x: NDArray) -> int:
+    """Calculates the size of the RDM from the vector representation.
 
     Args:
-        **x**(np.ndarray): stack of RDM vectors (2D)
+        x (np.ndarray): stack of RDM vectors (2D).
 
     Returns:
-        int: n: size of the RDM
-
+        int: size of the RDM.
     """
     return max(int(np.ceil(np.sqrt(x.shape[1] * 2))), 1)
 
 
-def _get_n_from_length(n):
-    """
-    calculates the size of the RDM from the vector length
+def _get_n_from_length(n: int) -> int:
+    """Calculates the size of the RDM from the vector length.
 
     Args:
-        **x**(np.ndarray): stack of RDM vectors (2D)
+        n (int): length of the RDM vector.
 
     Returns:
-        int: n: size of the RDM
-
+        int: size of the RDM.
     """
     return int(np.ceil(np.sqrt(n * 2)))
 
 
-def add_pattern_index(rdms: RDMs, pattern_descriptor):
-    """
-    adds index if pattern_descriptor is None
+def add_pattern_index(rdms: RDMs, pattern_descriptor: Optional[str]
+                      ) -> Tuple[Optional[str], NDArray]:
+    """Returns the pattern descriptor and its unique values.
 
     Args:
-        **rdms** (rsatoolbox.rdm.RDMs): rdms object to be parsed
+        rdms (RDMs): rdms object to be parsed.
+        pattern_descriptor (Optional[str]): name of the pattern descriptor.
 
     Returns:
-        pattern_descriptor
-        pattern_select
-
+        tuple: (pattern_descriptor, pattern_select)
+            pattern_descriptor (Optional[str]): the pattern descriptor.
+            pattern_select (np.ndarray): unique values of the descriptor.
     """
     pattern_select = rdms.pattern_descriptors[pattern_descriptor]
     pattern_select = np.unique(pattern_select)
@@ -119,18 +117,21 @@ def add_pattern_index(rdms: RDMs, pattern_descriptor):
 
 
 def _parse_input_rdms(rdm1: RDMs, rdm2: RDMs) -> Tuple[NDArray, NDArray, NDArray]:
-    """Gets the vector representation of input RDMs, raises an error if
-    the two RDMs objects have different dimensions, and remove nans
+    """Gets the vector representation of input RDMs and removes nans.
 
     Args:
-        rdm1 (RDMs): first set of RDMs
-        rdm2 (RDMs): second set of RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
 
     Returns:
-        Tuple[NDArray, NDArray, NDArray]: Tuple of three:
-            0) vector of dissimilarities for rdm1 without nans
-            1) vector of dissimilarities for rdm2 without nans
-            2) boolean mask of non-nan pairs
+        tuple: (vector1, vector2, mask)
+            vector1 (np.ndarray): dissimilarities for rdm1 without nans.
+            vector2 (np.ndarray): dissimilarities for rdm2 without nans.
+            mask (np.ndarray): boolean mask of non-nan pairs.
+
+    Raises:
+        ValueError: when the two RDMs objects have different dimensions or
+            nan positions.
     """
     vector1 = rdm1.get_vectors()
     vector2 = rdm2.get_vectors()
@@ -138,17 +139,20 @@ def _parse_input_rdms(rdm1: RDMs, rdm2: RDMs) -> Tuple[NDArray, NDArray, NDArray
 
 
 def _parse_nan_vectors(vector1: NDArray, vector2: NDArray) -> Tuple[NDArray, NDArray, NDArray]:
-    """Remove nans from two dissimilarity vectors
+    """Remove nans from two dissimilarity vectors.
 
     Args:
-        vector1 (NDArray): first set of dissimilarity vectors
-        vector2 (NDArray): second set of dissimilarity vectors
+        vector1 (np.ndarray): first set of dissimilarity vectors.
+        vector2 (np.ndarray): second set of dissimilarity vectors.
 
     Returns:
-        Tuple[NDArray, NDArray, NDArray]: Tuple of three:
-            0) vector of dissimilarities for vector1 without nans
-            1) vector of dissimilarities for vector2 without nans
-            2) boolean mask of non-nan pairs
+        tuple: (vector1, vector2, mask)
+            vector1 (np.ndarray): dissimilarities for vector1 without nans.
+            vector2 (np.ndarray): dissimilarities for vector2 without nans.
+            mask (np.ndarray): boolean mask of non-nan pairs.
+
+    Raises:
+        ValueError: when the vectors have different shapes or nan positions.
     """
     if not vector1.shape[1] == vector2.shape[1]:
         raise ValueError('rdm1 and rdm2 must be RDMs of equal shape')
@@ -160,15 +164,14 @@ def _parse_nan_vectors(vector1: NDArray, vector2: NDArray) -> Tuple[NDArray, NDA
     return vector1_no_nan, vector2_no_nan, not_nan_mask
 
 
-def _extract_triu_(X):
-    """ extracts the upper triangular vector as a masked view
+def _extract_triu_(X: NDArray) -> NDArray:
+    """Extracts the upper triangular part of a matrix as a vector.
 
     Args:
-        X (numpy.ndarray): 2D symmetric matrix
+        X (np.ndarray): 2D symmetric matrix.
 
     Returns:
-        vector version of X
-
+        np.ndarray: vector version of X.
     """
     mask = np.triu(np.ones_like(X, dtype=bool), k=1)
     return X[mask]
@@ -177,22 +180,21 @@ def _extract_triu_(X):
 def category_condition_idxs(rdms: RDMs,
                             category_selector: Union[str, List[int]]
                             ) -> Dict[str, List[int]]:
-    """
-
+    """Finds the condition indices belonging to each category.
 
     Args:
-        rdms (rsatoolbox.rdm.RDMs):
-            A reference RDM stack.
-        category_selector (str or List[int]):
-            Either: a string specifying the `rdms.pattern_descriptor` which
-                    labels categories for each condition.
-            Or: a list of ints specifying the category label for each condition
-                in `rdms`.
+        rdms (RDMs): A reference RDM stack.
+        category_selector (Union[str, List[int]]): Either a string specifying
+            the `rdms.pattern_descriptor` which labels categories for each
+            condition, or a list of ints specifying the category label for
+            each condition in `rdms`.
 
     Returns:
-        categories (Dict[str, List[int]]):
-            A dictionary mapping the strings in `category_names` to lists of
-            integer indices of categories within the RDMs.
+        Dict[str, List[int]]: A dictionary mapping the category names to
+        lists of integer indices of conditions within the RDMs.
+
+    Raises:
+        ValueError: when category_selector is invalid.
 
     @author: caiw
     """

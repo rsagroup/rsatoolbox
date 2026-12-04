@@ -1,36 +1,41 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Dataset computations
+"""Dataset computations.
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from rsatoolbox.util.data_utils import get_unique_inverse
 
+if TYPE_CHECKING:
+    from rsatoolbox.data.dataset import Dataset
 
-def average_dataset(dataset):
-    """
-    computes the average of a dataset
+
+def average_dataset(dataset: Dataset) -> np.ndarray:
+    """Computes the average of a dataset.
 
     Args:
-        dataset(rsatoolbox.data.Dataset): the dataset to operate on
+        dataset (Dataset): The dataset to operate on.
 
     Returns:
-        numpy.ndarray: average: average activation vector
+        np.ndarray: The average activation vector.
     """
     return np.mean(dataset.measurements, axis=0)
 
 
-def average_dataset_by(dataset, by):
-    """
-    computes the average of a dataset per value of a descriptor
+def average_dataset_by(dataset: Dataset, by: str) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Computes the average of a dataset per value of a descriptor.
 
     Args:
-        dataset(rsatoolbox.data.Dataset): the dataset to operate on
-        by(String): which obs_descriptor to split by
+        dataset (Dataset): The dataset to operate on.
+        by (str): Which obs_descriptor to split by.
 
     Returns:
-        numpy.ndarray: average: average activation vector
+        tuple: (average, unique_values, n_obs)
+            average (np.ndarray): The average activation vector.
+            unique_values (np.ndarray): The unique descriptor values.
+            n_obs (np.ndarray): The number of observations per unique value.
     """
     unique_values, inverse = get_unique_inverse(dataset.obs_descriptors[by])
     average = np.nan * np.empty(

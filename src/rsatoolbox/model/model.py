@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Definition of RSA Model class and subclasses
-"""
+"""Definition of RSA Model class and subclasses."""
 
+from __future__ import annotations
+from typing import Dict, Optional, Union
 import numpy as np
 from rsatoolbox.rdm import RDMs
 from rsatoolbox.rdm import rdms_from_dict
@@ -12,69 +12,92 @@ from .fitter import fit_mock, fit_optimize, fit_select, fit_interpolate
 
 
 class Model:
-    """
-    Abstract model class.
+    """Abstract model class.
+
     Defines members that every class needs to have, but does not implement any
     interesting behavior. Inherit from this class to define specific model
-    types
+    types.
+
+    Args:
+        name (str): the model name.
+
+    Attributes:
+        name (str): the model name.
+        n_param (int): number of parameters.
+        default_fitter (Callable): the default fitting function.
+        rdm_obj (Optional[RDMs]): the RDMs defining the model.
     """
 
-    def __init__(self, name):
+    def __init__(self, name: str) -> None:
         self.name = name
         self.n_param = 0
         self.default_fitter = fit_mock
         self.rdm_obj = None
 
-    def predict(self, theta=None):
-        """ Returns the predicted rdm vector
+    def predict(self, theta: Optional[np.ndarray] = None) -> np.ndarray:
+        """Returns the predicted rdm vector.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (np.ndarray, optional): the model parameter vector
+                (one dimensional). Default is None.
 
         Returns:
-            numpy.ndarray: rdm vector
+            np.ndarray: rdm vector.
+
+        Raises:
+            NotImplementedError: always, as this is the abstract class.
         """
         raise NotImplementedError(
             "Predict function not implemented in used model class!")
 
-    def predict_rdm(self, theta=None):
-        """ Returns the predicted rdm as an object
+    def predict_rdm(self, theta: Optional[np.ndarray] = None) -> RDMs:
+        """Returns the predicted rdm as an object.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (np.ndarray, optional): the model parameter vector
+                (one dimensional). Default is None.
 
         Returns:
-            numpy.ndarray: rdm object
+            RDMs: rdm object.
+
+        Raises:
+            NotImplementedError: always, as this is the abstract class.
         """
         raise NotImplementedError(
             "Predict rdm function not implemented in used model class!")
 
-    def fit(self, data, method='cosine', pattern_idx=None,
-            pattern_descriptor=None, sigma_k=None):
-        """ fit the model to a RDM object data
+    def fit(self, data: RDMs, method: str = 'cosine',
+            pattern_idx: Optional[np.ndarray] = None,
+            pattern_descriptor: Optional[str] = None,
+            sigma_k: Optional[np.ndarray] = None) -> np.ndarray:
+        """Fit the model to a RDM object data.
 
         Args:
-            data(RDM object): the RDMs to be fit with the model
-            method(String): how to measure rdm_similarity
-            patterrn_idx: which patterns to use
-            pattern_descriptor: which part of the dict to use to interpret
-                pattern_idx
+            data (RDMs): the RDMs to be fit with the model.
+            method (str, optional): how to measure rdm_similarity.
+                Default is 'cosine'.
+            pattern_idx (np.ndarray, optional): which patterns to use.
+                Default is None, which uses all patterns.
+            pattern_descriptor (str, optional): which part of the dict to use
+                to interpret pattern_idx. Default is None.
+            sigma_k (np.ndarray, optional): pattern-covariance matrix used
+                only for whitened distances (ending in _cov) to compute the
+                covariance matrix for rdms. Default is None.
 
         Returns:
-            theta(numpy.ndarray): parameter vector (one dimensional)
+            np.ndarray: parameter vector (one dimensional).
         """
         return self.default_fitter(self, data, method=method,
                                    pattern_idx=pattern_idx,
                                    pattern_descriptor=pattern_descriptor,
                                    sigma_k=sigma_k)
 
-    def to_dict(self):
-        """ Converts the model into a dictionary, which can be used for saving
+    def to_dict(self) -> Dict:
+        """Converts the model into a dictionary, which can be used for saving.
 
         Returns:
-            model_dict(dict): A dictionary containting all data needed to
-                recreate the object
-
+            Dict: A dictionary containing all data needed to recreate the
+            object.
         """
         model_dict = {}
         if self.rdm_obj:
@@ -87,16 +110,25 @@ class Model:
 
 
 class ModelFixed(Model):
-    def __init__(self, name, rdm):
-        """
-        Fixed model
-        This is a parameter-free model that simply predicts a fixed RDM
-        It takes rdm object, a vector or a matrix as input to define the RDM
+    """Fixed model.
 
-        Args:
-            Name(String): Model name
-            rdm(rsatoolbox.rdm.RDMs): rdms in one object
-        """
+    This is a parameter-free model that simply predicts a fixed RDM.
+    It takes an rdm object, a vector or a matrix as input to define the RDM.
+
+    Args:
+        name (str): Model name.
+        rdm (Union[RDMs, np.ndarray]): rdms in one object, a vector or a
+            matrix.
+
+    Attributes:
+        rdm (np.ndarray): the predicted rdm vector.
+        n_cond (int): number of conditions.
+
+    Raises:
+        NameError: when an rdm vector of invalid length is given.
+    """
+
+    def __init__(self, name: str, rdm: Union[RDMs, np.ndarray]) -> None:
         Model.__init__(self, name)
         if isinstance(rdm, RDMs):
             self.rdm_obj = rdm
@@ -117,44 +149,57 @@ class ModelFixed(Model):
         self.default_fitter = fit_mock
         self.rdm_obj.pattern_descriptors['index'] = np.arange(self.n_cond)
 
-    def predict(self, theta=None):
-        """ Returns the predicted rdm vector
+    def predict(self, theta: Optional[np.ndarray] = None) -> np.ndarray:
+        """Returns the predicted rdm vector.
 
         For the fixed model there are no parameters. theta is ignored.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (np.ndarray, optional): the model parameter vector
+                (one dimensional). Default is None.
 
         Returns:
-            rdm vector
-
+            np.ndarray: rdm vector.
         """
         return self.rdm
 
-    def predict_rdm(self, theta=None):
-        """ Returns the predicted rdm vector
+    def predict_rdm(self, theta: Optional[np.ndarray] = None) -> RDMs:
+        """Returns the predicted rdm as an object.
 
-        For the fixed model there are no parameters.
+        For the fixed model there are no parameters. theta is ignored.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (np.ndarray, optional): the model parameter vector
+                (one dimensional). Default is None.
 
         Returns:
-            rsatoolbox.rdm.RDMs: rdm object
-
+            RDMs: rdm object.
         """
         return self.rdm_obj
 
 
 class ModelSelect(Model):
-    """
-    Selection model
+    """Selection model.
+
     This model has a set of RDMs and selects one of them as its prediction.
-    theta should here be an integer index
+    theta should here be an integer index.
+
+    Args:
+        name (str): Model name.
+        rdm (Union[RDMs, np.ndarray]): rdms in one object, as vectors or as
+            matrices.
+
+    Attributes:
+        rdm (np.ndarray): the rdm vectors to select from.
+        n_cond (int): number of conditions.
+        n_rdm (int): number of rdms.
+
+    Raises:
+        NameError: when rdm vectors of invalid length are given.
     """
 
     # Model Constructor
-    def __init__(self, name, rdm):
+    def __init__(self, name: str, rdm: Union[RDMs, np.ndarray]) -> None:
         Model.__init__(self, name)
         if isinstance(rdm, RDMs):
             self.rdm_obj = rdm
@@ -174,43 +219,50 @@ class ModelSelect(Model):
         self.n_rdm = self.rdm_obj.n_rdm
         self.default_fitter = fit_select
 
-    def predict(self, theta=0):
-        """ Returns the predicted rdm vector
-
-        For the fixed model there are no parameters. theta is ignored.
+    def predict(self, theta: int = 0) -> np.ndarray:
+        """Returns the predicted rdm vector.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (int, optional): index of the rdm to select. Default is 0.
 
         Returns:
-            rdm vector
-
+            np.ndarray: rdm vector.
         """
         return self.rdm[theta]
 
-    def predict_rdm(self, theta=0):
-        """ Returns the predicted rdm vector
-
-        For the fixed model there are no parameters.
+    def predict_rdm(self, theta: int = 0) -> RDMs:
+        """Returns the predicted rdm as an object.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (int, optional): index of the rdm to select. Default is 0.
 
         Returns:
-            rsatoolbox.rdm.RDMs: rdm object
-
+            RDMs: rdm object.
         """
         return self.rdm_obj[theta]
 
 
 class ModelWeighted(Model):
-    """
-    weighted Model
-    models the RDM as a weighted sum of a set of RDMs
+    """Weighted model.
+
+    Models the RDM as a weighted sum of a set of RDMs.
+
+    Args:
+        name (str): Model name.
+        rdm (Union[RDMs, np.ndarray]): rdms in one object, as vectors or as
+            matrices.
+
+    Attributes:
+        rdm (np.ndarray): the rdm vectors to combine.
+        n_cond (int): number of conditions.
+        n_rdm (int): number of rdms.
+
+    Raises:
+        NameError: when rdm vectors of invalid length are given.
     """
 
     # Model Constructor
-    def __init__(self, name, rdm):
+    def __init__(self, name: str, rdm: Union[RDMs, np.ndarray]) -> None:
         Model.__init__(self, name)
         if isinstance(rdm, RDMs):
             self.rdm_obj = rdm
@@ -230,34 +282,36 @@ class ModelWeighted(Model):
         self.n_rdm = self.rdm_obj.n_rdm
         self.default_fitter = fit_optimize
 
-    def predict(self, theta=None):
-        """ Returns the predicted rdm vector
+    def predict(self, theta: Optional[np.ndarray] = None) -> np.ndarray:
+        """Returns the predicted rdm vector.
 
-        theta are the weights for the different rdms
+        theta are the weights for the different rdms.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (np.ndarray, optional): the model parameter vector
+                (one dimensional). Default is None, which weights all rdms
+                with 1.
 
         Returns:
-            rdm vector
-
+            np.ndarray: rdm vector.
         """
         if theta is None:
             theta = np.ones(self.n_rdm)
         theta = np.array(theta)
         return np.matmul(self.rdm.T, theta.reshape(-1))
 
-    def predict_rdm(self, theta=None):
-        """ Returns the predicted rdm vector
+    def predict_rdm(self, theta: Optional[np.ndarray] = None) -> RDMs:
+        """Returns the predicted rdm as an object.
 
-        For the fixed model there are no parameters.
+        theta are the weights for the different rdms.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (np.ndarray, optional): the model parameter vector
+                (one dimensional). Default is None, which weights all rdms
+                with 1.
 
         Returns:
-            rsatoolbox.rdm.RDMs: rdm object
-
+            RDMs: rdm object.
         """
         if theta is None:
             theta = np.ones(self.n_rdm)
@@ -272,13 +326,26 @@ class ModelWeighted(Model):
 
 
 class ModelInterpolate(Model):
-    """
-    inpterpolation Model
-    models the RDM as an interpolation between 2 neigboring rdms
+    """Interpolation model.
+
+    Models the RDM as an interpolation between 2 neighboring rdms.
+
+    Args:
+        name (str): Model name.
+        rdm (Union[RDMs, np.ndarray]): rdms in one object, as vectors or as
+            matrices.
+
+    Attributes:
+        rdm (np.ndarray): the rdm vectors to interpolate between.
+        n_cond (int): number of conditions.
+        n_rdm (int): number of rdms.
+
+    Raises:
+        NameError: when rdm vectors of invalid length are given.
     """
 
     # Model Constructor
-    def __init__(self, name, rdm):
+    def __init__(self, name: str, rdm: Union[RDMs, np.ndarray]) -> None:
         Model.__init__(self, name)
         if isinstance(rdm, RDMs):
             self.rdm_obj = rdm
@@ -298,17 +365,18 @@ class ModelInterpolate(Model):
         self.n_rdm = self.rdm_obj.n_rdm
         self.default_fitter = fit_interpolate
 
-    def predict(self, theta=None):
-        """ Returns the predicted rdm vector
+    def predict(self, theta: Optional[np.ndarray] = None) -> np.ndarray:
+        """Returns the predicted rdm vector.
 
-        theta are the weights for the different rdms
+        theta are the weights for the different rdms.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (np.ndarray, optional): the model parameter vector
+                (one dimensional). Default is None, which weights the first
+                two rdms with 0.5.
 
         Returns:
-            rdm vector
-
+            np.ndarray: rdm vector.
         """
         if theta is None:
             theta = np.zeros(self.n_rdm)
@@ -317,17 +385,19 @@ class ModelInterpolate(Model):
         theta = np.array(theta)
         return np.matmul(self.rdm.T, theta.reshape(-1))
 
-    def predict_rdm(self, theta=None):
-        """ Returns the predicted rdm vector
+    def predict_rdm(self, theta: Optional[np.ndarray] = None) -> RDMs:
+        """Returns the predicted rdm as an object.
 
-        For the fixed model there are no parameters.
+        theta are the weights for the different rdms; negative weights are
+        set to 0.
 
         Args:
-            theta(numpy.ndarray): the model parameter vector (one dimensional)
+            theta (np.ndarray, optional): the model parameter vector
+                (one dimensional). Default is None, which weights all rdms
+                with 1.
 
         Returns:
-            rsatoolbox.rdm.RDMs: rdm object
-
+            RDMs: rdm object.
         """
         if theta is None:
             theta = np.ones(self.n_rdm)
@@ -342,15 +412,14 @@ class ModelInterpolate(Model):
         return rdms
 
 
-def model_from_dict(model_dict):
-    """ recreates a model object from a dictionary
+def model_from_dict(model_dict: Dict) -> Model:
+    """Recreates a model object from a dictionary.
 
     Args:
-        model_dict(dict): The dictionary to be turned into a model
+        model_dict (Dict): The dictionary to be turned into a model.
 
-    Returns
-        model(Model): The recreated model
-
+    Returns:
+        Model: The recreated model.
     """
     if model_dict['rdm']:
         rdm_obj = rdms_from_dict(model_dict['rdm'])

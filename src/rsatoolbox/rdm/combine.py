@@ -1,5 +1,4 @@
-"""Functions operating on a set of related RDMs objects
-"""
+"""Functions operating on a set of related RDMs objects."""
 from __future__ import annotations
 from copy import deepcopy
 from typing import TYPE_CHECKING, List, Optional, Tuple, Dict
@@ -12,18 +11,19 @@ if TYPE_CHECKING:
 
 
 def _merged_rdm_descriptors(list_of_rdms: List[RDMs]) -> Tuple[Dict, Dict]:
-    """Merge descriptors and rdm_descriptors for multiple RDMs objects
+    """Merge descriptors and rdm_descriptors for multiple RDMs objects.
 
     Some descriptors have to be demoted to rdm_descriptors if they vary.
-    Used by
-        rsatoolbox.rdm.combine.from_partials
-        rsatoolbox.rdm.rdms.concat
+    Used by rsatoolbox.rdm.combine.from_partials and
+    rsatoolbox.rdm.rdms.concat.
 
     Args:
-        list_of_rdms (List[RDMs]): List of RDMs objects
+        list_of_rdms (List[RDMs]): List of RDMs objects.
 
     Returns:
-        Tuple[Dict, Dict]: descriptors, rdms_descriptors
+        tuple: (descriptors, rdm_descriptors)
+            descriptors (Dict): descriptors shared by all RDMs objects.
+            rdm_descriptors (Dict): merged rdm_descriptors.
     """
 
     n_rdms = sum([rdms.n_rdm for rdms in list_of_rdms])
@@ -74,26 +74,27 @@ def from_partials(
         list_of_rdms: List[RDMs],
         all_patterns: Optional[List[str]] = None,
         descriptor: str = 'conds') -> RDMs:
-    """Make larger RDMs with missing values where needed
+    """Make larger RDMs with missing values where needed.
 
     Any object-level descriptors will be turned into rdm_descriptors
     if they do not match across objects.
 
     Args:
-        list_of_rdms (list): List of RDMs objects
-        all_patterns (list, optional): The full list of pattern
-            descriptors. Defaults to None, in which case the full
+        list_of_rdms (List[RDMs]): List of RDMs objects.
+        all_patterns (List[str], optional): The full list of pattern
+            descriptors. Default is None, in which case the full
             list is the union of all input rdms' values for the
             pattern descriptor chosen.
         descriptor (str, optional): The pattern descriptor on the basis
-            of which to expand. Defaults to 'conds'.
+            of which to expand. Default is 'conds'.
 
     Returns:
         RDMs: Object containing all input rdms on the larger scale,
-            with missing values where required
+        with missing values where required.
     """
 
-    def pdescs(rdms, descriptor):
+    def pdescs(rdms: RDMs, descriptor: str) -> List:
+        """Returns the values of a pattern descriptor as a list."""
         return list(rdms.pattern_descriptors.get(descriptor, []))
     if all_patterns is None:
         all_patterns = []
@@ -127,22 +128,23 @@ def from_partials(
     )
 
 
-def rescale(rdms, method: str = 'evidence', threshold=1e-8):
-    """Bring RDMs closer together
+def rescale(rdms: RDMs, method: str = 'evidence', threshold: float = 1e-8) -> RDMs:
+    """Bring RDMs closer together.
 
     Iteratively scales RDMs based on pairs in-common.
     Also adds an RDM descriptor with the weights used.
 
     Args:
+        rdms (RDMs): the RDMs to align.
         method (str, optional): One of 'evidence', 'setsize' or
-            'simple'. Defaults to 'evidence'.
-        threshold (float): Stop iterating when the sum of squares
+            'simple'. Default is 'evidence'.
+        threshold (float, optional): Stop iterating when the sum of squares
             difference between iterations is smaller than this value.
             A smaller value means more iterations, but the algorithm
-            may not always converge.
+            may not always converge. Default is 1e-8.
 
     Returns:
-        RDMs: RDMs object with the aligned RDMs
+        RDMs: RDMs object with the aligned RDMs.
     """
     aligned, weights = _rescale(rdms.dissimilarities, method, threshold)
     rdm_descriptors = deepcopy(rdms.rdm_descriptors)
@@ -158,16 +160,17 @@ def rescale(rdms, method: str = 'evidence', threshold=1e-8):
 
 
 def _mean(vectors: ndarray, weights: Optional[ndarray] = None) -> ndarray:
-    """Weighted mean of RDM vectors, ignores nans
+    """Weighted mean of RDM vectors, ignores nans.
 
     See :meth:`rsatoolbox.rdm.rdms.RDMs.mean`
 
     Args:
-        vectors (ndarray): dissimilarity vectors of shape (nrdms, nconds)
-        weights (ndarray, optional): Same shape as vectors.
+        vectors (np.ndarray): dissimilarity vectors of shape (nrdms, nconds).
+        weights (np.ndarray, optional): Same shape as vectors. Default is
+            None, which weights all non-nan entries equally.
 
     Returns:
-        ndarray: Average vector of shape (nconds,)
+        np.ndarray: Average vector of shape (nconds,).
     """
     if weights is None:
         weights = np.ones(vectors.shape)
@@ -177,42 +180,44 @@ def _mean(vectors: ndarray, weights: Optional[ndarray] = None) -> ndarray:
 
 
 def _ss(vectors: ndarray) -> ndarray:
-    """Sum of squares on the last dimension
+    """Sum of squares on the last dimension.
 
     Args:
-        vectors (ndarray): 1- or 2-dimensional data
+        vectors (np.ndarray): 1- or 2-dimensional data.
 
     Returns:
-        ndarray: the sum of squares, with an extra empty dimension
+        np.ndarray: the sum of squares, with an extra empty dimension.
     """
     summed_squares = np.nansum(vectors ** 2, axis=vectors.ndim-1)
     return np.expand_dims(summed_squares, axis=vectors.ndim-1)
 
 
 def _scale(vectors: ndarray) -> ndarray:
-    """Divide by the root sum of squares
+    """Divide by the root sum of squares.
 
     Args:
-        vectors (ndarray): 1- or 2-dimensional data
+        vectors (np.ndarray): 1- or 2-dimensional data.
 
     Returns:
-        ndarray: input scaled
+        np.ndarray: input scaled.
     """
     return vectors / sqrt(_ss(vectors))
 
 
-def _rescale(dissim: ndarray, method: str, threshold=1e-8) -> Tuple[ndarray, ndarray]:
-    """Rescale RDM vectors
+def _rescale(dissim: ndarray, method: str, threshold: float = 1e-8) -> Tuple[ndarray, ndarray]:
+    """Rescale RDM vectors.
 
     See :meth:`rsatoolbox.rdm.combine.rescale`
 
     Args:
-        dissim (ndarray): dissimilarity vectors, shape = (rdms, conds)
+        dissim (np.ndarray): dissimilarity vectors, shape = (rdms, conds).
         method (str): one of 'evidence', 'setsize' or 'simple'.
+        threshold (float, optional): convergence threshold. Default is 1e-8.
 
     Returns:
-        (ndarray, ndarray): Tuple of the aligned dissimilarity vectors
-            and the weights used
+        tuple: (aligned, weights)
+            aligned (np.ndarray): the aligned dissimilarity vectors.
+            weights (np.ndarray): the weights used.
     """
     n_rdms, n_conds = dissim.shape
     if method == 'evidence':

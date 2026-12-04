@@ -1,3 +1,8 @@
+"""RDM subpackage for rsatoolbox.
+
+Exposes the RDM classes and dissimilarity calculations so that they can be
+used directly under the subpackage name.
+"""
 from .rdms import RDMs
 from .rdms import concat
 from .rdms import get_categorical_rdm
@@ -26,3 +31,4 @@ from .compare import compare_rho_a
 from .compare import compare_correlation_cov_weighted
 from .compare import compare_cosine_cov_weighted
 from .compare import compare_neg_riemannian_distance
+from .compare import get_v

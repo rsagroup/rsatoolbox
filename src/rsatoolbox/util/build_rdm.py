@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""helper methods to create RDMs at the end of calculations"""
+"""Helper methods to create RDMs at the end of calculations."""
 
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
@@ -18,11 +18,29 @@ def _build_rdms(
             utv: NDArray,
             ds: DatasetBase,
             method: str,
-            obs_desc_name: str | None,
+            obs_desc_name: Optional[str],
             obs_desc_vals: Optional[NDArray] = None,
             cv: Optional[str] = None,
             noise: Optional[NDArray] = None
         ) -> RDMs:
+    """Builds RDMs for a given dataset and method.
+
+    Args:
+        utv (np.ndarray): The upper triangular vector of dissimilarities.
+        ds (DatasetBase): The dataset the RDM was computed from.
+        method (str): The dissimilarity measure used.
+        obs_desc_name (Optional[str]): The name of the observation descriptor
+            used for averaging.
+        obs_desc_vals (np.ndarray, optional): The values of the observation
+            descriptor. Default is None, in which case they are computed.
+        cv (str, optional): The name of the cross-validation descriptor.
+            Default is None.
+        noise (np.ndarray, optional): The noise precision matrix.
+            Default is None.
+
+    Returns:
+        RDMs: The built RDMs.
+    """
     rdms = RDMs(
         dissimilarities=np.array([utv]),
         dissimilarity_measure=method,
@@ -51,14 +69,26 @@ def _build_rdms(
         rdms.descriptors['noise'] = noise
     if cv is not None:
         rdms.descriptors['cv_descriptor'] = cv
+        rdms.descriptors['n_fold'] = len(np.unique(ds.obs_descriptors[cv]))
     return rdms
 
 
 def _averaging_occurred(
             ds: DatasetBase,
-            obs_desc_name: str | None,
-            obs_desc_vals: NDArray | None
+            obs_desc_name: Optional[str],
+            obs_desc_vals: Optional[NDArray]
         ) -> bool:
+    """Checks if averaging occurred for the given observation descriptor.
+
+    Args:
+        ds (DatasetBase): The dataset.
+        obs_desc_name (Optional[str]): The name of the observation descriptor.
+        obs_desc_vals (Optional[np.ndarray]): The values of the observation
+            descriptor.
+
+    Returns:
+        bool: True if averaging occurred, False otherwise.
+    """
     if obs_desc_name is None:
         return False
     orig_obs_desc_vals = ds.obs_descriptors[obs_desc_name]

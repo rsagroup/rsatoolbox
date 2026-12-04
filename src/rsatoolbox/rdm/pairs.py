@@ -1,4 +1,4 @@
-"""Functions to select pairs
+"""Functions to select pairs.
 """
 # pylint: disable=redefined-builtin
 from __future__ import annotations

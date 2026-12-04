@@ -1,6 +1,4 @@
-"""
-saving to and reading from HDF5 files
-"""
+"""Saving to and reading from HDF5 files."""
 
 from __future__ import annotations
 from typing import Union, Dict, List, IO
@@ -16,13 +14,14 @@ import numpy as np
 
 
 def write_dict_hdf5(fhandle: Union[str, IO], dictionary: Dict) -> None:
-    """writes a nested dictionary containing strings & arrays as data into
-    a hdf5 file
+    """Write a nested dictionary of strings and arrays to an HDF5 file.
 
     Args:
-        file: a filename or opened writable file
-        dictionary(dict): the dict to be saved
+        fhandle (Union[str, IO]): A filename or opened writable file.
+        dictionary (Dict): The dict to be saved.
 
+    Raises:
+        ValueError: If the file already exists.
     """
     if isinstance(fhandle, str):
         if os.path.exists(fhandle):
@@ -33,7 +32,12 @@ def write_dict_hdf5(fhandle: Union[str, IO], dictionary: Dict) -> None:
 
 
 def _write_to_group(group: Group, dictionary: Dict) -> None:
-    """writes a dictionary to a hdf5 group, which can recurse"""
+    """Write a dictionary to an HDF5 group, recursing into sub-groups.
+
+    Args:
+        group (Group): The HDF5 group to write into.
+        dictionary (Dict): The dictionary to write.
+    """
     for key in dictionary.keys():
         value = dictionary[key]
         if isinstance(value, str):
@@ -60,17 +64,15 @@ def _write_to_group(group: Group, dictionary: Dict) -> None:
 
 
 def _write_list(group: Group, key: str, value: List) -> None:
-    """
-    writes a list to a hdf5 file. First tries conversion to np.array.
-    If this fails the list is converted to a dict with integer keys.
+    """Write a list to an HDF5 file.
 
-    Parameters
-    ----------
-    group : hdf5 group
-        where to write.
-    key :  hdf5 key
-    value : list
-        list to be written
+    First tries conversion to a numpy array. If this fails, the list is
+    converted to a dict with integer keys.
+
+    Args:
+        group (Group): The HDF5 group to write into.
+        key (str): The HDF5 key to use.
+        value (List): The list to be written.
     """
     try:
         value = np.array(value)
@@ -89,22 +91,27 @@ def _write_list(group: Group, key: str, value: List) -> None:
 
 
 def read_dict_hdf5(fhandle: Union[str, IO]) -> Dict:
-    """writes a nested dictionary containing strings & arrays as data into
-    a hdf5 file
+    """Read a nested dictionary of strings and arrays from an HDF5 file.
 
     Args:
-        file: a filename or opened readable file
+        fhandle (Union[str, IO]): A filename or opened readable file.
 
     Returns:
-        dictionary(dict): the loaded dict
-
+        dict: The loaded dict.
     """
     file = File(fhandle, "r")
     return _read_group(file)
 
 
 def _read_group(group: Group) -> Dict:
-    """reads a group from a hdf5 file into a dict, which allows recursion"""
+    """Read a group from an HDF5 file into a dict, allowing recursion.
+
+    Args:
+        group (Group): The HDF5 group to read from.
+
+    Returns:
+        dict: The loaded dictionary.
+    """
     dictionary = {}
     for key in group.keys():
         sub_val = group[key]

@@ -1,11 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Inference module utilities
-"""
+"""Inference module utilities."""
 from __future__ import annotations
 from collections.abc import Iterable
-from typing import TYPE_CHECKING, Optional, List, Callable, Tuple
+from typing import TYPE_CHECKING, Optional, List, Callable, Tuple, Union
 import warnings
 import numpy as np
 from scipy import stats
@@ -23,31 +21,33 @@ if TYPE_CHECKING:
 def input_check_model(
     models: list[Model],
     theta: Optional[List[NDArray]] = None,
-    fitter: Optional[Callable | List[Callable]] = None,
+    fitter: Optional[Union[Callable, List[Callable]]] = None,
     N: int = 1,
 ) -> Tuple[list[Model], NDArray, List[NDArray], List[Callable]]:
-    """Checks whether model related inputs to evaluations are valid and
-    generates an evaluation-matrix of fitting size.
+    """Checks whether model related inputs to evaluations are valid.
+
+    Also generates an evaluation-matrix of fitting size.
 
     Args:
-        model : [list of] rsatoolbox.rdm.RDMs
-            the models to be evaluated
-        theta : numpy.ndarray or list , optional
-            Parameter(s) for the model(s). The default is None.
-        fitter : [list of] function, optional
-            fitting function to overwrite the model default.
-            The default is None, i.e. keep default
-        N : int, optional
-            number of samples/rows in evaluations matrix. The default is 1.
+        models (list[Model]): the model(s) to be evaluated.
+        theta (List[np.ndarray], optional): Parameter(s) for the model(s).
+            Default is None.
+        fitter (Union[Callable, List[Callable]], optional): fitting
+            function(s) to overwrite the model default. Default is None,
+            i.e. keep default.
+        N (int, optional): number of samples/rows in evaluations matrix.
+            Default is 1.
 
     Returns:
-        evaluations : numpy.ndarray
-            empty evaluations-matrix
-        theta : list
-            the processed and checked model parameters
-        fitter : [list of] functions
-            checked and processed fitter functions
+        tuple: (models, evaluations, theta, fitter)
+            models (list[Model]): the models as a list.
+            evaluations (np.ndarray): empty evaluations-matrix.
+            theta (List[np.ndarray]): the processed and checked model
+            parameters.
+            fitter (List[Callable]): checked and processed fitter functions.
 
+    Raises:
+        ValueError: when models is neither a Model nor a list of these.
     """
     if isinstance(models, Model):
         models = [models]
@@ -78,21 +78,22 @@ def input_check_model(
     return models, evaluations, theta, fitter
 
 
-def pool_rdm(rdms, method: str = "cosine"):
-    """pools multiple RDMs into the one with maximal performance under a given
-    evaluation metric
-    rdm_descriptors of the generated rdms are empty
+def pool_rdm(rdms: RDMs, method: str = "cosine") -> RDMs:
+    """Pools multiple RDMs into the one with maximal performance under a given metric.
+
+    rdm_descriptors of the generated rdms are empty.
 
     Args:
-        rdms (rsatoolbox.rdm.RDMs):
-            RDMs to be pooled
-        method : String, optional
-            Which comparison method to optimize for. The default is 'cosine'.
+        rdms (RDMs): RDMs to be pooled.
+        method (str, optional): Which comparison method to optimize for.
+            Default is 'cosine'.
 
     Returns:
-        rsatoolbox.rdm.RDMs: the pooled RDM, i.e. a RDM with maximal performance
-            under the chosen method
+        RDMs: the pooled RDM, i.e. a RDM with maximal performance under the
+        chosen method.
 
+    Raises:
+        ValueError: when an unknown comparison method is requested.
     """
     rdm_vec = rdms.get_vectors()
     if method == "euclid":
@@ -141,15 +142,13 @@ def pool_rdm(rdms, method: str = "cosine"):
 
 
 def _nan_mean(rdm_vector: NDArray) -> NDArray:
-    """takes the average over a rdm_vector with nans for masked entries
-    without a warning
+    """Takes the average over a rdm_vector with nans for masked entries without a warning.
 
     Args:
-        rdm_vector(numpy.ndarray): set of rdm_vectors to be averaged
+        rdm_vector (np.ndarray): set of rdm_vectors to be averaged.
 
     Returns:
-        rdm_mean(numpy.ndarray): the mean rdm
-
+        np.ndarray: the mean rdm.
     """
     nan_idx = ~np.isnan(rdm_vector[0])
     mean_values = np.mean(rdm_vector[:, nan_idx], axis=0)
@@ -160,15 +159,13 @@ def _nan_mean(rdm_vector: NDArray) -> NDArray:
 
 
 def _nan_rank_data(rdm_vector: NDArray) -> NDArray:
-    """rank_data for vectors with nan entries
+    """Rank_data for vectors with nan entries.
 
     Args:
-        rdm_vector(numpy.ndarray): the vector to be rank_transformed
+        rdm_vector (np.ndarray): the vector to be rank_transformed.
 
     Returns:
-        ranks(numpy.ndarray): the ranks with nans where the original vector
-            had nans
-
+        np.ndarray: the ranks with nans where the original vector had nans.
     """
     ranks_no_nan = rankdata(rdm_vector[~np.isnan(rdm_vector)])
     ranks = np.ones_like(rdm_vector) * np.nan
@@ -184,29 +181,37 @@ def all_tests(
     diff_var: Optional[NDArray] = None,
     noise_ceil_var: Optional[NDArray] = None,
     dof: int = 1,
-):
-    """wrapper running all tests necessary for the model plot
-    -> pairwise tests, tests against 0 and against noise ceiling
+) -> Tuple[NDArray, NDArray, NDArray]:
+    """Wrapper running all tests necessary for the model plot.
 
+    These are pairwise tests, tests against 0 and against the noise ceiling.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be compared
-            (should be 3D: bootstrap x models x subjects or repeats)
-        noise_ceil (numpy.ndarray):
-            noise_ceiling estimate(s) to compare against
-        test_type(String):
-            't-test' : t-test bases tests using variances
-            'bootstrap' : Direct bootstrap sample based tests
-            'ranksum' : Wilcoxon signed rank-sum tests
-        model_var, diff_var, noise_ceil_var:
-            variance estimates from the results object.
-            These correspond to the variances of the individual model evals,
-            pairs of model evals and differences from the noise ceiling.
+        evaluations (np.ndarray): model evaluations to be compared
+            (should be 3D: bootstrap x models x subjects or repeats).
+        noise_ceil (np.ndarray): noise_ceiling estimate(s) to compare against.
+        test_type (str, optional): which tests to run. Default is 't-test'.
+            't-test': t-test based tests using variances,
+            'bootstrap': direct bootstrap sample based tests,
+            'ranksum': Wilcoxon signed rank-sum tests.
+        model_var (np.ndarray, optional): variances of the individual model
+            evaluations. Default is None.
+        diff_var (np.ndarray, optional): variances of the pairwise model
+            differences. Default is None.
+        noise_ceil_var (np.ndarray, optional): variances of the differences
+            from the noise ceiling. Default is None.
+        dof (int, optional): degrees of freedom used for the t-tests.
+            Default is 1.
 
     Returns:
-        numpy.ndarrays: p_pairwise, p_zero, p_noise
+        tuple: (p_pairwise, p_zero, p_noise)
+            p_pairwise (np.ndarray): p-values for the pairwise comparisons.
+            p_zero (np.ndarray): p-values for the tests against 0.
+            p_noise (np.ndarray): p-values for the tests against the noise
+            ceiling.
 
+    Raises:
+        ValueError: when the test_type is not recognized.
     """
     if test_type == "t-test":
         p_pairwise = t_tests(evaluations, diff_var, dof=dof)
@@ -237,21 +242,26 @@ def pair_tests(
     test_type: str = "t-test",
     diff_var: Optional[NDArray] = None,
     dof: int = 1,
-):
-    """wrapper running pair tests
+) -> NDArray:
+    """Wrapper running pair tests.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be compared
-            (should be 3D: bootstrap x models x subjects or repeats)
-        test_type(Strinng):
-            't-test' : t-test bases tests using variances
-            'bootstrap' : Direct bootstrap sample based tests
-            'ranksum' : Wilcoxon signed rank-sum tests
+        evaluations (np.ndarray): model evaluations to be compared
+            (should be 3D: bootstrap x models x subjects or repeats).
+        test_type (str, optional): which tests to run. Default is 't-test'.
+            't-test': t-test based tests using variances,
+            'bootstrap': direct bootstrap sample based tests,
+            'ranksum': Wilcoxon signed rank-sum tests.
+        diff_var (np.ndarray, optional): variances of the pairwise model
+            differences. Default is None.
+        dof (int, optional): degrees of freedom used for the t-tests.
+            Default is 1.
 
     Returns:
-        numpy.ndarray: p_pairwise
+        np.ndarray: p_pairwise.
 
+    Raises:
+        ValueError: when the test_type is not recognized.
     """
     if test_type == "t-test":
         p_pairwise = t_tests(evaluations, diff_var, dof=dof)
@@ -264,21 +274,27 @@ def pair_tests(
     return p_pairwise
 
 
-def zero_tests(evaluations, test_type="t-test", model_var=None, dof=1):
-    """wrapper running tests against 0
+def zero_tests(evaluations: NDArray, test_type: str = "t-test",
+               model_var: Optional[NDArray] = None, dof: int = 1) -> NDArray:
+    """Wrapper running tests against 0.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be compared
-            (should be 3D: bootstrap x models x subjects or repeats)
-        test_type(Strinng):
-            't-test' : t-test bases tests using variances
-            'bootstrap' : Direct bootstrap sample based tests
-            'ranksum' : Wilcoxon signed rank-sum tests
+        evaluations (np.ndarray): model evaluations to be compared
+            (should be 3D: bootstrap x models x subjects or repeats).
+        test_type (str, optional): which tests to run. Default is 't-test'.
+            't-test': t-test based tests using variances,
+            'bootstrap': direct bootstrap sample based tests,
+            'ranksum': Wilcoxon signed rank-sum tests.
+        model_var (np.ndarray, optional): variances of the individual model
+            evaluations. Default is None.
+        dof (int, optional): degrees of freedom used for the t-tests.
+            Default is 1.
 
     Returns:
-        numpy.ndarray: p_zero
+        np.ndarray: p_zero.
 
+    Raises:
+        ValueError: when the test_type is not recognized.
     """
     if test_type == "t-test":
         p_zero = t_test_0(evaluations, model_var, dof=dof)
@@ -291,27 +307,28 @@ def zero_tests(evaluations, test_type="t-test", model_var=None, dof=1):
     return p_zero
 
 
-def nc_tests(evaluations, noise_ceil, test_type="t-test", noise_ceil_var=None, dof=1):
-    """wrapper running tests against noise ceiling
+def nc_tests(evaluations: NDArray, noise_ceil: NDArray, test_type: str = "t-test",
+             noise_ceil_var: Optional[NDArray] = None, dof: int = 1) -> NDArray:
+    """Wrapper running tests against the noise ceiling.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be compared
-            (should be 3D: bootstrap x models x subjects or repeats)
-        noise_ceil (numpy.ndarray):
-            noise_ceiling estimate(s) to compare against
-        test_type(Strinng):
-            't-test' : t-test bases tests using variances
-            'bootstrap' : Direct bootstrap sample based tests
-            'ranksum' : Wilcoxon signed rank-sum tests
-        noise_ceil_var:
-            variance estimate from the results object.
-            These correspond to the variances of the
-            differences from the noise ceiling.
+        evaluations (np.ndarray): model evaluations to be compared
+            (should be 3D: bootstrap x models x subjects or repeats).
+        noise_ceil (np.ndarray): noise_ceiling estimate(s) to compare against.
+        test_type (str, optional): which tests to run. Default is 't-test'.
+            't-test': t-test based tests using variances,
+            'bootstrap': direct bootstrap sample based tests,
+            'ranksum': Wilcoxon signed rank-sum tests.
+        noise_ceil_var (np.ndarray, optional): variances of the differences
+            from the noise ceiling. Default is None.
+        dof (int, optional): degrees of freedom used for the t-tests.
+            Default is 1.
 
     Returns:
-        numpy.ndarrays: p_noise
+        np.ndarray: p_noise.
 
+    Raises:
+        ValueError: when the test_type is not recognized.
     """
     if test_type == "t-test":
         p_noise = t_test_nc(evaluations, noise_ceil_var[:, 0], np.nanmean(noise_ceil[0]), dof)
@@ -331,19 +348,15 @@ def nc_tests(evaluations, noise_ceil, test_type="t-test", noise_ceil_var=None, d
     return p_noise
 
 
-def ranksum_pair_test(evaluations):
-    """pairwise tests between models using the wilcoxon signed rank test
-
+def ranksum_pair_test(evaluations: NDArray) -> NDArray:
+    """Pairwise tests between models using the wilcoxon signed rank test.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be compared
-            (should be 3D: bootstrap x models x subjects or repeats)
+        evaluations (np.ndarray): model evaluations to be compared
+            (should be 3D: bootstrap x models x subjects or repeats).
 
     Returns:
-        numpy.ndarray: matrix of proportions of opposit conclusions, i.e.
-            p-values for the test
-
+        np.ndarray: matrix of p-values for the test.
     """
     # check that the dimensionality is correct
     assert evaluations.ndim == 3, "provided evaluations array has wrong dimensionality"
@@ -359,20 +372,16 @@ def ranksum_pair_test(evaluations):
     return pvalues
 
 
-def ranksum_value_test(evaluations, comp_value=0):
-    """nonparametric wilcoxon signed rank test against a fixed value
-
+def ranksum_value_test(evaluations: NDArray, comp_value: float = 0) -> NDArray:
+    """Nonparametric wilcoxon signed rank test against a fixed value.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be compared
-            (should be 3D: bootstrap x models x subjects or repeats)
-        comp_value(float):
-            value to compare against
+        evaluations (np.ndarray): model evaluations to be compared
+            (should be 3D: bootstrap x models x subjects or repeats).
+        comp_value (float, optional): value to compare against. Default is 0.
 
     Returns:
-        float: p-value
-
+        np.ndarray: p-values per model.
     """
     # check that the dimensionality is correct
     assert evaluations.ndim == 3, "provided evaluations array has wrong dimensionality"
@@ -385,19 +394,18 @@ def ranksum_value_test(evaluations, comp_value=0):
     return pvalues
 
 
-def bootstrap_pair_tests(evaluations):
-    """pairwise bootstrapping significance tests for a difference in model
-    performance.
+def bootstrap_pair_tests(evaluations: NDArray) -> NDArray:
+    """Pairwise bootstrapping significance tests for a difference in model performance.
+
     Tests add 1/len(evaluations) to each p-value and are computed as
-    two sided tests, i.e. as 2 * the smaller proportion
+    two sided tests, i.e. as 2 * the smaller proportion.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be compared
+        evaluations (np.ndarray): model evaluations to be compared.
 
     Returns:
-        numpy.ndarray: matrix of proportions of opposit conclusions, i.e.
-            p-values for the bootstrap test
+        np.ndarray: matrix of proportions of opposite conclusions, i.e.
+        p-values for the bootstrap test.
     """
     proportions = np.zeros((evaluations.shape[1], evaluations.shape[1]))
     while len(evaluations.shape) > 2:
@@ -414,21 +422,22 @@ def bootstrap_pair_tests(evaluations):
     return proportions
 
 
-def t_tests(evaluations, variances, dof=1):
-    """pairwise t_test based significant tests for a difference in model
-    performance
+def t_tests(evaluations: NDArray, variances: Optional[NDArray], dof: int = 1) -> NDArray:
+    """Pairwise t_test based significance tests for a difference in model performance.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be tested, typically from a results object
-        variances (numpy.ndarray):
-            vector of the variances of model evaluation differences
-        dof (integer):
-            degrees of freedom used for the test (default=1)
+        evaluations (np.ndarray): model evaluations to be tested, typically
+            from a results object.
+        variances (Optional[np.ndarray]): vector of the variances of model
+            evaluation differences.
+        dof (int, optional): degrees of freedom used for the t-tests.
+            Default is 1.
 
     Returns:
-        numpy.ndarray: matrix of p-values for the test
+        np.ndarray: matrix of p-values for the test.
 
+    Raises:
+        ValueError: when no variances are provided.
     """
     if variances is None:
         raise ValueError("No variance estimates provided for t_test!")
@@ -444,21 +453,22 @@ def t_tests(evaluations, variances, dof=1):
     return p
 
 
-def t_test_0(evaluations, variances, dof=1):
-    """
-    t-tests against 0 performance.
+def t_test_0(evaluations: NDArray, variances: Optional[NDArray], dof: int = 1) -> NDArray:
+    """T-tests against 0 performance.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be tested, typically from a results object
-        variances (numpy.ndarray):
-            vector of model evaluation variances
-        dof (integer):
-            degrees of freedom used for the test (default=1)
+        evaluations (np.ndarray): model evaluations to be tested, typically
+            from a results object.
+        variances (Optional[np.ndarray]): vector of model evaluation
+            variances.
+        dof (int, optional): degrees of freedom used for the t-tests.
+            Default is 1.
 
     Returns:
-        numpy.ndarray: p-values for the raw t-test of each model against 0.
+        np.ndarray: p-values for the raw t-test of each model against 0.
 
+    Raises:
+        ValueError: when no variances are provided.
     """
     if variances is None:
         raise ValueError("No variance estimates provided for t_test!")
@@ -470,28 +480,28 @@ def t_test_0(evaluations, variances, dof=1):
     return p
 
 
-def t_test_nc(evaluations, variances, noise_ceil, dof=1):
-    """
-    t-tests against noise_ceiling.
+def t_test_nc(evaluations: NDArray, variances: Optional[NDArray], noise_ceil: float,
+              dof: int = 1) -> NDArray:
+    """T-tests against the noise ceiling.
+
     Technically this can be used to test evaluations against any fixed
     number.
 
     Args:
-        evaluations (numpy.ndarray):
-            model evaluations to be tested, typically from a results object
-        variances (numpy.ndarray):
-            variance estimates for the comparisons to the noise ceiling
-        noise_ceil (float):
-            the average noise ceiling to test against.
-        noise_ceil_var (numpy.ndarray):
-            variance or covariance of the noise ceiling
-        dof (integer):
-            degrees of freedom used for the test (default=1)
+        evaluations (np.ndarray): model evaluations to be tested, typically
+            from a results object.
+        variances (Optional[np.ndarray]): variance estimates for the
+            comparisons to the noise ceiling.
+        noise_ceil (float): the average noise ceiling to test against.
+        dof (int, optional): degrees of freedom used for the t-tests.
+            Default is 1.
 
     Returns:
-        numpy.ndarray: p-values for the raw t-test of each model against
+        np.ndarray: p-values for the raw t-test of each model against
         the noise ceiling.
 
+    Raises:
+        ValueError: when no variances are provided.
     """
     if variances is None:
         raise ValueError("No variance estimates provided for t_test!")
@@ -506,30 +516,43 @@ def t_test_nc(evaluations, variances, noise_ceil, dof=1):
 
 
 def extract_variances(
-    variance, nc_included: bool = True, n_rdm: Optional[int] = None, n_pattern: Optional[int] = None
-):
-    """extracts the variances for the individual model evaluations,
+    variance: NDArray, nc_included: bool = True, n_rdm: Optional[int] = None, n_pattern: Optional[int] = None
+) -> Tuple[NDArray, NDArray, NDArray]:
+    """Extracts the variances for model evaluations, differences and the noise ceiling.
+
+    Computes the variances for the individual model evaluations,
     differences between model evaluations and for the comparison to
-    the noise ceiling
+    the noise ceiling.
 
-    for 1D arrays we assume a diagonal covariance is meant
+    For 1D arrays we assume a diagonal covariance is meant.
 
-    for 2D arrays this is taken as the covariance of the model evals
+    For 2D arrays this is taken as the covariance of the model evals.
 
-    for 3D arrays we assume this is the result of a dual bootstrap and
+    For 3D arrays we assume this is the result of a dual bootstrap and
     perform the correction. Then there should be three covariances given
     from double, rdm & pattern bootstrap in that order.
 
-    nc_included=True jields the result if the last two columns correspond
-    to the noise ceiling results
+    To get more accurate estimates that take into account the number of
+    subjects and/or the numbers of stimuli, these can be passed as n_rdm and
+    n_pattern respectively. This function corrects for all ns that are
+    passed. If you bootstrapped only one factor only pass the N for that
+    factor!
 
-    nc_included=False assumes that the noise ceiling is fixed instead.
+    Args:
+        variance (np.ndarray): the (co-)variance estimates.
+        nc_included (bool, optional): True if the last two columns correspond
+            to the noise ceiling results; False assumes that the noise
+            ceiling is fixed instead. Default is True.
+        n_rdm (int, optional): number of rdms. Default is None.
+        n_pattern (int, optional): number of patterns. Default is None.
 
-    To get the more accurate estimates that take into account
-    the number of subjects and/or the numbers of stimuli
-    can be passed as n_rdm and n_pattern respectively.
-    This function corrects for all ns that are passed. If you bootstrapped
-    only one factor only pass the N for that factor!
+    Returns:
+        tuple: (model_variances, diff_variances, nc_variances)
+            model_variances (np.ndarray): variances of the model evaluations.
+            diff_variances (np.ndarray): variances of the pairwise model
+            differences.
+            nc_variances (np.ndarray): variances of the differences to the
+            noise ceiling.
     """
     if variance.ndim == 0:
         variance = np.array([variance])
@@ -591,7 +614,17 @@ def extract_variances(
     return model_variances, diff_variances, nc_variances
 
 
-def _correct_1d(variance: NDArray, n_pattern: Optional[int] = None, n_rdm: Optional[int] = None):
+def _correct_1d(variance: NDArray, n_pattern: Optional[int] = None, n_rdm: Optional[int] = None) -> NDArray:
+    """Applies the small sample correction n / (n - 1) to variances.
+
+    Args:
+        variance (np.ndarray): variance estimates.
+        n_pattern (int, optional): number of patterns. Default is None.
+        n_rdm (int, optional): number of rdms. Default is None.
+
+    Returns:
+        np.ndarray: corrected variances.
+    """
     if (n_pattern is not None) and (n_rdm is not None):
         # uncorrected dual bootstrap?
         n = min(n_rdm, n_pattern)
@@ -606,17 +639,26 @@ def _correct_1d(variance: NDArray, n_pattern: Optional[int] = None, n_rdm: Optio
     return variance
 
 
-def get_errorbars(model_var, evaluations, dof, error_bars="sem", test_type="t-test"):
-    """computes errorbars for the model-evaluations from a results object
+def get_errorbars(model_var: Optional[NDArray], evaluations: NDArray, dof: int,
+                  error_bars: str = "sem", test_type: str = "t-test") -> NDArray:
+    """Computes errorbars for the model-evaluations from a results object.
 
     Args:
-        results : rsatoolbox.inference.Results
-            the results object
-        eb_type : str, optional
-            which errorbars to compute
+        model_var (Optional[np.ndarray]): variances of the model evaluations.
+        evaluations (np.ndarray): model evaluations.
+        dof (int): degrees of freedom for t-distribution based intervals.
+        error_bars (str, optional): which errorbars to compute: 'sem' for
+            standard errors, 'ci' for 95% confidence intervals or 'ciXX' for
+            XX% confidence intervals. Default is 'sem'.
+        test_type (str, optional): 'bootstrap' for percentile intervals,
+            otherwise t-distribution based intervals. Default is 't-test'.
 
     Returns:
-        limits (np.array)
+        np.ndarray: 2 x n_models array of lower and upper errorbar lengths.
+
+    Raises:
+        ValueError: when error_bars is invalid or there are too few
+            bootstrap samples for the requested confidence interval.
     """
     if model_var is None:
         return np.full((2, evaluations.shape[1]), np.nan)
@@ -662,16 +704,25 @@ def get_errorbars(model_var, evaluations, dof, error_bars="sem", test_type="t-te
     return limits
 
 
-def _dual_bootstrap(variances, n_rdm=None, n_pattern=None):
-    """helper function to perform the dual bootstrap
+def _dual_bootstrap(variances: NDArray, n_rdm: Optional[int] = None,
+                    n_pattern: Optional[int] = None) -> NDArray:
+    """Helper function to perform the dual bootstrap.
 
     Takes a 3x... array of variances and computes the corrections assuming:
-    variances[0] are the variances in the double bootstrap
-    variances[1] are the variances in the rdm bootstrap
-    variances[2] are the variances in the pattern bootstrap
+    variances[0] are the variances in the double bootstrap,
+    variances[1] are the variances in the rdm bootstrap,
+    variances[2] are the variances in the pattern bootstrap.
 
     If both n_rdm and n_pattern are given this uses
     the more accurate small sample formula.
+
+    Args:
+        variances (np.ndarray): 3 x ... array of variances.
+        n_rdm (int, optional): number of rdms. Default is None.
+        n_pattern (int, optional): number of patterns. Default is None.
+
+    Returns:
+        np.ndarray: the corrected variance estimate.
     """
     if n_rdm is None or n_pattern is None:
         variance = 2 * (variances[1] + variances[2]) - variances[0]
@@ -694,15 +745,23 @@ def _dual_bootstrap(variances, n_rdm=None, n_pattern=None):
     return variance
 
 
-def default_k_pattern(n_pattern):
-    """the default number of pattern divisions for crossvalidation
-    minimum number of patterns is 3*k_pattern. Thus for n_pattern <=9 this
-    returns 2. From there it grows gradually until 5 groups are made for 40
-    patterns. From this point onwards the number of groups is kept at 5.
+def default_k_pattern(n_pattern: float) -> int:
+    """The default number of pattern divisions for crossvalidation.
 
-    bootstrapped crossvalidation also uses this function to set k, but scales
-    n_rdm to the expected proportion of samples retained when bootstrapping
-    (1-np.exp(-1))
+    The minimum number of patterns is 3*k_pattern. Thus for n_pattern < 12
+    this returns 2. From there it grows gradually until 5 groups are made
+    for 40 patterns. From this point onwards the number of groups is kept
+    at 5.
+
+    Bootstrapped crossvalidation also uses this function to set k, but
+    scales n_pattern to the expected proportion of samples retained when
+    bootstrapping (1-np.exp(-1)).
+
+    Args:
+        n_pattern (float): number of patterns.
+
+    Returns:
+        int: k_pattern, the number of pattern groups.
     """
     if n_pattern < 12:
         k_pattern = 2
@@ -715,16 +774,23 @@ def default_k_pattern(n_pattern):
     return k_pattern
 
 
-def default_k_rdm(n_rdm):
-    """the default number of rdm groupsfor crossvalidation
-    minimum number of subjects is k_rdm. We switch to more groups whenever
-    the groups all contain more rdms, e.g. we make 3 groups of 2 instead of
-    2 groups of 3. We follow this scheme until we reach 5 groups of 4.
-    From there on this function returns 5 groups forever.
+def default_k_rdm(n_rdm: float) -> int:
+    """The default number of rdm groups for crossvalidation.
 
-    bootstrapped crossvalidation also uses this function to set k, but scales
-    n_rdm to the expected proportion of samples retained when bootstrapping
-    (1-np.exp(-1))
+    The minimum number of subjects is k_rdm. We switch to more groups
+    whenever the groups all contain more rdms, e.g. we make 3 groups of 2
+    instead of 2 groups of 3. We follow this scheme until we reach 5 groups
+    of 4. From there on this function returns 5 groups forever.
+
+    Bootstrapped crossvalidation also uses this function to set k, but
+    scales n_rdm to the expected proportion of samples retained when
+    bootstrapping (1-np.exp(-1)).
+
+    Args:
+        n_rdm (float): number of rdms.
+
+    Returns:
+        int: k_rdm, the number of rdm groups.
     """
     if n_rdm < 6:
         k_rdm = 2

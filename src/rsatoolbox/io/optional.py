@@ -1,4 +1,4 @@
-"""Just-in-time importing of optional dependencies
+"""Just-in-time importing of optional dependencies.
 
 These can be installed with rsatoolbox using the square brackets syntax;
 ```
@@ -6,8 +6,11 @@ pip install rsatoolbox[imaging]
 ```
 """
 
+from __future__ import annotations
+from typing import Any, Optional
 
-def import_nibabel(mock=None):
+
+def import_nibabel(mock: Optional[object] = None) -> Any:
     """Try to access the nibabel module or raise an exception.
 
     Nibabel is an open source python library for reading and writing
@@ -33,7 +36,7 @@ def import_nibabel(mock=None):
     return nibabel
 
 
-def import_nitools(mock=None):
+def import_nitools(mock: Optional[object] = None) -> Any:
     """Try to access the neuroimagingtools module or raise an exception.
 
     Neuroimagingtools is an open source python library for efficient 
@@ -60,6 +63,11 @@ def import_nitools(mock=None):
 
 
 class OptionalImportMissingException(Exception):
+    """Exception raised when an optional dependency is not installed.
 
-    def __init__(self, name: str):
+    Attributes:
+        name (str): The name of the missing optional dependency.
+    """
+
+    def __init__(self, name: str) -> None:
         super().__init__(f'[rsatoolbox] Missing optional dependency: {name}')

@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
+"""Pooling of RDMs into a single RDM.
+
 Created on Tue Oct 20 23:58:28 2020
 
 @author: heiko
 """
 
+from __future__ import annotations
+from typing import Optional
 import numpy as np
 import scipy.sparse
 from scipy.stats import rankdata
@@ -13,21 +16,26 @@ from rsatoolbox.rdm import RDMs
 from rsatoolbox.util.matrix import get_v
 
 
-def pool_rdm(rdms, method='cosine', sigma_k=None):
-    """pools multiple RDMs into the one with maximal performance under a given
-    evaluation metric
-    rdm_descriptors of the generated rdms are empty
+def pool_rdm(rdms: RDMs, method: str = 'cosine',
+             sigma_k: Optional[np.ndarray] = None) -> RDMs:
+    """Pool multiple RDMs into the one with maximal performance.
+
+    The RDMs are pooled under a given evaluation metric. The rdm_descriptors
+    of the generated RDMs are empty.
 
     Args:
-        rdms (pyrsa.rdm.RDMs):
-            RDMs to be pooled
-        method : String, optional
-            Which comparison method to optimize for. The default is 'cosine'.
+        rdms (RDMs): RDMs to be pooled.
+        method (str, optional): Which comparison method to optimize for.
+            Default is 'cosine'.
+        sigma_k (Optional[np.ndarray], optional): Covariance matrix used by the
+            covariance-weighted methods. Default is None.
 
     Returns:
-        pyrsa.rdm.RDMs: the pooled RDM, i.e. a RDM with maximal performance
-            under the chosen method
+        RDMs: The pooled RDM, i.e. an RDM with maximal performance under the
+            chosen method.
 
+    Raises:
+        ValueError: If an unknown comparison method is requested.
     """
     rdm_vec = rdms.get_vectors()
     if method == 'euclid':
@@ -86,16 +94,16 @@ def pool_rdm(rdms, method='cosine', sigma_k=None):
                 pattern_descriptors=rdms.pattern_descriptors)
 
 
-def _nan_mean(rdm_vector):
-    """ takes the average over a rdm_vector with nans for masked entries
-    without a warning
+def _nan_mean(rdm_vector: np.ndarray) -> np.ndarray:
+    """Take the average over an RDM vector, ignoring masked (nan) entries.
+
+    The average is computed without a nan warning.
 
     Args:
-        rdm_vector(numpy.ndarray): set of rdm_vectors to be averaged
+        rdm_vector (np.ndarray): Set of rdm_vectors to be averaged.
 
     Returns:
-        rdm_mean(numpy.ndarray): the mean rdm
-
+        np.ndarray: The mean rdm, with nans where the entries were masked.
     """
     nan_idx = ~np.isnan(rdm_vector[0])
     mean_values = np.mean(rdm_vector[:, nan_idx], axis=0)
@@ -104,16 +112,14 @@ def _nan_mean(rdm_vector):
     return rdm_mean
 
 
-def _nan_rank_data(rdm_vector):
-    """ rank_data for vectors with nan entries
+def _nan_rank_data(rdm_vector: np.ndarray) -> np.ndarray:
+    """Rank data for vectors that contain nan entries.
 
     Args:
-        rdm_vector(numpy.ndarray): the vector to be rank_transformed
+        rdm_vector (np.ndarray): The vector to be rank-transformed.
 
     Returns:
-        ranks(numpy.ndarray): the ranks with nans where the original vector
-            had nans
-
+        np.ndarray: The ranks, with nans where the original vector had nans.
     """
     ranks_no_nan = rankdata(rdm_vector[~np.isnan(rdm_vector)])
     ranks = np.ones_like(rdm_vector) * np.nan

@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Comparison methods for comparing two RDMs objects
-"""
+"""Comparison methods for comparing two RDMs objects."""
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Any, Callable, Optional, Tuple, Union
 import numpy as np
 import scipy.stats
+import warnings
 from scipy import linalg
+from scipy import sparse
 from scipy.optimize import minimize
 from scipy.stats._stats import _kendall_dis
 from scipy.spatial.distance import squareform
@@ -23,17 +23,19 @@ if TYPE_CHECKING:
     from rsatoolbox.rdm.rdms import RDMs
 
 
-def compare(rdm1: RDMs, rdm2: RDMs, method='cosine', sigma_k: Optional[NDArray] = None) -> NDArray:
-    """Calculates the similarity between two RDMs objects using a chosen method
+def compare(
+        rdm1: RDMs,
+        rdm2: RDMs,
+        method: str = 'cosine',
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None,
+        sigma_k: Optional[NDArray] = None) -> NDArray:
+    """Calculates the similarity between two RDMs objects using a chosen method.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
-
-        method (string): which method to use, options are:
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
+        method (str, optional): which method to use. Default is 'cosine'.
+            Options are:
 
             'cosine' = cosine similarity
 
@@ -50,21 +52,27 @@ def compare(rdm1: RDMs, rdm2: RDMs, method='cosine', sigma_k: Optional[NDArray] 
             'corr_cov' = pearson correlation after whitening
 
             'cosine_cov' = unbiased distance correlation
-            which is equivalent to the cosine dinstance after whitening
+            which is equivalent to the cosine distance after whitening
 
             'neg_riem_dist' = negative riemannian distance
 
-            'bures' = bures similarity of equivalend cented kernel matrices
+            'bures' = bures similarity of equivalent centered kernel matrices
 
             'bures_metric' = distances based on bures similarity, which is a metric
-
-        sigma_k (numpy.ndarray):
-            covariance matrix of the pattern estimates.
+        v (Union[np.ndarray, scipy.sparse.spmatrix], optional):
+            variance-covariance matrix of the dissimilarity estimates,
+            calculated using get_v. Default is None.
             Used only for methods 'corr_cov' and 'cosine_cov'.
+        sigma_k (np.ndarray, optional): covariance matrix of the pattern
+            estimates. Used for 'neg_riem_dist' and (deprecated) to compute v
+            for 'corr_cov' and 'cosine_cov'. Default is None.
 
     Returns:
-        numpy.ndarray: dist:
-            pariwise similarities between the RDMs from the RDMs objects
+        np.ndarray: n_rdm1 x n_rdm2 matrix of pairwise similarities between
+        the RDMs from the RDMs objects.
+
+    Raises:
+        ValueError: when an unknown method is requested.
     """
     if method == 'cosine':
         sim = compare_cosine(rdm1, rdm2)
@@ -79,9 +87,17 @@ def compare(rdm1: RDMs, rdm2: RDMs, method='cosine', sigma_k: Optional[NDArray] 
     elif method == 'rho-a':
         sim = compare_rho_a(rdm1, rdm2)
     elif method == 'corr_cov':
-        sim = compare_correlation_cov_weighted(rdm1, rdm2, sigma_k=sigma_k)
+        if v is None and sigma_k is not None:
+            v = get_v(rdm1.n_cond, sigma_k=sigma_k)
+            warnings.warn(
+                'Input of sigma_k is deprecated, please precompute v using get_v instead')
+        sim = compare_correlation_cov_weighted(rdm1, rdm2, v=v)
     elif method == 'cosine_cov':
-        sim = compare_cosine_cov_weighted(rdm1, rdm2, sigma_k=sigma_k)
+        if v is None and sigma_k is not None:
+            v = get_v(rdm1.n_cond, sigma_k=sigma_k)
+            warnings.warn(
+                'Input of sigma_k is deprecated, please precompute v using get_v instead')
+        sim = compare_cosine_cov_weighted(rdm1, rdm2, v=v)
     elif method == 'neg_riem_dist':
         sim = compare_neg_riemannian_distance(rdm1, rdm2, sigma_k=sigma_k)
     elif method == 'bures':
@@ -94,17 +110,15 @@ def compare(rdm1: RDMs, rdm2: RDMs, method='cosine', sigma_k: Optional[NDArray] 
 
 
 def compare_cosine(rdm1: RDMs, rdm2: RDMs) -> NDArray:
-    """Calculates the cosine similarities between two RDMs objects
+    """Calculates the cosine similarities between two RDMs objects.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
-    Returns:
-        numpy.ndarray: dist
-            cosine similarity between the two RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
 
+    Returns:
+        np.ndarray: n_rdm1 x n_rdm2 matrix of cosine similarities
+        between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     sim = _cosine(vector1, vector2)
@@ -112,17 +126,14 @@ def compare_cosine(rdm1: RDMs, rdm2: RDMs) -> NDArray:
 
 
 def compare_correlation(rdm1: RDMs, rdm2: RDMs) -> NDArray:
-    """Calculates the correlations between two RDMs objects
+    """Calculates the correlations between two RDMs objects.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
-    Returns:
-        numpy.ndarray: dist:
-            correlations between the two RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
 
+    Returns:
+        np.ndarray: n_rdm1 x n_rdm2 matrix of correlations between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     # compute by subtracting the mean and then calculating cosine similarity
@@ -133,64 +144,73 @@ def compare_correlation(rdm1: RDMs, rdm2: RDMs) -> NDArray:
 
 
 def compare_cosine_cov_weighted(
-        rdm1: RDMs, rdm2: RDMs, sigma_k: Optional[NDArray] = None
+        rdm1: RDMs,
+        rdm2: RDMs,
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None
         ) -> NDArray:
-    """Calculates the cosine similarities between two RDMs objects
+    """Calculates the cosine similarities between two RDMs objects after whitening.
+
+    The whitening uses the covariance of the RDM entries.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
-    Returns:
-        numpy.ndarray: dist:
-            cosine similarities between the two RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
+        v (Union[np.ndarray, scipy.sparse.spmatrix], optional):
+            variance-covariance matrix of the dissimilarity estimates,
+            calculated using get_v. Default is None. If None, the
+            covariance for independent patterns is used.
 
+    Returns:
+        np.ndarray: n_rdm1 x n_rdm2 matrix of whitened cosine similarities
+        between the RDMs.
     """
     vector1, vector2, nan_idx = _parse_input_rdms(rdm1, rdm2)
-    sim = _cosine_cov_weighted(vector1, vector2, sigma_k, nan_idx)
+    sim = _cosine_cov_weighted(vector1, vector2, v, nan_idx)
     return sim
 
 
 def compare_correlation_cov_weighted(
-        rdm1: RDMs, rdm2: RDMs, sigma_k: Optional[NDArray] = None
+        rdm1: RDMs,
+        rdm2: RDMs,
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None
         ) -> NDArray:
-    """Calculates the correlations between two RDMs objects after whitening
-    with the covariance of the entries
+    """Calculates the correlations between two RDMs objects after whitening.
+
+    The whitening uses the covariance of the RDM entries.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
+        v (Union[np.ndarray, scipy.sparse.spmatrix], optional):
+            variance-covariance matrix of the dissimilarity estimates,
+            calculated using get_v. Default is None. If None, the
+            covariance for independent patterns is used.
 
     Returns:
-        numpy.ndarray: dist:
-            correlations between the two RDMs
-
+        np.ndarray: n_rdm1 x n_rdm2 matrix of whitened correlations
+        between the RDMs.
     """
     vector1, vector2, nan_idx = _parse_input_rdms(rdm1, rdm2)
     # compute by subtracting the mean and then calculating cosine similarity
     vector1 = vector1 - np.mean(vector1, 1, keepdims=True)
     vector2 = vector2 - np.mean(vector2, 1, keepdims=True)
-    sim = _cosine_cov_weighted(vector1, vector2, sigma_k, nan_idx)
+    sim = _cosine_cov_weighted(vector1, vector2, v, nan_idx)
     return sim
 
 
 def compare_spearman(rdm1: RDMs, rdm2: RDMs) -> NDArray:
-    """Calculates the spearman rank correlation coefficient between
-    two RDMs objects (fast, but inadequate if any of the models predicts
-    some tied dissimilarities)
+    """Calculates the spearman rank correlation coefficient between two RDMs objects.
+
+    This is fast, but inadequate if any of the models predicts some tied
+    dissimilarities.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
-    Returns:
-        numpy.ndarray: dist:
-            rank correlations between the two RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
 
+    Returns:
+        np.ndarray: n_rdm1 x n_rdm2 matrix of rank correlations
+        between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     vector1 = np.apply_along_axis(scipy.stats.rankdata, 1, vector1)
@@ -202,20 +222,19 @@ def compare_spearman(rdm1: RDMs, rdm2: RDMs) -> NDArray:
 
 
 def compare_rho_a(rdm1: RDMs, rdm2: RDMs) -> NDArray:
-    """Calculates the spearman rank correlation coefficient under random tie
-    breaking between two RDMs objects, specifically an analytical
-    solution for the expected value thereof (fast and appropriate in general,
-    even when some or all models predict some tied dissimilarities)
+    """Calculates the spearman rank correlation coefficient under random tie breaking.
+
+    Specifically, this computes an analytical solution for the expected value
+    thereof (fast and appropriate in general, even when some or all models
+    predict some tied dissimilarities).
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
-    Returns:
-        numpy.ndarray: dist:
-            rank correlations between the two RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
 
+    Returns:
+        np.ndarray: n_rdm1 x n_rdm2 matrix of rank correlations
+        between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     vector1 = np.apply_along_axis(scipy.stats.rankdata, 1, vector1)
@@ -228,19 +247,18 @@ def compare_rho_a(rdm1: RDMs, rdm2: RDMs) -> NDArray:
 
 
 def compare_kendall_tau(rdm1: RDMs, rdm2: RDMs) -> NDArray:
-    """Calculates the conventional Kendall rank correlation coefficient
-    (i.e. Kendall-tau b) between two RDMs objects (slow and inadequate if any
-    of the models predicts some tied dissimilarities). We here use the
-    implementation from scipy.
+    """Calculates the conventional Kendall rank correlation coefficient (Kendall-tau b).
+
+    This is slow and inadequate if any of the models predicts some tied
+    dissimilarities. We here use the implementation from scipy.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
+
     Returns:
-        numpy.ndarray: dist:
-            kendall-tau correlation between the two RDMs
+        np.ndarray: n_rdm1 x n_rdm2 matrix of kendall-tau b correlations
+        between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     sim = _all_combinations(vector1, vector2, _kendall_tau)
@@ -248,19 +266,18 @@ def compare_kendall_tau(rdm1: RDMs, rdm2: RDMs) -> NDArray:
 
 
 def compare_kendall_tau_a(rdm1: RDMs, rdm2: RDMs) -> NDArray[float64]:
-    """Calculates the Kendall rank correlation coefficient without tie
-    adjustment in the denominator (i.e. Kendall-tau a) between two RDMs objects
-    (slow and appropriate in general, even when some or all models predict
-    some tied dissimilarities). We here use the implementation from scipy.
+    """Calculates the Kendall rank correlation coefficient without tie adjustment (Kendall-tau a).
+
+    This is slow and appropriate in general, even when some or all models
+    predict some tied dissimilarities.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
+
     Returns:
-        numpy.ndarray: dist:
-            kendall-tau a between the two RDMs
+        np.ndarray: n_rdm1 x n_rdm2 matrix of kendall-tau a correlations
+        between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     sim = _all_combinations(vector1, vector2, _tau_a)
@@ -273,13 +290,14 @@ def compare_neg_riemannian_distance(
     """Calculates the negative Riemannian distance between two RDMs objects.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
+        sigma_k (np.ndarray, optional): covariance matrix of the pattern
+            estimates. Default is None, which uses the identity.
+
     Returns:
-        numpy.ndarray: dist:
-            negative Riemannian distance between the two RDMs
+        np.ndarray: n_rdm1 x n_rdm2 matrix of negative Riemannian distances
+        between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     n_cond = _get_n_from_length(vector1.shape[1])
@@ -301,16 +319,15 @@ def compare_neg_riemannian_distance(
 
 
 def compare_bures_similarity(rdm1: RDMs, rdm2: RDMs) -> NDArray:
-    """calculates the Bures similarity between two RDMs objects.
+    """Calculates the Bures similarity between two RDMs objects.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
+
     Returns:
-        numpy.ndarray: dist:
-            Bures similarity between the two RDMs
+        np.ndarray: n_rdm1 x n_rdm2 matrix of Bures similarities
+        between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     G1, _, _ = batch_to_matrices(-vector1 / 2)
@@ -324,16 +341,15 @@ def compare_bures_similarity(rdm1: RDMs, rdm2: RDMs) -> NDArray:
 
 
 def compare_bures_metric(rdm1: RDMs, rdm2: RDMs) -> NDArray:
-    """calculates the squared Bures metric between two RDMs objects.
+    """Calculates the squared Bures metric between two RDMs objects.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (RDMs): first set of RDMs.
+        rdm2 (RDMs): second set of RDMs.
+
     Returns:
-        numpy.ndarray: dist:
-            squared Bures metric between the two RDMs
+        np.ndarray: n_rdm1 x n_rdm2 matrix of squared Bures metrics
+        between the RDMs.
     """
     vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
     G1, _, _ = batch_to_matrices(-vector1 / 2)
@@ -346,21 +362,20 @@ def compare_bures_metric(rdm1: RDMs, rdm2: RDMs) -> NDArray:
     return sim
 
 
-def _all_combinations(vectors1, vectors2, func, *args, **kwargs):
-    """runs a function func on all combinations of v1 in vectors1
-    and v2 in vectors2 and puts the results into an array
+def _all_combinations(vectors1: NDArray, vectors2: NDArray, func: Callable,
+                      *args: Any, **kwargs: Any) -> NDArray:
+    """Runs a function func on all combinations of v1 in vectors1 and v2 in vectors2.
 
     Args:
-        vectors1 (numpy.ndarray):
-            first set of values
-        vectors1 (numpy.ndarray):
-            second set of values
-        func (function):
-            function to be applied, should take two input vectors
-            and return one scalar
-    Returns:
-        numpy.ndarray: value: function result over all pairs
+        vectors1 (np.ndarray): first set of values.
+        vectors2 (np.ndarray): second set of values.
+        func (Callable): function to be applied, should take two input
+            vectors and return one scalar.
+        *args: further positional arguments for func.
+        **kwargs: further keyword arguments for func.
 
+    Returns:
+        np.ndarray: function result over all pairs.
     """
     value = np.empty((len(vectors1), len(vectors2)))
     for k1, v1 in enumerate(vectors1):
@@ -369,32 +384,31 @@ def _all_combinations(vectors1, vectors2, func, *args, **kwargs):
     return value
 
 
-def _cosine_cov_weighted_slow(vector1, vector2, sigma_k=None, nan_idx=None):
-    """computes the cosine similarities between two sets of vectors
-    after whitening by their covariance.
+def _cosine_cov_weighted_slow(vector1: NDArray, vector2: NDArray,
+                              v: Optional[Union[NDArray, sparse.spmatrix]] = None,
+                              nan_idx: Optional[NDArray] = None) -> NDArray:
+    """Computes the cosine similarities between two sets of vectors after whitening.
 
     Args:
-        vector1 (numpy.ndarray):
-            first vectors (2D)
-        vector1 (numpy.ndarray):
-            second vectors (2D)
-        sigma_k (Matrix):
-            optional, covariance between pattern estimates
-        nan_idx (numpy.ndarray):
-            vector of non-nan entries from input parsing
+        vector1 (np.ndarray): first vectors (2D).
+        vector2 (np.ndarray): second vectors (2D).
+        v (Union[np.ndarray, scipy.sparse.spmatrix], optional):
+            variance-covariance matrix between dissimilarity estimates.
+            Default is None.
+        nan_idx (np.ndarray, optional): vector of non-nan entries from input
+            parsing. Default is None.
 
     Returns:
-        cos (float):
-            cosine of the angle between vectors
-
+        np.ndarray: cosines of the angles between vectors.
     """
+    if v is None:
+        warnings.warn('Covariance matrix not provided!\n' +
+                      'This point should not be reached,' +
+                      ' as this function is only called when v is provided')
+        n_cond = _get_n_from_length(vector1.shape[1])
+        v = get_v(n_cond)
     if nan_idx is not None:
-        n_cond = _get_n_from_reduced_vectors(nan_idx.reshape(1, -1))
-        v = _get_v(n_cond, sigma_k)
         v = v[nan_idx][:, nan_idx]
-    else:
-        n_cond = _get_n_from_reduced_vectors(vector1)
-        v = _get_v(n_cond, sigma_k)
     # compute V^-1 vector1/2 for all vectors by solving Vx = vector1/2
     vector1_m = np.array([scipy.sparse.linalg.cg(v, vector1[i], atol=0)[0]
                           for i in range(vector1.shape[0])])
@@ -411,54 +425,64 @@ def _cosine_cov_weighted_slow(vector1, vector2, sigma_k=None, nan_idx=None):
     return cos
 
 
-def _cosine_cov_weighted(vector1, vector2, sigma_k=None, nan_idx=None):
-    """computes the cosine angles between two sets of vectors
-    weighted by the covariance
+def _cosine_cov_weighted(
+        vector1: NDArray,
+        vector2: NDArray,
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None,
+        nan_idx: Optional[NDArray] = None) -> NDArray:
+    """Computes the cosine angles between two sets of vectors weighted by the covariance.
+
     If no covariance is given this is computed using the linear CKA,
     which is equivalent in this case and faster to compute.
     Otherwise reverts to _cosine_cov_weighted_slow.
 
     Args:
-        vector1 (numpy.ndarray):
-            first vectors (2D)
-        vector1 (numpy.ndarray):
-            second vectors (2D)
-        sigma_k (Matrix):
-            optional, covariance between pattern estimates
+        vector1 (np.ndarray): first vectors (2D).
+        vector2 (np.ndarray): second vectors (2D).
+        v (Union[np.ndarray, scipy.sparse.spmatrix], optional):
+            variance-covariance matrix between dissimilarity estimates.
+            Default is None.
+        nan_idx (np.ndarray, optional): vector of non-nan entries from input
+            parsing. Default is None.
 
     Returns:
-        cos (float):
-            cosine angle between vectors
-
+        np.ndarray: cosines of the angles between vectors.
     """
-    if (sigma_k is not None) and (sigma_k.ndim >= 2):
-        cos = _cosine_cov_weighted_slow(
-            vector1, vector2, sigma_k=sigma_k, nan_idx=nan_idx)
+    if v is not None:
+        cos = _cosine_cov_weighted_slow(vector1, vector2, v=v, nan_idx=nan_idx)
     else:
         if nan_idx is None:
             nan_idx = np.ones(vector1[0].shape, bool)
         # Compute the extended version of RDM vectors in whitened space
-        vector1_m = _cov_weighting(vector1, nan_idx, sigma_k)
-        vector2_m = _cov_weighting(vector2, nan_idx, sigma_k)
+        vector1_m = _cov_weighting(vector1, nan_idx)
+        vector2_m = _cov_weighting(vector2, nan_idx)
         cos = _cosine(vector1_m, vector2_m)
     return cos
 
 
-def _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=None):
-    """Transforms an array of RDM vectors in to representation
-    in which the elements are isotropic. This is a stretched-out
-    second moment matrix, with the diagonal elements appended.
-    To account for the fact that the off-diagonal elements are
-    only there once, they are multipled by 2
+def _cov_weighting(vector: NDArray, nan_idx: NDArray,
+                   sigma_k: Optional[NDArray] = None,
+                   use_sparse: Optional[bool] = None) -> NDArray:
+    """Transforms an array of RDM vectors into a representation with isotropic elements.
+
+    This is a stretched-out second moment matrix, with the diagonal elements
+    appended. To account for the fact that the off-diagonal elements are
+    only there once, they are multiplied by sqrt(2).
 
     Args:
-        vector (numpy.ndarray):
-            RDM vectors (2D) N x n_dist
+        vector (np.ndarray): RDM vectors (2D) N x n_dist.
+        nan_idx (np.ndarray): boolean vector of non-nan entries.
+        sigma_k (np.ndarray, optional): covariance of the pattern estimates,
+            either as a vector of variances or as a matrix. Default is None.
+        use_sparse (bool, optional): whether to use sparse matrices.
+            Default is None, which uses sparse matrices for 100 or more
+            conditions.
 
     Returns:
-        vector_w:
-            weighted vectors (M x n_dist + n_cond)
+        np.ndarray: weighted vectors (N x n_dist + n_cond).
 
+    Raises:
+        ValueError: when a sigma_k matrix is combined with nans.
     """
     N, n_dist = vector.shape
     n_cond = _get_n_from_length(nan_idx.shape[0])
@@ -529,18 +553,15 @@ def _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=None):
     return vector_w
 
 
-def _cosine(vector1, vector2):
-    """computes the cosine angles between two sets of vectors
+def _cosine(vector1: NDArray, vector2: NDArray) -> NDArray:
+    """Computes the cosine angles between two sets of vectors.
 
     Args:
-        vector1 (numpy.ndarray):
-            first vectors (2D)
-        vector1 (numpy.ndarray):
-            second vectors (2D)
-    Returns:
-        cos (float):
-            cosine angle between vectors
+        vector1 (np.ndarray): first vectors (2D).
+        vector2 (np.ndarray): second vectors (2D).
 
+    Returns:
+        np.ndarray: cosines of the angles between vectors.
     """
     norm_1 = np.sqrt(np.einsum('ij,ij->i', vector1, vector1))
     norm_2 = np.sqrt(np.einsum('ij,ij->i', vector2, vector2))
@@ -565,24 +586,23 @@ def _cosine(vector1, vector2):
     return cos
 
 
-def _riemannian_distance(vec_G1, vec_G2, sigma_k):
-    """computes the Riemannian distance between two vectorized second moments
+def _riemannian_distance(vec_G1: NDArray, vec_G2: NDArray, sigma_k: NDArray) -> float:
+    """Computes the negative Riemannian distance between two vectorized second moments.
 
     Args:
-        vec_G1 (numpy.ndarray):
-            first vectorized second-moment
-        vec_G2 (numpy.ndarray):
-            second vectorized second-moment
+        vec_G1 (np.ndarray): first vectorized second-moment.
+        vec_G2 (np.ndarray): second vectorized second-moment.
+        sigma_k (np.ndarray): covariance matrix of the pattern estimates.
 
-        Returns:
-            neg_riem (float):
-                negative riemannian distance
+    Returns:
+        float: negative riemannian distance.
     """
     n_cond = _get_n_from_length(len(vec_G1))
     G1 = np.diag(vec_G1[0:(n_cond-1)])+squareform(vec_G1[(n_cond-1):len(vec_G1)])
     G2 = np.diag(vec_G2[0:(n_cond-1)])+squareform(vec_G2[(n_cond-1):len(vec_G2)])
 
-    def fun(theta):
+    def fun(theta: NDArray) -> float:
+        """Riemannian distance for given log-scalings of G1 and sigma_k."""
         return np.sqrt((np.log(linalg.eigvalsh(
             np.exp(theta[0]) * G1 + np.exp(theta[1]) * sigma_k, G2))**2).sum())
     theta = minimize(fun, (0, 0), method='Nelder-Mead')
@@ -590,36 +610,31 @@ def _riemannian_distance(vec_G1, vec_G2, sigma_k):
     return neg_riem
 
 
-def _kendall_tau(vector1, vector2):
-    """computes the kendall-tau between two vectors
+def _kendall_tau(vector1: NDArray, vector2: NDArray) -> float:
+    """Computes the kendall-tau between two vectors.
 
     Args:
-        vector1 (numpy.ndarray):
-            first vector
-        vector1 (numpy.ndarray):
-            second vector
-    Returns:
-        tau (float):
-            kendall-tau
+        vector1 (np.ndarray): first vector.
+        vector2 (np.ndarray): second vector.
 
+    Returns:
+        float: kendall-tau.
     """
     tau = scipy.stats.kendalltau(vector1, vector2).correlation
     return tau
 
 
-def _tau_a(vector1, vector2):
-    """computes kendall-tau a between two vectors
-    based on modifying scipy.stats.kendalltau
+def _tau_a(vector1: NDArray, vector2: NDArray) -> float:
+    """Computes kendall-tau a between two vectors.
+
+    Based on modifying scipy.stats.kendalltau.
 
     Args:
-        vector1 (numpy.ndarray):
-            first vector
-        vector1 (numpy.ndarray):
-            second vector
-    Returns:
-        tau (float):
-            kendall-tau a
+        vector1 (np.ndarray): first vector.
+        vector2 (np.ndarray): second vector.
 
+    Returns:
+        float: kendall-tau a.
     """
     size = vector1.size
     vector1, vector2 = _sort_and_rank(vector1, vector2)
@@ -641,8 +656,14 @@ def _tau_a(vector1, vector2):
     return tau
 
 
-def _sort_and_rank(vector1, vector2):
-    """does the sort and rank step of the _tau calculation"""
+def _sort_and_rank(vector1: NDArray, vector2: NDArray) -> Tuple[NDArray, NDArray]:
+    """Does the sort and rank step of the _tau calculation.
+
+    Returns:
+        tuple: (vector1, vector2)
+            vector1 (np.ndarray): vector1 sorted by vector2.
+            vector2 (np.ndarray): dense ranks of the sorted vector2.
+    """
     perm = np.argsort(vector2, kind='mergesort')
     vector1 = vector1[perm]
     vector2 = vector2[perm]
@@ -650,8 +671,15 @@ def _sort_and_rank(vector1, vector2):
     return vector1, vector2
 
 
-def _count_rank_tie(ranks):
-    """ counts tied ranks for kendall-tau calculation"""
+def _count_rank_tie(ranks: NDArray) -> Tuple[int, float, float]:
+    """Counts tied ranks for kendall-tau calculation.
+
+    Returns:
+        tuple: (ties, ties_stat1, ties_stat2)
+            ties (int): number of tied pairs.
+            ties_stat1 (float): statistic for the variance computation.
+            ties_stat2 (float): statistic for the variance computation.
+    """
     cnt = np.bincount(ranks).astype('int64', copy=False)
     cnt = cnt[cnt > 1]
     return ((cnt * (cnt - 1) // 2).sum(),
@@ -659,8 +687,34 @@ def _count_rank_tie(ranks):
             (cnt * (cnt - 1.) * (2*cnt + 5)).sum())
 
 
-def _get_v(n_cond, sigma_k):
-    """ get the rdm covariance from sigma_k """
+def get_v(
+        n_cond: int,
+        sigma_k: Optional[np.ndarray] = None,
+        rdm: Optional[RDMs] = None,
+        rdm_mask: Optional[np.ndarray] = None,
+) -> sparse.spmatrix:
+    """Estimates V, the variance-covariance matrix of the dissimilarity estimates.
+
+    Args:
+        n_cond (int): number of experimental conditions defining the RDM
+            entries.
+        sigma_k (np.ndarray, optional): covariance matrix between experimental
+            conditions. Provide a 1-D vector to create a diagonal matrix with
+            the specified diagonal. Default is None, which uses the identity
+            matrix.
+        rdm (RDMs, optional): if given, incorporates the estimated distances
+            between patterns into the V estimate. Default is None.
+        rdm_mask (np.ndarray, optional): binary mask to apply to rdm before
+            computing V (e.g., if the user wishes to incorporate certain
+            distances but not others into the estimation of V).
+            Default is None.
+
+    Returns:
+        scipy.sparse.spmatrix: the estimated variance-covariance matrix of the
+        dissimilarity estimates.
+    """
+
+    # First compute signal-independent component of V
     # calculate Xi
     c_mat = pairwise_contrast_sparse(np.arange(n_cond))
     if sigma_k is None:
@@ -671,21 +725,42 @@ def _get_v(n_cond, sigma_k):
     else:
         sigma_k = scipy.sparse.csr_matrix(sigma_k)
         xi = c_mat @ sigma_k @ c_mat.transpose()
-    # calculate V
-    v = xi.multiply(xi).tocsc()
-    return v
+    # if no RDM provided, return the signal-independent component
+    if rdm is None:
+        v = xi.multiply(xi).tocsc()
+        return v
+
+    # If RDM provided, compute full V
+    n_fold = rdm.descriptors["n_fold"]
+    if rdm.dissimilarity_measure == 'crossnobis':
+        n_fold -= 1  # adjust for crossnobis bias correction
+    D = rdm.get_matrices()[0]
+    if rdm_mask is not None:  # apply mask if given
+        D = D * (rdm_mask.astype(int))
+    v_noise = xi.multiply(xi).tocsc() / n_fold
+    v_signal = -xi.multiply(c_mat @ D @ c_mat.transpose()).tocsc()
+
+    V = v_signal + v_noise
+    return V
 
 
-def _parse_input_rdms(rdm1, rdm2):
-    """Gets the vector representation of input RDMs, raises an error if
-    the two RDMs objects have different dimensions
+def _parse_input_rdms(rdm1: Union[RDMs, NDArray], rdm2: Union[RDMs, NDArray]
+                      ) -> Tuple[NDArray, NDArray, NDArray]:
+    """Gets the vector representation of input RDMs.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (Union[RDMs, np.ndarray]): first set of RDMs.
+        rdm2 (Union[RDMs, np.ndarray]): second set of RDMs.
 
+    Returns:
+        tuple: (vector1, vector2, nan_mask)
+            vector1 (np.ndarray): non-nan entries of the first RDMs.
+            vector2 (np.ndarray): non-nan entries of the second RDMs.
+            nan_mask (np.ndarray): boolean mask of the non-nan entries.
+
+    Raises:
+        ValueError: when the two RDMs objects have different dimensions or
+            different nan positions.
     """
     if not isinstance(rdm1, np.ndarray):
         vector1 = rdm1.get_vectors()
@@ -713,7 +788,8 @@ def _parse_input_rdms(rdm1, rdm2):
     return vector1_no_nan, vector2_no_nan, nan_mask
 
 
-def _sq_bures_metric_first_way(A, B):
+def _sq_bures_metric_first_way(A: NDArray, B: NDArray) -> float:
+    """Squared Bures metric between two PSD matrices via the matrix square root of A."""
     va, ua = np.linalg.eigh(A)
     Asq = ua @ (np.sqrt(np.maximum(va[:, None], 0.0)) * ua.T)
     return (
@@ -722,7 +798,8 @@ def _sq_bures_metric_first_way(A, B):
     )
 
 
-def _sq_bures_metric_second_way(A, B):
+def _sq_bures_metric_second_way(A: NDArray, B: NDArray) -> float:
+    """Squared Bures metric between two PSD matrices via an SVD."""
     va, ua = np.linalg.eigh(A)
     vb, ub = np.linalg.eigh(B)
     sva = np.sqrt(np.maximum(va, 0.0))
@@ -737,7 +814,8 @@ def _sq_bures_metric_second_way(A, B):
     )
 
 
-def _bures_similarity_first_way(A, B):
+def _bures_similarity_first_way(A: NDArray, B: NDArray) -> float:
+    """Bures similarity between two PSD matrices via the matrix square root of A."""
     va, ua = np.linalg.eigh(A)
     Asq = ua @ (np.sqrt(np.maximum(va[:, None], 0.0)) * ua.T)
     num = np.sum(np.sqrt(np.maximum(np.linalg.eigvalsh(Asq @ B @ Asq), 0.0)))
@@ -745,7 +823,8 @@ def _bures_similarity_first_way(A, B):
     return num / denom
 
 
-def _bures_similarity_second_way(A, B):
+def _bures_similarity_second_way(A: NDArray, B: NDArray) -> float:
+    """Bures similarity between two PSD matrices via an SVD."""
     va, ua = np.linalg.eigh(A)
     vb, ub = np.linalg.eigh(B)
     sva = np.sqrt(np.maximum(va, 0.0))

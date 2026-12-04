@@ -1,5 +1,4 @@
-"""Provide access to resource files distributed with rsatoolbox 
-"""
+"""Provide access to resource files distributed with rsatoolbox."""
 from __future__ import annotations
 from typing import TYPE_CHECKING
 try:
@@ -11,7 +10,10 @@ if TYPE_CHECKING:
 
 
 def get_style() -> Path:
-    """Returns the location of the mplstyle file for rsatoolbox
+    """Returns the location of the mplstyle file for rsatoolbox.
+
+    Returns:
+        Path: The file path to the `rdm.mplstyle` file.
     """
     ref = files('rsatoolbox') / 'vis/rdm.mplstyle'
     with as_file(ref) as fpath:

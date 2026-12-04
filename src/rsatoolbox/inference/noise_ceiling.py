@@ -1,35 +1,43 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-calculation of noise ceilings
+"""Calculation of noise ceilings.
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, List, Tuple
 import numpy as np
 from rsatoolbox.util.inference_util import pool_rdm
 from rsatoolbox.rdm import compare
 from .crossvalsets import sets_leave_one_out_rdm
 
+if TYPE_CHECKING:
+    from rsatoolbox.rdm.rdms import RDMs
 
-def cv_noise_ceiling(rdms, ceil_set, test_set, method='cosine',
-                     pattern_descriptor='index'):
-    """ calculates the noise ceiling for crossvalidation.
-    The upper bound is calculated by pooling all rdms for the appropriate
-    patterns in the testsets.
-    the lower bound is calculated by using only the appropriate rdms
-    from ceil_set for training.
+
+def cv_noise_ceiling(rdms: RDMs, ceil_set: List[Tuple[RDMs, np.ndarray]],
+                     test_set: List[Tuple[RDMs, np.ndarray]],
+                     method: str = 'cosine',
+                     pattern_descriptor: str = 'index') -> tuple[float, float]:
+    """Calculate the noise ceiling for crossvalidation.
+
+    The upper bound is calculated by pooling all RDMs for the appropriate
+    patterns in the testsets. The lower bound is calculated by using only the
+    appropriate RDMs from ceil_set for training.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): complete data
-        ceil_set(list): a list of the training RDMs with 2-tuple entries:
-            (RDMs, pattern_idx)
-        test_set(list): a list of the test RDMs with 2-tuple entries:
-            (RDMs, pattern_idx)
-        method(string): comparison method to use
-        pattern_descriptor(string): descriptor to group patterns
+        rdms (RDMs): Complete data.
+        ceil_set (List[Tuple[RDMs, np.ndarray]]): A list of the training RDMs
+            with 2-tuple entries: (RDMs, pattern_idx).
+        test_set (List[Tuple[RDMs, np.ndarray]]): A list of the test RDMs with
+            2-tuple entries: (RDMs, pattern_idx).
+        method (str, optional): Comparison method to use. Default is 'cosine'.
+        pattern_descriptor (str, optional): Descriptor to group patterns.
+            Default is 'index'.
 
     Returns:
-        list: lower nc-bound, upper nc-bound
-
+        tuple: (noise_min, noise_max)
+            noise_min (float): The lower noise ceiling bound.
+            noise_max (float): The upper noise ceiling bound.
     """
     assert len(ceil_set) == len(test_set), \
         'train_set and test_set must have the same length'
@@ -51,17 +59,20 @@ def cv_noise_ceiling(rdms, ceil_set, test_set, method='cosine',
     return noise_min, noise_max
 
 
-def boot_noise_ceiling(rdms, method='cosine', rdm_descriptor='index'):
-    """ calculates a noise ceiling by leave one out & full set
+def boot_noise_ceiling(rdms: RDMs, method: str = 'cosine',
+                       rdm_descriptor: str = 'index') -> tuple[float, float]:
+    """Calculate a noise ceiling by leave one out and the full set.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): data to calculate noise ceiling
-        method(string): comparison method to use
-        rdm_descriptor(string): descriptor to group rdms
+        rdms (RDMs): Data to calculate the noise ceiling.
+        method (str, optional): Comparison method to use. Default is 'cosine'.
+        rdm_descriptor (str, optional): Descriptor to group RDMs. Default is
+            'index'.
 
     Returns:
-        list: [lower nc-bound, upper nc-bound]
-
+        tuple: (noise_min, noise_max)
+            noise_min (float): The lower noise ceiling bound.
+            noise_max (float): The upper noise ceiling bound.
     """
     _, test_set, ceil_set = sets_leave_one_out_rdm(rdms, rdm_descriptor)
     pred_test = pool_rdm(rdms, method=method)
