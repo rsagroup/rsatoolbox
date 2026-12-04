@@ -1,32 +1,37 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Functions for estimating the precision matrix based on the covariance of
+"""Functions for estimating the precision matrix based on the covariance of
 either the residuals (temporal based precision matrix) or of the measurements
 (instance based precision matrix)
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, List, Optional, Tuple, Union
 from collections.abc import Iterable
 import numpy as np
 from rsatoolbox.data import average_dataset_by
 from rsatoolbox.util.data_utils import get_unique_inverse
 from scipy.linalg import sqrtm
+if TYPE_CHECKING:
+    from rsatoolbox.data.dataset import Dataset
 
 
-def _check_demean(matrix):
-    """
-    checks that an input has 2 or 3 dimensions and subtracts the mean.
-    returns a 2D matrix for covariance/precision computation and the
-    degrees of freedom
+def _check_demean(matrix: np.ndarray) -> Tuple[np.ndarray, int]:
+    """Checks that an input has 1 to 3 dimensions and subtracts the mean.
+
+    Returns a 2D matrix for covariance/precision computation and the
+    degrees of freedom.
 
     Args:
-        matrix (np.ndarray):
-            n_conditions x n_channels
+        matrix (np.ndarray): n_conditions x n_channels (x n_repetitions).
 
     Returns:
-        numpy.ndarray:
-            demeaned matrix
+        tuple: (matrix, dof)
+            matrix (np.ndarray): demeaned 2D matrix.
+            dof (int): degrees of freedom.
 
+    Raises:
+        ValueError: when the matrix has more than 3 dimensions.
     """
     assert isinstance(matrix, np.ndarray), "input must be ndarray"
     if matrix.ndim in [1, 2]:
@@ -42,23 +47,18 @@ def _check_demean(matrix):
     return matrix, dof
 
 
-def _estimate_covariance(matrix, dof, method):
-    """ calls the right covariance estimation function based on the ""method" argument
+def _estimate_covariance(matrix: np.ndarray, dof: Optional[int],
+                         method: str) -> np.ndarray:
+    """Calls the right covariance estimation function based on the "method" argument.
 
     Args:
-        matrix (np.ndarray):
-            n_conditions x n_channels
-
-        dof (int):
-            degrees of freedom
-
-        method (string):
-            which estimator to use
+        matrix (np.ndarray): n_conditions x n_channels.
+        dof (Optional[int]): degrees of freedom. If None, the natural degrees
+            of freedom of the demeaned matrix are used.
+        method (str): which estimator to use.
 
     Returns:
-        numpy.ndarray, numpy.ndarray:
-            cov_mat: n_channels x n_channels sample covariance matrix
-
+        np.ndarray: n_channels x n_channels sample covariance matrix.
     """
     matrix, dof_nat = _check_demean(matrix)
     if dof is None:
@@ -75,44 +75,40 @@ def _estimate_covariance(matrix, dof, method):
     return cov_mat
 
 
-def _variance(matrix, dof):
-    """
-    returns the vector of variances per measurement channel.
+def _variance(matrix: np.ndarray, dof: int) -> np.ndarray:
+    """Returns the diagonal matrix of variances per measurement channel.
+
     The formula used here implies that the mean was already removed.
 
     Args:
-        matrix (np.ndarray):
-            n_conditions x n_channels
+        matrix (np.ndarray): n_conditions x n_channels.
+        dof (int): degrees of freedom.
 
     Returns:
-        numpy.ndarray:
-            variance vector
-
+        np.ndarray: n_channels x n_channels diagonal variance matrix.
     """
     return np.diag(np.einsum('ij, ij-> j', matrix, matrix) / dof)
 
 
-def _covariance_full(matrix, dof):
-    """
-    computes the sample covariance matrix from a 2d-array.
-    matrix should be demeaned before!
+def _covariance_full(matrix: np.ndarray, dof: int) -> np.ndarray:
+    """Computes the sample covariance matrix from a 2d-array.
+
+    The matrix should be demeaned before!
 
     Args:
-        matrix (np.ndarray):
-            n_conditions x n_channels
+        matrix (np.ndarray): n_conditions x n_channels.
+        dof (int): degrees of freedom.
 
     Returns:
-        numpy.ndarray, numpy.ndarray:
-            s_mean: n_channels x n_channels sample covariance matrix
-
+        np.ndarray: n_channels x n_channels sample covariance matrix.
     """
     return np.einsum('ij, ik-> jk', matrix, matrix, optimize=True) / dof
 
 
-def _covariance_eye(matrix, dof):
-    """
-    computes the sample covariance matrix from a 2d-array.
-    matrix should be demeaned before!
+def _covariance_eye(matrix: np.ndarray, dof: int) -> np.ndarray:
+    """Computes a shrinkage estimate of the covariance matrix towards the identity.
+
+    The matrix should be demeaned before!
 
     Computes an optimal shrinkage estimate of a sample covariance matrix
     as described by the following publication:
@@ -121,17 +117,11 @@ def _covariance_eye(matrix, dof):
     estimator for large-dimensional covariance matrices"
 
     Args:
-        matrix (np.ndarray):
-            n_conditions x n_channels
+        matrix (np.ndarray): n_conditions x n_channels.
+        dof (int): degrees of freedom.
 
     Returns:
-        numpy.ndarray, numpy.ndarray:
-            s_mean: n_channels x n_channels sample covariance matrix
-
-            xt_x:
-            Einstein summation form of the matrix product
-            of the 2d-array with itself
-
+        np.ndarray: n_channels x n_channels shrunk covariance matrix.
     """
     s_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
     s2_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
@@ -154,29 +144,23 @@ def _covariance_eye(matrix, dof):
     return s_shrink
 
 
-def _covariance_diag(matrix, dof):
-    """
-    computes the sample covariance matrix from a 2d-array.
-    matrix should be demeaned before!
+def _covariance_diag(matrix: np.ndarray, dof: int) -> np.ndarray:
+    """Computes a shrinkage estimate of the covariance matrix towards the diagonal.
+
+    The matrix should be demeaned before!
 
     Computes an optimal shrinkage estimate of a sample covariance matrix
     as described by the following publication:
 
     Schäfer, J., & Strimmer, K. (2005). "A Shrinkage Approach to Large-Scale
-    Covariance Matrix Estimation and Implications for Functional Genomics.""
+    Covariance Matrix Estimation and Implications for Functional Genomics."
 
     Args:
-        matrix (np.ndarray):
-            n_conditions x n_channels
+        matrix (np.ndarray): n_conditions x n_channels.
+        dof (int): degrees of freedom.
 
     Returns:
-        numpy.ndarray, numpy.ndarray:
-            s_mean: n_channels x n_channels sample covariance matrix
-
-            xt_x:
-            Einstein summation form of the matrix product
-            of the 2d-array with itself
-
+        np.ndarray: n_channels x n_channels shrunk covariance matrix.
     """
     s_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
     s2_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
@@ -199,26 +183,33 @@ def _covariance_diag(matrix, dof):
     return s_shrink
 
 
-def cov_from_residuals(residuals, dof=None, method='shrinkage_diag'):
-    """
-    Estimates a covariance matrix from measurements. Allows for shrinkage estimates.
-    Use 'method' to choose which estimation method is used.
+def cov_from_residuals(
+        residuals: Union[np.ndarray, List[np.ndarray]],
+        dof: Optional[Union[int, List[int]]] = None,
+        method: str = 'shrinkage_diag'
+        ) -> Union[np.ndarray, List[np.ndarray]]:
+    """Estimates a covariance matrix from residuals.
+
+    Allows for shrinkage estimates. Use 'method' to choose which estimation
+    method is used.
 
     Args:
-        residuals(numpy.ndarray or list of these): n_residuals x n_channels
-            matrix of residuals
-        dof(int or list of int): degrees of freedom for covariance estimation
-            defaults to n_res - 1, should be corrected for the number
-            of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        residuals (Union[np.ndarray, List[np.ndarray]]): n_residuals x
+            n_channels matrix of residuals or a list of these.
+        dof (Union[int, List[int]], optional): degrees of freedom for
+            covariance estimation. Default is None, which uses n_res - 1;
+            should be corrected for the number of regressors in a GLM if
+            applicable.
+        method (str, optional): which estimate to use. Default is
+            'shrinkage_diag'. Options:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
             'shrinkage_diag': shrinks the covariance matrix towards the diagonal covariance matrix.
 
     Returns:
-        numpy.ndarray (or list): sigma_p: covariance matrix over channels
-
+        Union[np.ndarray, List[np.ndarray]]: sigma_p: covariance matrix over
+        channels (or a list of these).
     """
     if not isinstance(residuals, np.ndarray):
         cov_mat = []
@@ -237,27 +228,34 @@ def cov_from_residuals(residuals, dof=None, method='shrinkage_diag'):
     return cov_mat
 
 
-def prec_from_residuals(residuals, dof=None, method='shrinkage_diag'):
-    """
-    Estimates the covariance matrix from residuals and finds its multiplicative
-    inverse (= the precision matrix)
+def prec_from_residuals(
+        residuals: Union[np.ndarray, List[np.ndarray]],
+        dof: Optional[Union[int, List[int]]] = None,
+        method: str = 'shrinkage_diag'
+        ) -> Union[np.ndarray, List[np.ndarray]]:
+    """Estimates the precision matrix from residuals.
+
+    Estimates the covariance matrix from residuals and finds its
+    multiplicative inverse (= the precision matrix).
     Use 'method' to choose which estimation method is used.
 
     Args:
-        residuals(numpy.ndarray or list of these): n_residuals x n_channels
-            matrix of residuals
-        dof(int or list of int): degrees of freedom for covariance estimation
-            defaults to n_res - 1, should be corrected for the number
-            of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        residuals (Union[np.ndarray, List[np.ndarray]]): n_residuals x
+            n_channels matrix of residuals or a list of these.
+        dof (Union[int, List[int]], optional): degrees of freedom for
+            covariance estimation. Default is None, which uses n_res - 1;
+            should be corrected for the number of regressors in a GLM if
+            applicable.
+        method (str, optional): which estimate to use. Default is
+            'shrinkage_diag'. Options:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
             'shrinkage_diag': shrinks the covariance matrix towards the diagonal covariance matrix.
 
     Returns:
-        numpy.ndarray (or list): sigma_p: precision matrix over channels
-
+        Union[np.ndarray, List[np.ndarray]]: precision matrix over channels
+        (or a list of these).
     """
     cov = cov_from_residuals(residuals=residuals, dof=dof, method=method)
     if not isinstance(cov, np.ndarray):
@@ -273,26 +271,36 @@ def prec_from_residuals(residuals, dof=None, method='shrinkage_diag'):
     return prec
 
 
-def cov_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag'):
-    """
-    Estimates a covariance matrix from measurements. Allows for shrinkage estimates.
-    Use 'method' to choose which estimation method is used.
+def cov_from_measurements(
+        dataset: Union[Dataset, List[Dataset]],
+        obs_desc: str,
+        dof: Optional[Union[int, List[int]]] = None,
+        method: str = 'shrinkage_diag'
+        ) -> Union[np.ndarray, List[np.ndarray]]:
+    """Estimates a covariance matrix from measurements.
+
+    Allows for shrinkage estimates. Use 'method' to choose which estimation
+    method is used.
 
     Args:
-        dataset(data.Dataset):
-            rsatoolbox Dataset object
-        dof(int or list of int): degrees of freedom for covariance estimation
-            defaults to n_res - 1, should be corrected for the number
-            of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        dataset (Union[Dataset, List[Dataset]]): rsatoolbox Dataset object
+            or a list of these.
+        obs_desc (str): observation descriptor defining the conditions,
+            whose means are removed.
+        dof (Union[int, List[int]], optional): degrees of freedom for
+            covariance estimation. Default is None, which uses n_res - 1;
+            should be corrected for the number of regressors in a GLM if
+            applicable.
+        method (str, optional): which estimate to use. Default is
+            'shrinkage_diag'. Options:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
             'shrinkage_diag': shrinks the covariance matrix towards the diagonal covariance matrix.
 
     Returns:
-        numpy.ndarray (or list): sigma_p: covariance matrix over channels
-
+        Union[np.ndarray, List[np.ndarray]]: sigma_p: covariance matrix over
+        channels (or a list of these).
     """
     if isinstance(dataset, Iterable):
         cov_mat = []
@@ -316,27 +324,37 @@ def cov_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag'):
     return cov_mat
 
 
-def prec_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag'):
-    """
-    Estimates the covariance matrix from measurements and finds its multiplicative
-    inverse (= the precision matrix)
+def prec_from_measurements(
+        dataset: Union[Dataset, List[Dataset]],
+        obs_desc: str,
+        dof: Optional[Union[int, List[int]]] = None,
+        method: str = 'shrinkage_diag'
+        ) -> Union[np.ndarray, List[np.ndarray]]:
+    """Estimates the precision matrix from measurements.
+
+    Estimates the covariance matrix from measurements and finds its
+    multiplicative inverse (= the precision matrix).
     Use 'method' to choose which estimation method is used.
 
     Args:
-        residuals(numpy.ndarray or list of these): n_residuals x n_channels
-            matrix of residuals
-        dof(int or list of int): degrees of freedom for covariance estimation
-            defaults to n_res - 1, should be corrected for the number
-            of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        dataset (Union[Dataset, List[Dataset]]): rsatoolbox Dataset object
+            or a list of these.
+        obs_desc (str): observation descriptor defining the conditions,
+            whose means are removed.
+        dof (Union[int, List[int]], optional): degrees of freedom for
+            covariance estimation. Default is None, which uses n_res - 1;
+            should be corrected for the number of regressors in a GLM if
+            applicable.
+        method (str, optional): which estimate to use. Default is
+            'shrinkage_diag'. Options:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
             'shrinkage_diag': shrinks the covariance matrix towards the diagonal covariance matrix.
 
     Returns:
-        numpy.ndarray (or list): sigma_p: precision matrix over channels
-
+        Union[np.ndarray, List[np.ndarray]]: precision matrix over channels
+        (or a list of these).
     """
     cov = cov_from_measurements(dataset, obs_desc, dof=dof, method=method)
     if not isinstance(cov, np.ndarray):
@@ -352,27 +370,36 @@ def prec_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag')
     return prec
 
 
-def cov_from_unbalanced(dataset, obs_desc, dof=None, method='shrinkage_diag'):
-    """
-    Estimates a covariance matrix from an unbalanced dataset, i.e. from a
-    dataset that contains different numbers of samples for different
-    stimuli.
+def cov_from_unbalanced(
+        dataset: Union[Dataset, List[Dataset]],
+        obs_desc: str,
+        dof: Optional[Union[int, List[int]]] = None,
+        method: str = 'shrinkage_diag'
+        ) -> Union[np.ndarray, List[np.ndarray]]:
+    """Estimates a covariance matrix from an unbalanced dataset.
+
+    An unbalanced dataset contains different numbers of samples for
+    different stimuli.
 
     Args:
-        dataset(data.Dataset):
-            rsatoolbox Dataset object
-        dof(int or list of int): degrees of freedom for covariance estimation
-            defaults to n_measurements - n_stimuli, should be corrected
-            if this is not the case
-        method(str): which estimate to use:
+        dataset (Union[Dataset, List[Dataset]]): rsatoolbox Dataset object
+            or a list of these.
+        obs_desc (str): observation descriptor defining the conditions,
+            whose means are removed.
+        dof (Union[int, List[int]], optional): degrees of freedom for
+            covariance estimation. Default is None, which uses
+            n_measurements - n_stimuli; should be corrected if this is not
+            the case.
+        method (str, optional): which estimate to use. Default is
+            'shrinkage_diag'. Options:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
             'shrinkage_diag': shrinks the covariance matrix towards the diagonal covariance matrix.
 
     Returns:
-        numpy.ndarray (or list): sigma_p: covariance matrix over channels
-
+        Union[np.ndarray, List[np.ndarray]]: sigma_p: covariance matrix over
+        channels (or a list of these).
     """
     if isinstance(dataset, Iterable):
         cov_mat = []
@@ -401,27 +428,37 @@ def cov_from_unbalanced(dataset, obs_desc, dof=None, method='shrinkage_diag'):
     return cov_mat
 
 
-def prec_from_unbalanced(dataset, obs_desc, dof=None, method='shrinkage_diag'):
-    """
-    Estimates the covariance matrix from measurements and finds its multiplicative
-    inverse (= the precision matrix)
+def prec_from_unbalanced(
+        dataset: Union[Dataset, List[Dataset]],
+        obs_desc: str,
+        dof: Optional[Union[int, List[int]]] = None,
+        method: str = 'shrinkage_diag'
+        ) -> Union[np.ndarray, List[np.ndarray]]:
+    """Estimates the precision matrix from an unbalanced dataset.
+
+    Estimates the covariance matrix from measurements and finds its
+    multiplicative inverse (= the precision matrix).
     Use 'method' to choose which estimation method is used.
 
     Args:
-        residuals(numpy.ndarray or list of these): n_residuals x n_channels
-            matrix of residuals
-        dof(int or list of int): degrees of freedom for covariance estimation
-            defaults to n_res - 1, should be corrected for the number
-            of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        dataset (Union[Dataset, List[Dataset]]): rsatoolbox Dataset object
+            or a list of these.
+        obs_desc (str): observation descriptor defining the conditions,
+            whose means are removed.
+        dof (Union[int, List[int]], optional): degrees of freedom for
+            covariance estimation. Default is None, which uses
+            n_measurements - n_stimuli; should be corrected if this is not
+            the case.
+        method (str, optional): which estimate to use. Default is
+            'shrinkage_diag'. Options:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
             'shrinkage_diag': shrinks the covariance matrix towards the diagonal covariance matrix.
 
     Returns:
-        numpy.ndarray (or list): sigma_p: precision matrix over channels
-
+        Union[np.ndarray, List[np.ndarray]]: precision matrix over channels
+        (or a list of these).
     """
     cov = cov_from_unbalanced(dataset, obs_desc, dof=dof, method=method)
     if not isinstance(cov, np.ndarray):
@@ -437,31 +474,37 @@ def prec_from_unbalanced(dataset, obs_desc, dof=None, method='shrinkage_diag'):
     return prec
 
 
-def sigmak_from_measurements(dataset, obs_descriptor, cv_descriptor, noise=None):
-    """
-    Estimates sigma_k, the matrix encoding the noise variance/covariance among the k conditions when two
-    conditions are measured in the same partition (e.g., due to shared fMRI noise
-    from the sluggishness of the HRF when two conditions are adjacent in time). If a noise matrix is provided,
-    prewhitening is performed on the data before computing sigma_k (make sure to do this if using
-    Mahalanobis or crossnobis distance). Assumes that sigma_k is constant across partitions, implementing
-    equation 36 from Diedrichsen et al. (2016), "On the distribution of cross-validated Mahalanobis distances."
+def sigmak_from_measurements(dataset: Dataset, obs_descriptor: str,
+                             cv_descriptor: str,
+                             noise: Optional[np.ndarray] = None) -> np.ndarray:
+    """Estimates sigma_k, the noise covariance among conditions.
+
+    sigma_k is the matrix encoding the noise variance/covariance among the k
+    conditions when two conditions are measured in the same partition (e.g.,
+    due to shared fMRI noise from the sluggishness of the HRF when two
+    conditions are adjacent in time). If a noise matrix is provided,
+    prewhitening is performed on the data before computing sigma_k (make sure
+    to do this if using Mahalanobis or crossnobis distance). Assumes that
+    sigma_k is constant across partitions, implementing equation 36 from
+    Diedrichsen et al. (2016), "On the distribution of cross-validated
+    Mahalanobis distances."
 
     Args:
-        dataset(data.Dataset):
-            rsatoolbox Dataset object
-        obs_descriptor (String):
-            descriptor defining experimental conditions
-        cv_descriptor (String):
-            descriptor defining crossvalidation folds/partitions
-        noise (numpy.ndarray):
-            dataset.n_channel x dataset.n_channel
-            precision matrix for noise between channels
-            default: identity matrix, i.e. euclidean distance
+        dataset (Dataset): rsatoolbox Dataset object.
+        obs_descriptor (str): descriptor defining experimental conditions.
+        cv_descriptor (str): descriptor defining crossvalidation
+            folds/partitions.
+        noise (np.ndarray, optional): dataset.n_channel x dataset.n_channel
+            precision matrix for noise between channels.
+            Default is None, which uses the identity matrix, i.e. euclidean
+            distance.
 
     Returns:
-        numpy.ndarray: sigma_k: noise covariance matrix over conditions
-            n_conditions x n_conditions
+        np.ndarray: sigma_k: n_conditions x n_conditions noise covariance
+        matrix over conditions.
 
+    Raises:
+        ValueError: when noise does not have shape n_channel x n_channel.
     """
 
     n_channels = dataset.n_channel

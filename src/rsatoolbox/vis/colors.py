@@ -1,5 +1,4 @@
-"""
-Classic colormap ported from matlab rsatoolbox
+"""Classic colormap ported from matlab rsatoolbox
 
 @author: iancharest
 """

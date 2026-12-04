@@ -1,6 +1,7 @@
-"""Base class for Dataset
-"""
+"""Base class for Dataset."""
 from __future__ import annotations
+from typing import Any, Dict, List, Optional, Union, IO
+import numpy as np
 from rsatoolbox.util.descriptor_utils import check_descriptor_length_error
 from rsatoolbox.util.descriptor_utils import format_descriptor
 from rsatoolbox.util.descriptor_utils import parse_input_descriptor
@@ -10,27 +11,40 @@ from rsatoolbox.util.file_io import remove_file
 
 
 class DatasetBase:
-    """
-    Abstract dataset class.
+    """Abstract dataset class.
+
     Defines members that every class needs to have, but does not
     implement any interesting behavior. Inherit from this class
-    to define specific dataset types
+    to define specific dataset types.
 
     Args:
-        measurements (numpy.ndarray): n_obs x n_channel 2d-array,
-        descriptors (dict):           descriptors (metadata)
-        obs_descriptors (dict):       observation descriptors (all
-            are array-like with shape = (n_obs,...))
-        channel_descriptors (dict):   channel descriptors (all are
-            array-like with shape = (n_channel,...))
+        measurements (np.ndarray): n_obs x n_channel 2d-array.
+        descriptors (dict, optional): descriptors (metadata).
+            Default is None.
+        obs_descriptors (dict, optional): observation descriptors (all
+            are array-like with shape = (n_obs,...)). Default is None.
+        channel_descriptors (dict, optional): channel descriptors (all are
+            array-like with shape = (n_channel,...)). Default is None.
+        check_dims (bool, optional): whether to check that the descriptor
+            lengths match the measurements. Default is True.
 
-    Returns:
-        dataset object
+    Attributes:
+        measurements (np.ndarray): n_obs x n_channel 2d-array.
+        n_obs (int): number of observations.
+        n_channel (int): number of channels.
+        descriptors (dict): descriptors (metadata).
+        obs_descriptors (dict): observation descriptors.
+        channel_descriptors (dict): channel descriptors.
+
+    Raises:
+        AttributeError: when measurements is not a 2d-array.
     """
 
-    def __init__(self, measurements, descriptors=None,
-                 obs_descriptors=None, channel_descriptors=None,
-                 check_dims=True):
+    def __init__(self, measurements: np.ndarray,
+                 descriptors: Optional[Dict] = None,
+                 obs_descriptors: Optional[Dict] = None,
+                 channel_descriptors: Optional[Dict] = None,
+                 check_dims: bool = True) -> None:
         if measurements.ndim != 2:
             raise AttributeError(
                 "measurements must be in dimension n_obs x n_channel")
@@ -49,10 +63,8 @@ class DatasetBase:
         self.obs_descriptors = parse_input_descriptor(obs_descriptors)
         self.channel_descriptors = parse_input_descriptor(channel_descriptors)
 
-    def __repr__(self):
-        """
-        defines string which is printed for the object
-        """
+    def __repr__(self) -> str:
+        """Defines the string which is printed for the object."""
         return (f'rsatoolbox.data.{self.__class__.__name__}(\n'
                 f'measurements = \n{self.measurements}\n'
                 f'descriptors = \n{self.descriptors}\n'
@@ -60,10 +72,8 @@ class DatasetBase:
                 f'channel_descriptors = \n{self.channel_descriptors}\n'
                 )
 
-    def __str__(self):
-        """
-        defines the output of print
-        """
+    def __str__(self) -> str:
+        """Defines the output of print."""
         string_desc = format_descriptor(self.descriptors)
         string_obs_desc = format_descriptor(self.obs_descriptors)
         string_channel_desc = format_descriptor(self.channel_descriptors)
@@ -79,18 +89,17 @@ class DatasetBase:
                 )
 
     def __eq__(self, other: object) -> bool:
-        """Equality check, to be implemented in the specific
-        Dataset class
+        """Equality check, to be implemented in the specific Dataset class.
 
         Args:
             other (DatasetBase): The object to compare to.
 
+        Returns:
+            bool: False if other is not a DatasetBase, never returns otherwise.
+
         Raises:
             NotImplementedError: This is not valid if not implemented
-                by the specific Dataset class
-
-        Returns:
-            bool: Never returns
+                by the specific Dataset class.
         """
         if isinstance(other, DatasetBase):
             raise NotImplementedError()
@@ -98,86 +107,96 @@ class DatasetBase:
             return False
 
     def copy(self) -> DatasetBase:
-        """Copy Dataset
-        To be implemented in child class
-
-        Raises:
-            NotImplementedError: raised if not implemented
+        """Copy Dataset, to be implemented in child class.
 
         Returns:
-            DatasetBase: Never returns
+            DatasetBase: Never returns.
+
+        Raises:
+            NotImplementedError: raised if not implemented.
         """
         raise NotImplementedError
 
-    def split_obs(self, by):
-        """ Returns a list Datasets split by obs
+    def split_obs(self, by: str) -> List[DatasetBase]:
+        """Returns a list of Datasets split by obs.
 
         Args:
-            by(String): the descriptor by which the splitting is made
+            by (str): the descriptor by which the splitting is made.
 
         Returns:
-            list of Datasets, splitted by the selected obs_descriptor
+            List[DatasetBase]: list of Datasets, split by the selected
+            obs_descriptor.
 
+        Raises:
+            NotImplementedError: raised if not implemented.
         """
         raise NotImplementedError(
             "split_obs function not implemented in used Dataset class!")
 
-    def split_channel(self, by):
-        """ Returns a list Datasets split by channels
+    def split_channel(self, by: str) -> List[DatasetBase]:
+        """Returns a list of Datasets split by channels.
 
         Args:
-            by(String): the descriptor by which the splitting is made
+            by (str): the descriptor by which the splitting is made.
 
         Returns:
-            list of Datasets,  splitted by the selected channel_descriptor
+            List[DatasetBase]: list of Datasets, split by the selected
+            channel_descriptor.
 
+        Raises:
+            NotImplementedError: raised if not implemented.
         """
         raise NotImplementedError(
             "split_channel function not implemented in used Dataset class!")
 
-    def subset_obs(self, by, value):
-        """ Returns a subsetted Dataset defined by certain obs value
+    def subset_obs(self, by: str, value: Any) -> DatasetBase:
+        """Returns a subsetted Dataset defined by certain obs value.
 
         Args:
-            by(String): the descriptor by which the subset selection is made
-                from obs dimension
-            value:      the value by which the subset selection is made
-                from obs dimension
+            by (str): the descriptor by which the subset selection is made
+                from obs dimension.
+            value (Any): the value by which the subset selection is made
+                from obs dimension.
 
         Returns:
-            Dataset, with subset defined by the selected obs_descriptor
+            DatasetBase: Dataset with subset defined by the selected
+            obs_descriptor.
 
+        Raises:
+            NotImplementedError: raised if not implemented.
         """
         raise NotImplementedError(
             "subset_obs function not implemented in used Dataset class!")
 
-    def subset_channel(self, by, value):
-        """ Returns a subsetted Dataset defined by certain channel value
+    def subset_channel(self, by: str, value: Any) -> DatasetBase:
+        """Returns a subsetted Dataset defined by certain channel value.
 
         Args:
-            by(String): the descriptor by which the subset selection is made
-                from channel dimension
-            value:      the value by which the subset selection is made
-                from channel dimension
+            by (str): the descriptor by which the subset selection is made
+                from channel dimension.
+            value (Any): the value by which the subset selection is made
+                from channel dimension.
 
         Returns:
-            Dataset, with subset defined by the selected channel_descriptor
+            DatasetBase: Dataset with subset defined by the selected
+            channel_descriptor.
 
+        Raises:
+            NotImplementedError: raised if not implemented.
         """
         raise NotImplementedError(
             "subset_channel function not implemented in used Dataset class!")
 
-    def save(self, filename, file_type='hdf5', overwrite=False):
-        """ Saves the dataset object to a file
+    def save(self, filename: Union[str, IO], file_type: str = 'hdf5',
+             overwrite: bool = False) -> None:
+        """Saves the dataset object to a file.
 
         Args:
-            filename(String): path to the file
-                [or opened file]
-            file_type(String): Type of file to create:
-                hdf5: hdf5 file
-                pkl: pickle file
-            overwrite(Boolean): overwrites file if it already exists
-
+            filename (Union[str, IO]): path to the file [or opened file].
+            file_type (str, optional): Type of file to create:
+                'hdf5' (hdf5 file) or 'pkl' (pickle file). Default is 'hdf5'.
+            overwrite (bool, optional): overwrites file if it already exists.
+                Default is False.
         """
         data_dict = self.to_dict()
         if overwrite:
@@ -187,13 +206,13 @@ class DatasetBase:
         elif file_type == 'pkl':
             write_dict_pkl(filename, data_dict)
 
-    def to_dict(self):
-        """ Generates a dictionary which contains the information to
-        recreate the dataset object. Used for saving to disc
+    def to_dict(self) -> Dict:
+        """Generates a dictionary to recreate the dataset object.
+
+        Used for saving to disc.
 
         Returns:
-            data_dict(dict): dictionary with dataset information
-
+            Dict: dictionary with dataset information.
         """
         data_dict = {}
         data_dict['measurements'] = self.measurements

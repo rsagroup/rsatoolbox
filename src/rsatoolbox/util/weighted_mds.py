@@ -16,7 +16,7 @@ We modified the MDS function to include an additional
 functionality of having an important matrix as an input.
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, Optional
+from typing import TYPE_CHECKING, Any, Tuple, Optional, Union
 import warnings
 import numpy as np
 from joblib import Parallel, delayed, effective_n_jobs
@@ -29,59 +29,51 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
-def _smacof_single(dissimilarities, metric=True, n_components=2, init=None,
-                   max_iter=300, verbose=0, eps=1e-3, random_state=None,
-                   weight=None) -> Tuple[NDArray, float, int]:
+def _smacof_single(dissimilarities: NDArray, metric: bool = True, n_components: int = 2,
+                   init: Optional[NDArray] = None,
+                   max_iter: int = 300, verbose: int = 0, eps: float = 1e-3,
+                   random_state: Optional[Union[int, np.random.RandomState]] = None,
+                   weight: Optional[NDArray] = None) -> Tuple[NDArray, float, int]:
     """Computes multidimensional scaling using SMACOF algorithm.
 
-    Parameters
-    ----------
-    dissimilarities : ndarray of shape (n_samples, n_samples)
-        Pairwise dissimilarities between the points. Must be symmetric.
+    Args:
+        dissimilarities (np.ndarray): (n_samples, n_samples) pairwise
+            dissimilarities between the points. Must be symmetric.
+        metric (bool, optional): Compute metric or nonmetric SMACOF algorithm.
+            Default is True.
+        n_components (int, optional): Number of dimensions in which to
+            immerse the dissimilarities. If an ``init`` array is provided, this
+            option is overridden and the shape of ``init`` is used to determine
+            the dimensionality of the embedding space. Default is 2.
+        init (np.ndarray, optional): (n_samples, n_components) starting
+            configuration of the embedding to initialize the algorithm.
+            Default is None, which initializes the algorithm with a randomly
+            chosen array.
+        max_iter (int, optional): Maximum number of iterations of the SMACOF
+            algorithm for a single run. Default is 300.
+        verbose (int, optional): Level of verbosity. Default is 0.
+        eps (float, optional): Relative tolerance with respect to stress at
+            which to declare convergence. Default is 1e-3.
+        random_state (Union[int, np.random.RandomState], optional): Determines
+            the random number generator used to initialize the centers. Pass an
+            int for reproducible results across multiple function calls.
+            Default is None.
+        weight (np.ndarray, optional): (n_samples, n_samples) symmetric
+            weighting matrix of similarities. Default is None, in which case
+            all weights are 1.
 
-    metric : bool, default=True
-        Compute metric or nonmetric SMACOF algorithm.
+    Returns:
+        tuple: (X, stress, n_iter)
+            X (np.ndarray): (n_samples, n_components) coordinates of the points
+            in a ``n_components``-space.
+            stress (float): The final value of the stress (sum of squared
+            distance of the disparities and the distances for all constrained
+            points).
+            n_iter (int): The number of iterations corresponding to the best
+            stress.
 
-    n_components : int, default=2
-        Number of dimensions in which to immerse the dissimilarities. If an
-        ``init`` array is provided, this option is overridden and the shape of
-        ``init`` is used to determine the dimensionality of the embedding
-        space.
-
-    init : ndarray of shape (n_samples, n_components), default=None
-        Starting configuration of the embedding to initialize the algorithm. By
-        default, the algorithm is initialized with a randomly chosen array.
-
-    max_iter : int, default=300
-        Maximum number of iterations of the SMACOF algorithm for a single run.
-
-    verbose : int, default=0
-        Level of verbosity.
-
-    eps : float, default=1e-3
-        Relative tolerance with respect to stress at which to declare
-        convergence.
-
-    random_state : int, RandomState instance or None, default=None
-        Determines the random number generator used to initialize the centers.
-        Pass an int for reproducible results across multiple function calls.
-        See :term: `Glossary <random_state>`.
-
-    weight : ndarray of shape (n_samples, n_samples), default=None
-        symmetric weighting matrix of similarities.
-        In default, all weights are 1.
-
-    Returns
-    -------
-    X : ndarray of shape (n_samples, n_components)
-        Coordinates of the points in a ``n_components``-space.
-
-    stress : float
-        The final value of the stress (sum of squared distance of the
-        disparities and the distances for all constrained points).
-
-    n_iter : int
-        The number of iterations corresponding to the best stress.
+    Raises:
+        ValueError: when max_iter is not positive.
     """
     dissimilarities = check_symmetric(dissimilarities, raise_exception=True)
 
@@ -161,10 +153,14 @@ def _smacof_single(dissimilarities, metric=True, n_components=2, init=None,
     return X, stress, it + 1
 
 
-def smacof(dissimilarities, *, metric=True, n_components=2, init=None,
-           n_init=8, n_jobs=None, max_iter=300, verbose=0, eps=1e-3,
-           random_state=None, return_n_iter=False, weight=None
-           ) -> Tuple[Optional[NDArray], Optional[float], Optional[int]] | Tuple[Optional[NDArray], Optional[float]]:
+def smacof(dissimilarities: NDArray, *, metric: bool = True, n_components: int = 2,
+           init: Optional[NDArray] = None,
+           n_init: int = 8, n_jobs: Optional[int] = None, max_iter: int = 300,
+           verbose: int = 0, eps: float = 1e-3,
+           random_state: Optional[Union[int, np.random.RandomState]] = None,
+           return_n_iter: bool = False, weight: Optional[NDArray] = None
+           ) -> Union[Tuple[Optional[NDArray], Optional[float], Optional[int]],
+                      Tuple[Optional[NDArray], Optional[float]]]:
     """Computes multidimensional scaling using the SMACOF algorithm.
 
     The SMACOF (Scaling by MAjorizing a COmplicated Function) algorithm is a
@@ -184,83 +180,53 @@ def smacof(dissimilarities, *, metric=True, n_components=2, init=None,
     The nonmetric algorithm adds a monotonic regression step before computing
     the stress.
 
-    Parameters
-    ----------
-    dissimilarities : ndarray of shape (n_samples, n_samples)
-        Pairwise dissimilarities between the points. Must be symmetric.
+    Args:
+        dissimilarities (np.ndarray): (n_samples, n_samples) pairwise
+            dissimilarities between the points. Must be symmetric.
+        metric (bool, optional): Compute metric or nonmetric SMACOF algorithm.
+            Default is True.
+        n_components (int, optional): Number of dimensions in which to
+            immerse the dissimilarities. If an ``init`` array is provided, this
+            option is overridden and the shape of ``init`` is used to determine
+            the dimensionality of the embedding space. Default is 2.
+        init (np.ndarray, optional): (n_samples, n_components) starting
+            configuration of the embedding to initialize the algorithm.
+            Default is None, which initializes the algorithm with a randomly
+            chosen array.
+        n_init (int, optional): Number of times the SMACOF algorithm will be
+            run with different initializations. The final results will be the
+            best output of the runs, determined by the run with the smallest
+            final stress. If ``init`` is provided, this option is overridden
+            and a single run is performed. Default is 8.
+        n_jobs (int, optional): The number of jobs to use for the
+            computation. If multiple initializations are used (``n_init``),
+            each run of the algorithm is computed in parallel. ``None`` means 1
+            unless in a :obj:`joblib.parallel_backend` context. ``-1`` means
+            using all processors. Default is None.
+        max_iter (int, optional): Maximum number of iterations of the SMACOF
+            algorithm for a single run. Default is 300.
+        verbose (int, optional): Level of verbosity. Default is 0.
+        eps (float, optional): Relative tolerance with respect to stress at
+            which to declare convergence. Default is 1e-3.
+        random_state (Union[int, np.random.RandomState], optional): Determines
+            the random number generator used to initialize the centers. Pass an
+            int for reproducible results across multiple function calls.
+            Default is None.
+        return_n_iter (bool, optional): Whether or not to return the number of
+            iterations. Default is False.
+        weight (np.ndarray, optional): (n_samples, n_samples) symmetric
+            weighting matrix of similarities. Default is None, in which case
+            all weights are 1.
 
-    metric : bool, default=True
-        Compute metric or nonmetric SMACOF algorithm.
-
-    n_components : int, default=2
-        Number of dimensions in which to immerse the dissimilarities. If an
-        ``init`` array is provided, this option is overridden and the shape of
-        ``init`` is used to determine the dimensionality of the embedding
-        space.
-
-    init : ndarray of shape (n_samples, n_components), default=None
-        Starting configuration of the embedding to initialize the algorithm. By
-        default, the algorithm is initialized with a randomly chosen array.
-
-    n_init : int, default=8
-        Number of times the SMACOF algorithm will be run with different
-        initializations. The final results will be the best output of the runs,
-        determined by the run with the smallest final stress. If ``init`` is
-        provided, this option is overridden and a single run is performed.
-
-    n_jobs : int, default=None
-        The number of jobs to use for the computation. If multiple
-        initializations are used (``n_init``), each run of the algorithm is
-        computed in parallel.
-
-        ``None`` means 1 unless in a :obj:`joblib.parallel_backend` context.
-        ``-1`` means using all processors.
-
-    max_iter : int, default=300
-        Maximum number of iterations of the SMACOF algorithm for a single run.
-
-    verbose : int, default=0
-        Level of verbosity.
-
-    eps : float, default=1e-3
-        Relative tolerance with respect to stress at which to declare
-        convergence.
-
-    random_state : int, RandomState instance or None, default=None
-        Determines the random number generator used to initialize the centers.
-        Pass an int for reproducible results across multiple function calls.
-        See :term: `Glossary <random_state>`.
-
-    return_n_iter : bool, default=False
-        Whether or not to return the number of iterations.
-
-    weight : ndarray of shape (n_samples, n_samples), default=None
-        symmetric weighting matrix of similarities.
-        In default, all weights are 1.
-
-    Returns
-    -------
-    X : ndarray of shape (n_samples, n_components)
-        Coordinates of the points in a ``n_components``-space.
-
-    stress : float
-        The final value of the stress (sum of squared distance of the
-        disparities and the distances for all constrained points).
-
-    n_iter : int
-        The number of iterations corresponding to the best stress. Returned
-        only if ``return_n_iter`` is set to ``True``.
-
-    Notes
-    -----
-    "Modern Multidimensional Scaling - Theory and Applications" Borg, I.;
-    Groenen P. Springer Series in Statistics (1997)
-
-    "Nonmetric multidimensional scaling: a numerical method" Kruskal, J.
-    Psychometrika, 29 (1964)
-
-    "Multidimensional scaling by optimizing goodness of fit to a nonmetric
-    hypothesis" Kruskal, J. Psychometrika, 29, (1964)
+    Returns:
+        tuple: (X, stress[, n_iter])
+            X (np.ndarray): (n_samples, n_components) coordinates of the points
+            in a ``n_components``-space.
+            stress (float): The final value of the stress (sum of squared
+            distance of the disparities and the distances for all constrained
+            points).
+            n_iter (int): The number of iterations corresponding to the best
+            stress. Returned only if ``return_n_iter`` is set to ``True``.
     """
 
     dissimilarities = check_array(dissimilarities)
@@ -313,101 +279,78 @@ def smacof(dissimilarities, *, metric=True, n_components=2, init=None,
 class Weighted_MDS(BaseEstimator):
     """Multidimensional scaling with weighting options.
 
-    Parameters
-    ----------
-    n_components : int, default=2
-        Number of dimensions in which to immerse the dissimilarities.
+    Args:
+        n_components (int, optional): Number of dimensions in which to immerse
+            the dissimilarities. Default is 2.
+        metric (bool, optional): If ``True``, perform metric MDS; otherwise,
+            perform nonmetric MDS. Default is True.
+        n_init (int, optional): Number of times the SMACOF algorithm will be
+            run with different initializations. The final results will be the
+            best output of the runs, determined by the run with the smallest
+            final stress. Default is 4.
+        max_iter (int, optional): Maximum number of iterations of the SMACOF
+            algorithm for a single run. Default is 300.
+        verbose (int, optional): Level of verbosity. Default is 0.
+        eps (float, optional): Relative tolerance with respect to stress at
+            which to declare convergence. Default is 1e-3.
+        n_jobs (int, optional): The number of jobs to use for the
+            computation. If multiple initializations are used (``n_init``),
+            each run of the algorithm is computed in parallel. ``None`` means 1
+            unless in a :obj:`joblib.parallel_backend` context. ``-1`` means
+            using all processors. Default is None.
+        random_state (Union[int, np.random.RandomState], optional): Determines
+            the random number generator used to initialize the centers. Pass an
+            int for reproducible results across multiple function calls.
+            Default is None.
+        dissimilarity (str, optional): Dissimilarity measure to use:
+            'euclidean' uses pairwise Euclidean distances between points in the
+            dataset; 'precomputed' means that pre-computed dissimilarities are
+            passed directly to ``fit`` and ``fit_transform``.
+            Default is 'euclidean'.
+        normalized_stress (Any, optional): not in use, declared for
+            consistency with sklearn. Default is 'auto'.
 
-    metric : bool, default=True
-        If ``True``, perform metric MDS; otherwise, perform nonmetric MDS.
+    Attributes:
+        embedding_ (np.ndarray): (n_samples, n_components) stores the position
+            of the dataset in the embedding space.
+        stress_ (float): The final value of the stress (sum of squared distance
+            of the disparities and the distances for all constrained points).
+        dissimilarity_matrix_ (np.ndarray): (n_samples, n_samples) pairwise
+            dissimilarities between the points. Symmetric matrix that either
+            uses a custom dissimilarity matrix by setting `dissimilarity` to
+            'precomputed', or constructs a dissimilarity matrix from data using
+            Euclidean distances.
+        n_iter_ (int): The number of iterations corresponding to the best
+            stress.
 
-    n_init : int, default=4
-        Number of times the SMACOF algorithm will be run with different
-        initializations. The final results will be the best output of the runs,
-        determined by the run with the smallest final stress.
+    Examples:
+        >>> from sklearn.datasets import load_digits
+        >>> from sklearn.manifold import MDS
+        >>> X, _ = load_digits(return_X_y=True)
+        >>> X.shape
+        (1797, 64)
+        >>> embedding = MDS(n_components=2)
+        >>> X_transformed = embedding.fit_transform(X[:100])
+        >>> X_transformed.shape
+        (100, 2)
 
-    max_iter : int, default=300
-        Maximum number of iterations of the SMACOF algorithm for a single run.
+    References:
+        "Modern Multidimensional Scaling - Theory and Applications" Borg, I.;
+        Groenen P. Springer Series in Statistics (1997)
 
-    verbose : int, default=0
-        Level of verbosity.
+        "Nonmetric multidimensional scaling: a numerical method" Kruskal, J.
+        Psychometrika, 29 (1964)
 
-    eps : float, default=1e-3
-        Relative tolerance with respect to stress at which to declare
-        convergence.
-
-    n_jobs : int, default=None
-        The number of jobs to use for the computation. If multiple
-        initializations are used (``n_init``), each run of the algorithm is
-        computed in parallel.
-
-        ``None`` means 1 unless in a :obj:`joblib.parallel_backend` context.
-        ``-1`` means using all processors.
-
-    random_state : int, RandomState instance or None, default=None
-        Determines the random number generator used to initialize the centers.
-        Pass an int for reproducible results across multiple function calls.
-        See :term: `Glossary <random_state>`.
-
-    dissimilarity : {'euclidean', 'precomputed'}, default='euclidean'
-        Dissimilarity measure to use:
-
-        - 'euclidean':
-            Pairwise Euclidean distances between points in the dataset.
-
-        - 'precomputed':
-            Pre-computed dissimilarities are passed directly to ``fit`` and
-            ``fit_transform``.
-
-    Attributes
-    ----------
-    embedding_ : ndarray of shape (n_samples, n_components)
-        Stores the position of the dataset in the embedding space.
-
-    stress_ : float
-        The final value of the stress (sum of squared distance of the
-        disparities and the distances for all constrained points).
-
-    dissimilarity_matrix_ : ndarray of shape (n_samples, n_samples)
-        Pairwise dissimilarities between the points. Symmetric matrix that:
-
-        - either uses a custom dissimilarity matrix by setting `dissimilarity`
-          to 'precomputed';
-        - or constructs a dissimilarity matrix from data using
-          Euclidean distances.
-
-    n_iter_ : int
-        The number of iterations corresponding to the best stress.
-
-    Examples
-    --------
-    >>> from sklearn.datasets import load_digits
-    >>> from sklearn.manifold import MDS
-    >>> X, _ = load_digits(return_X_y=True)
-    >>> X.shape
-    (1797, 64)
-    >>> embedding = MDS(n_components=2)
-    >>> X_transformed = embedding.fit_transform(X[:100])
-    >>> X_transformed.shape
-    (100, 2)
-
-    References
-    ----------
-    "Modern Multidimensional Scaling - Theory and Applications" Borg, I.;
-    Groenen P. Springer Series in Statistics (1997)
-
-    "Nonmetric multidimensional scaling: a numerical method" Kruskal, J.
-    Psychometrika, 29 (1964)
-
-    "Multidimensional scaling by optimizing goodness of fit to a nonmetric
-    hypothesis" Kruskal, J. Psychometrika, 29, (1964)
-
+        "Multidimensional scaling by optimizing goodness of fit to a nonmetric
+        hypothesis" Kruskal, J. Psychometrika, 29, (1964)
     """
 
-    def __init__(self, n_components=2, *, metric=True, n_init=4,
-                 max_iter=300, verbose=0, eps=1e-3, n_jobs=None,
-                 random_state=None, dissimilarity="euclidean",
-                 normalized_stress='auto'):
+    def __init__(self, n_components: int = 2, *, metric: bool = True, n_init: int = 4,
+                 max_iter: int = 300, verbose: int = 0, eps: float = 1e-3,
+                 n_jobs: Optional[int] = None,
+                 random_state: Optional[Union[int, np.random.RandomState]] = None,
+                 dissimilarity: str = "euclidean",
+                 normalized_stress: Any = 'auto') -> None:
         self.n_components = n_components
         self.dissimilarity = dissimilarity
         self.metric = metric
@@ -425,54 +368,54 @@ class Weighted_MDS(BaseEstimator):
         self.normalized_stress = normalized_stress
 
     @property
-    def _pairwise(self):
+    def _pairwise(self) -> bool:
+        """bool: Whether the input is a precomputed dissimilarity matrix."""
         return self.dissimilarity == "precomputed"
 
-    def fit(self, X, y=None, init=None, weight=None):
-        """
-        Computes the position of the points in the embedding space.
+    def fit(self, X: NDArray, y: Any = None, init: Optional[NDArray] = None,
+            weight: Optional[NDArray] = None) -> Weighted_MDS:
+        """Computes the position of the points in the embedding space.
 
-        Parameters
-        ----------
-        X : array-like of shape (n_samples, n_features) or \
-                (n_samples, n_samples)
-            Input data. If ``dissimilarity=='precomputed'``, the input should
-            be the dissimilarity matrix.
+        Args:
+            X (np.ndarray): (n_samples, n_features) or (n_samples, n_samples)
+                input data. If ``dissimilarity=='precomputed'``, the input should
+                be the dissimilarity matrix.
+            y (Any, optional): Ignored. Default is None.
+            init (np.ndarray, optional): Starting configuration of the embedding
+                to initialize the SMACOF algorithm. Default is None, which
+                initializes the algorithm with a randomly chosen array.
+            weight (np.ndarray, optional): (n_samples, n_samples) symmetric
+                weighting matrix of similarities. Default is None, in which case
+                all weights are 1.
 
-        y : Ignored
-
-        init : ndarray of shape (n_samples,), default=None
-            Starting configuration of the embedding to initialize the SMACOF
-            algorithm. By default, the algorithm is initialized with a randomly
-            chosen array.
-
-        weight : ndarray of shape (n_samples, n_samples), default=None
-            symmetric weighting matrix of similarities.
-            In default, all weights are 1.
+        Returns:
+            Weighted_MDS: the fitted estimator.
         """
         self.fit_transform(X, init=init, weight=weight)
         return self
 
-    def fit_transform(self, X, y=None, init=None, weight=None):
-        """
-        Fit the data from X, and returns the embedded coordinates.
+    def fit_transform(self, X: NDArray, y: Any = None, init: Optional[NDArray] = None,
+                      weight: Optional[NDArray] = None) -> NDArray:
+        """Fit the data from X, and returns the embedded coordinates.
 
-        Parameters
-        ----------
-        X : array-like of shape (n_samples, n_features) or \
-                (n_samples, n_samples)
-            Input data. If ``dissimilarity=='precomputed'``, the input should
-            be the dissimilarity matrix.
+        Args:
+            X (np.ndarray): (n_samples, n_features) or (n_samples, n_samples)
+                input data. If ``dissimilarity=='precomputed'``, the input should
+                be the dissimilarity matrix.
+            y (Any, optional): Ignored. Default is None.
+            init (np.ndarray, optional): Starting configuration of the embedding
+                to initialize the SMACOF algorithm. Default is None, which
+                initializes the algorithm with a randomly chosen array.
+            weight (np.ndarray, optional): (n_samples, n_samples) symmetric
+                weighting matrix of similarities. Default is None, in which case
+                all weights are 1.
 
-        y : Ignored
+        Returns:
+            np.ndarray: (n_samples, n_components) embedded coordinates.
 
-        init : ndarray of shape (n_samples,), default=None
-            Starting configuration of the embedding to initialize the SMACOF
-            algorithm. By default, the algorithm is initialized with a randomly
-            chosen array.
-        weight : ndarray of shape (n_samples, n_samples), default=None
-            symmetric weighting matrix of similarities.
-            In default, all weights are 1.
+        Raises:
+            ValueError: when dissimilarity is neither 'precomputed' nor
+                'euclidean'.
         """
         X = validate_data(self, X)
         if X.shape[0] == X.shape[1] and self.dissimilarity != "precomputed":

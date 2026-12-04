@@ -1,5 +1,4 @@
-"""
-Plot showing an RDMs object
+"""Plot showing an RDMs object
 
 public API:
 
@@ -38,15 +37,13 @@ if TYPE_CHECKING:
 
 
 class Axis(Enum):
-    """X or Y axis Enum
-    """
+    """X or Y axis Enum."""
     X = 'x'
     Y = 'y'
 
 
 class Symmetry(Enum):
-    """RDM Triangle Enum: both, upper or lower
-    """
+    """RDM Triangle Enum: both, upper or lower."""
     BOTH = 'both'
     UPPER = 'upper'
     LOWER = 'lower'
@@ -63,7 +60,7 @@ def show_rdm(
     gridlines: Optional[ArrayLike] = None,
     num_pattern_groups: Optional[int] = None,
     figsize: Optional[Tuple[float, float]] = None,
-    nanmask: NDArray | str | None = "diagonal",
+    nanmask: Optional[Union[NDArray, str]] = "diagonal",
     style: Optional[Union[str, Path]] = None,
     vmin: Optional[float] = None,
     vmax: Optional[float] = None,
@@ -146,6 +143,7 @@ def show_rdm(
 
 
 def _plot_multi_rdm(conf: MultiRdmPlot) -> Tuple[Figure, NDArray, Dict[int, Dict[str, Any]]]:
+    """Plots multiple RDMs as panels according to the MultiRdmPlot configuration."""
     # A dictionary of figure element handles
     handles = dict()
     handles[-1] = dict()  # fig level handles
@@ -559,8 +557,7 @@ def _add_descriptor_icons(
 
 
 class MultiRdmPlot:
-    """Configuration for the multi-rdm plot
-    """
+    """Configuration for the multi-rdm plot."""
 
     rdms: RDMs
     pattern_descriptor: Optional[str]
@@ -568,7 +565,7 @@ class MultiRdmPlot:
     rdm_descriptor: str
     n_column: int
     n_row: int
-    show_colorbar: Optional[Literal["panel"] | Literal["figure"]]
+    show_colorbar: Optional[Literal["panel", "figure"]]
     gridlines: NDArray
     num_pattern_groups: int
     figsize: Tuple[float, float]
@@ -606,21 +603,20 @@ class MultiRdmPlot:
         gridlines: Optional[ArrayLike],
         num_pattern_groups: Optional[int],
         figsize: Optional[Tuple[float, float]],
-        nanmask: NDArray | str | None,
+        nanmask: Optional[Union[NDArray, str]],
         style: Optional[Union[str, Path]],
         vmin: Optional[float],
         vmax: Optional[float],
         icon_spacing: float,
         linewidth: float,
-        overlay: Optional[Tuple[str, str] | NDArray],
+        overlay: Optional[Union[Tuple[str, str], NDArray]],
         overlay_color: str,
         overlay_symmetry: Symmetry,
-        contour: Optional[Tuple[str, str] | NDArray],
+        contour: Optional[Union[Tuple[str, str], NDArray]],
         contour_color: str,
         contour_symmetry: Symmetry
     ) -> MultiRdmPlot:
-        """Create an object from the original arguments to show_rdm()
-        """
+        """Create an object from the original arguments to show_rdm()."""
         conf = __class__(rdm)
         if show_colorbar not in (None, "panel", "figure"):
             raise ValueError(
@@ -670,8 +666,7 @@ class MultiRdmPlot:
         return conf
 
     def interpret_rdm_arg(self, val: Optional[ArrayOrRdmDescriptor], rdms: RDMs) -> NDArray:
-        """Resolve argument that can be an rdm descriptor key/value pair or a utv
-        """
+        """Resolve argument that can be an rdm descriptor key/value pair or a utv."""
         if val is None:
             n_pairs = rdms.dissimilarities.shape[1]
             return np.zeros(n_pairs)
@@ -687,8 +682,7 @@ class MultiRdmPlot:
             n_column: Optional[int],
             n_panel: int
     ) -> Tuple[int, int]:
-        """Choose the number of rows and columns of panels
-        """
+        """Choose the number of rows and columns of panels."""
         if (n_column is None) and (n_row is None):
             n_column = ceil(np.sqrt(n_panel))
         if n_row is None:
@@ -700,10 +694,21 @@ class MultiRdmPlot:
     @classmethod
     def init_nan_mask(
             cls,
-            nanmask: NDArray | str | None,
+            nanmask: Optional[Union[NDArray, str]],
             rdms: RDMs,
     ) -> NDArray:
-        """Interpret user's choice of nanmask
+        """Interpret user's choice of nanmask.
+
+        Args:
+            nanmask (Optional[Union[np.ndarray, str]]): boolean mask, 'diagonal'
+                or None.
+            rdms (RDMs): the RDMs to be plotted.
+
+        Returns:
+            np.ndarray: boolean mask of RDM elements to suppress.
+
+        Raises:
+            ValueError: when nanmask is an unknown string.
         """
         if nanmask is None:
             nanmask = np.zeros((rdms.n_cond, rdms.n_cond), dtype=bool)
@@ -716,8 +721,14 @@ class MultiRdmPlot:
 
     @classmethod
     def calc_figsize(cls, n_column: int, n_row: int) -> Tuple[float, float]:
-        """"
-         scale with number of RDMs, up to (intersection of A4 and us letter)
+        """Scale figure size with number of RDMs, up to (intersection of A4 and us letter).
+
+        Args:
+            n_column (int): number of columns of panels.
+            n_row (int): number of rows of panels.
+
+        Returns:
+            Tuple[float, float]: the figure size (width, height) in inches.
         """
         return (
             min(2 * n_column, 8.3), min(2 * n_row, 11)
@@ -730,7 +741,7 @@ class MultiRdmPlot:
             index (int): Index for the rdms
 
         Returns:
-            SingleRdmPlot: _description_
+            SingleRdmPlot: configuration for plotting the single RDM.
         """
         conf = SingleRdmPlot()
         conf.rdms = self.rdms[index]
@@ -754,7 +765,7 @@ class MultiRdmPlot:
             conf.title = self.rdm_descriptor
         return conf
 
-    def __init__(self, rdms: RDMs):
+    def __init__(self, rdms: RDMs) -> None:
         self.rdms = rdms
         self.pattern_descriptor = None
         self.cmap = 'bone_r'
@@ -779,26 +790,46 @@ class MultiRdmPlot:
         self.contour_color = 'red'
         self.contour_symmetry = Symmetry.BOTH
 
-    def addOverlay(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry):
+    def addOverlay(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry) -> None:
+        """Add an overlay to the plot.
+
+        Args:
+            mask (ArrayOrRdmDescriptor): vector of overlay values or rdm
+                descriptor key/value pair.
+            color (str): color of the overlay.
+            triangles (Symmetry): which triangle(s) of the RDM to overlay.
+        """
         self.overlay = self.interpret_rdm_arg(mask, self.rdms)
         self.overlay_color = color
         self.overlay_symmetry = triangles
         self.overlay_mask = _mask_from_vector(self.overlay, triangles)
 
-    def addContour(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry):
+    def addContour(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry) -> None:
+        """Add a contour to the plot.
+
+        Args:
+            mask (ArrayOrRdmDescriptor): vector of contour values or rdm
+                descriptor key/value pair.
+            color (str): color of the contour.
+            triangles (Symmetry): which triangle(s) of the RDM to contour.
+        """
         self.contour = self.interpret_rdm_arg(mask, self.rdms)
         self.contour_color = color
         self.contour_symmetry = triangles
         self.contour_mask = _mask_from_vector(self.contour, triangles)
 
-    def plot(self):
+    def plot(self) -> Figure:
+        """Create the plot.
+
+        Returns:
+            Figure: the created figure.
+        """
         self.fig, self.ax, self.handles = _plot_multi_rdm(self)
         return self.fig
 
 
 class SingleRdmPlot:
-    """Configuration for the single-rdm plot
-    """
+    """Configuration for the single-rdm plot."""
 
     rdms: RDMs
     cmap: Union[str, Colormap]
@@ -838,8 +869,7 @@ class SingleRdmPlot:
         contour_color: str,
         contour_symmetry: Symmetry
     ) -> SingleRdmPlot:
-        """Create an object from the original arguments to show_rdm_panel()
-        """
+        """Create an object from the original arguments to show_rdm_panel()."""
         conf = __class__()
         if rdms.n_rdm > 1:
             raise ValueError("expected single rdm - use show_rdm for multi-panel figures")
@@ -870,8 +900,7 @@ class SingleRdmPlot:
         return conf
 
     def interpret_rdm_arg(self, val: Optional[ArrayOrRdmDescriptor], rdms: RDMs) -> NDArray:
-        """Resolve argument that can be an rdm descriptor key/value pair or a utv
-        """
+        """Resolve argument that can be an rdm descriptor key/value pair or a utv."""
         if val is None:
             n_pairs = rdms.dissimilarities.shape[1]
             return np.zeros(n_pairs)

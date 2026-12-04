@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Collection of different utility Matrices
-"""
+"""Collection of different utility Matrices."""
 
 from __future__ import annotations
-from typing import List, Optional
+from typing import Any, List, Optional
 import numpy as np
 from scipy.sparse import coo_matrix, csr_matrix, spmatrix
 
 
 def indicator(index_vector: np.ndarray, positive: bool = False) -> np.ndarray:
-    """ Indicator matrix with one column per unique element in vector.
+    """Indicator matrix with one column per unique element in vector.
 
     Args:
         index_vector (np.ndarray): n_row vector to code - discrete values (one dimensional).
@@ -34,7 +32,7 @@ def indicator(index_vector: np.ndarray, positive: bool = False) -> np.ndarray:
 
 
 def pairwise_contrast(index_vector: np.ndarray) -> np.ndarray:
-    """ Contrast matrix with one row per unique pairwise contrast.
+    """Contrast matrix with one row per unique pairwise contrast.
 
     Args:
         index_vector (np.ndarray): n_row vector to code discrete values (one dimensional).
@@ -60,7 +58,7 @@ def pairwise_contrast(index_vector: np.ndarray) -> np.ndarray:
 
 
 def pairwise_contrast_sparse(index_vector: np.ndarray) -> csr_matrix:
-    """ Contrast matrix with one row per unique pairwise contrast.
+    """Contrast matrix with one row per unique pairwise contrast.
 
     Args:
         index_vector (np.ndarray): n_row vector to code discrete values (one dimensional).
@@ -99,7 +97,7 @@ def pairwise_contrast_sparse(index_vector: np.ndarray) -> csr_matrix:
 
 
 def centering(size: int) -> np.ndarray:
-    """ Generates a centering matrix.
+    """Generates a centering matrix.
 
     Args:
         size (int): Size of the center matrix.
@@ -112,7 +110,7 @@ def centering(size: int) -> np.ndarray:
 
 
 def row_col_indicator_rdm(n_cond: int) -> tuple[np.ndarray, np.ndarray]:
-    """ Generates a row and column indicator matrix for an RDM vector.
+    """Generates a row and column indicator matrix for an RDM vector.
 
     Args:
         n_cond (int): Number of conditions underlying the RDM.
@@ -130,10 +128,11 @@ def row_col_indicator_rdm(n_cond: int) -> tuple[np.ndarray, np.ndarray]:
 
 
 def row_col_indicator_g(n_cond: int) -> tuple[np.ndarray, np.ndarray]:
-    """ Generates a row and column indicator matrix for a vectorized
-    second moment matrix. The vectorized version has the off-diagonal elements
+    """Generates a row and column indicator matrix for a vectorized second moment matrix.
+
+    The vectorized version has the off-diagonal elements
     first (like in an RDM), and then appends the diagonal.
-    You can vectorize a second momement matrix G by
+    You can vectorize a second moment matrix G by
     np.diag(row_i@G@col_i.T) =  np.sum(col_i*(row_i@G),axis=1)
 
     Args:
@@ -153,18 +152,19 @@ def row_col_indicator_g(n_cond: int) -> tuple[np.ndarray, np.ndarray]:
     return (row_i, col_i)
 
 
-def row_col_indicator_g_sparse(n_cond: int, dtype=np.int8, index_dtype=np.int64) -> tuple[csr_matrix, csr_matrix]:
-    """
-    Generates row and column indicator matrices as sparse matrices (CSR format)
-    for a vectorized second moment matrix.
-    The vectorized version has the off-diagonal elements first, then appends the diagonal.
+def row_col_indicator_g_sparse(n_cond: int, dtype: Any = np.int8, index_dtype: Any = np.int64) -> tuple[csr_matrix, csr_matrix]:
+    """Generates sparse row and column indicator matrices for a vectorized second moment matrix.
+
+    The matrices are returned in CSR format.
+    The vectorized version has the off-diagonal elements first, then appends
+    the diagonal.
 
     Args:
         n_cond (int): Number of conditions underlying the second moment.
         dtype (np.dtype, optional): Data type for the non-zero elements
-                                     of the sparse matrices. Defaults to np.int8.
-        index_dtype (np.dtype, optional): Data type for the indices in the sparse matrix.
-                                          Defaults to np.int64.
+            of the sparse matrices. Default is np.int8.
+        index_dtype (np.dtype, optional): Data type for the indices in the
+            sparse matrix. Default is np.int64.
 
     Returns:
         tuple: (row_indicator_sparse, col_indicator_sparse)
@@ -196,7 +196,7 @@ def row_col_indicator_g_sparse(n_cond: int, dtype=np.int8, index_dtype=np.int64)
 
 
 def get_v(n_cond: int, sigma_k: Optional[spmatrix]) -> spmatrix:
-    """ Get the rdm covariance from sigma_k.
+    """Get the rdm covariance from sigma_k.
 
     Args:
         n_cond (int): Number of conditions.
@@ -217,9 +217,10 @@ def get_v(n_cond: int, sigma_k: Optional[spmatrix]) -> spmatrix:
     return v
 
 
-def _row_col_indicator(row_i: np.ndarray, col_i: np.ndarray, n_cond: int):
-    """ Helper function that writes the correct pattern for the
-    row / column indicator matrix.
+def _row_col_indicator(row_i: np.ndarray, col_i: np.ndarray, n_cond: int) -> None:
+    """Helper function that writes the pattern of the row / column indicator matrix.
+
+    The matrices are filled in place.
 
     Args:
         row_i (np.ndarray): Row indicator matrix.
@@ -234,9 +235,7 @@ def _row_col_indicator(row_i: np.ndarray, col_i: np.ndarray, n_cond: int):
 
 
 def square_category_binary_mask(category_idxs: List[int], size: int) -> np.ndarray:
-    """
-    A square binary matrix indicating within-category links in an adjacency
-    matrix.
+    """A square binary matrix indicating within-category links in an adjacency matrix.
 
     Args:
         category_idxs (List[int]): indices of category members in rows/columns.
@@ -258,20 +257,18 @@ def square_category_binary_mask(category_idxs: List[int], size: int) -> np.ndarr
 
 
 def square_between_category_binary_mask(category_1_idxs: List[int], category_2_idxs: List[int], size: int) -> np.ndarray:
-    """
-    A square binary matrix indicating between-category links in an adjacency
-    matrix.
+    """A square binary matrix indicating between-category links in an adjacency matrix.
 
     Args:
-        category_1_idxs (List[int]):
-            indices of category 1 members in rows/columns.
-        category_2_idxs (List[int]):
-            indices of category 2 members in rows/columns.
+        category_1_idxs (List[int]): indices of category 1 members in
+            rows/columns.
+        category_2_idxs (List[int]): indices of category 2 members in
+            rows/columns.
         size (int): total size of matrix.
 
     Returns:
-        np.ndarray: A square binary numpy.array indicating between-category links in an
-        adjacency matrix.
+        np.ndarray: A square binary numpy.array indicating between-category
+        links in an adjacency matrix.
     """
     mask = np.zeros((size, size), dtype=bool)
     linear_index = np.ravel_multi_index(np.array(

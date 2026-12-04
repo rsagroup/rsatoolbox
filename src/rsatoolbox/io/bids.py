@@ -14,6 +14,26 @@ if TYPE_CHECKING:
 
 
 class BidsFile:
+    """A file in a BIDS layout, with its entities parsed from the path.
+
+    Args:
+        relpath (str): path of the file relative to the BIDS root.
+        layout (BidsLayout): the layout the file belongs to.
+
+    Attributes:
+        relpath (str): path of the file relative to the BIDS root.
+        layout (BidsLayout): the layout the file belongs to.
+        sub (Optional[str]): subject label.
+        ses (Optional[str]): session label.
+        run (Optional[str]): run label.
+        task (Optional[str]): task label.
+        space (Optional[str]): space label.
+        modality (Optional[str]): modality directory name.
+        derivative (Optional[str]): name of the derivative pipeline, if any.
+        desc (Optional[str]): description label.
+        suffix (str): filename suffix.
+        ext (str): file extension.
+    """
 
     _meta: Optional[BidsJsonFile]
     sub: Optional[str]
@@ -33,7 +53,8 @@ class BidsFile:
         self._meta = None
         self._deconstruct()
 
-    def _deconstruct(self):
+    def _deconstruct(self) -> None:
+        """Parses the BIDS entities from the relative path."""
         parts = normpath(self.relpath).split(os.sep)
         fname = basename(self.relpath)
         if parts[0] == 'derivatives':
@@ -57,6 +78,15 @@ class BidsFile:
         self.ext = '.'.join(suffix_ext.split('.')[1:])
 
     def _findEntity(self, entity: str, in_fname: str) -> Optional[str]:
+        """Finds the value of a BIDS entity in a file name.
+
+        Args:
+            entity (str): the entity key, e.g. 'sub'.
+            in_fname (str): the file name to search.
+
+        Returns:
+            Optional[str]: the entity value, or None if not present.
+        """
         in_fname.split('_')
         for ent_seg in in_fname.split('_'):
             if ent_seg.startswith(f'{entity}-'):
@@ -64,24 +94,51 @@ class BidsFile:
 
     @property
     def fpath(self) -> str:
+        """str: Absolute path of the file."""
         return self.layout.abs_path(self)
 
     def get_meta(self) -> Dict[str, Any]:
+        """Returns the metadata from the JSON sidecar file.
+
+        Returns:
+            Dict[str, Any]: the metadata.
+        """
         if self._meta is None:
             self._meta = self.layout.find_meta_for(self)
         return self._meta.get_data()
 
     def get_table_sibling(self, desc: str, suffix: str) -> BidsTableFile:
+        """Finds a tabular file with the same entities but a different desc and suffix.
+
+        Args:
+            desc (str): description label of the sibling.
+            suffix (str): suffix of the sibling.
+
+        Returns:
+            BidsTableFile: the sibling file.
+        """
         return self.layout.find_table_sibling_of(self, desc, suffix)
 
 
 class BidsTableFile(BidsFile):
+    """A tab-separated table file in a BIDS layout."""
 
     def get_frame(self) -> DataFrame:
+        """Reads the table.
+
+        Returns:
+            DataFrame: the table contents.
+        """
         return pandas.read_csv(self.fpath, sep='\t')
 
 
 class BidsJsonFile(BidsFile):
+    """A JSON file in a BIDS layout.
+
+    Args:
+        relpath (str): path of the file relative to the BIDS root.
+        layout (BidsLayout): the layout the file belongs to.
+    """
 
     _data: Optional[Dict]
 
@@ -90,6 +147,11 @@ class BidsJsonFile(BidsFile):
         self._data = None
 
     def get_data(self) -> Dict:
+        """Reads the JSON data (cached after the first call).
+
+        Returns:
+            Dict: the JSON contents.
+        """
         if self._data is None:
             with open(self.fpath) as fhandle:
                 self._data = json.load(fhandle)
@@ -97,39 +159,95 @@ class BidsJsonFile(BidsFile):
 
 
 class BidsMriFile(BidsFile):
+    """An MRI image file in a BIDS layout.
 
-    def __init__(self, relpath: str, layout: BidsLayout, nibabel) -> None:
+    Args:
+        relpath (str): path of the file relative to the BIDS root.
+        layout (BidsLayout): the layout the file belongs to.
+        nibabel (Any): the nibabel module used to load the image.
+    """
+
+    def __init__(self, relpath: str, layout: BidsLayout, nibabel: Any) -> None:
         self.nibabel = nibabel
         super().__init__(relpath, layout)
 
     def get_data(self) -> NDArray:
+        """Loads the image data.
+
+        Returns:
+            np.ndarray: the image data.
+        """
         return self.nibabel.load(self.fpath).get_fdata()
 
     def get_events(self) -> DataFrame:
+        """Reads the events table belonging to this image.
+
+        Returns:
+            DataFrame: the events table.
+        """
         return self.layout.find_events_for(self).get_frame()
 
     def get_mri_sibling(self, desc: str, suffix: str) -> BidsMriFile:
+        """Finds an MRI file with the same entities but a different desc and suffix.
+
+        Args:
+            desc (str): description label of the sibling.
+            suffix (str): suffix of the sibling.
+
+        Returns:
+            BidsMriFile: the sibling file.
+        """
         return self.layout.find_mri_sibling_of(self, desc, suffix)
 
     def get_key(self) -> BidsTableFile:
+        """Finds the table key file describing this derivative image.
+
+        Returns:
+            BidsTableFile: the key file.
+        """
         return self.layout.find_table_key_for(self)
 
 
 class BidsLayout:
+    """Brain Imaging Data Structure (BIDS) directory layout.
+
+    Args:
+        path (str): path to the root of the BIDS directory.
+        nibabel (Any, optional): the nibabel module. Default is None, in which
+            case it is imported when needed.
+    """
 
     _path: str
     _nibabel: Optional[Any]
 
-    def __init__(self, path: str, nibabel: Optional[Any] = None):
+    def __init__(self, path: str, nibabel: Optional[Any] = None) -> None:
         self._path = path
         self._nibabel = nibabel
 
     def abs_path(self, file: BidsFile) -> str:
+        """Returns the absolute path of a file in this layout.
+
+        Args:
+            file (BidsFile): the file.
+
+        Returns:
+            str: absolute path.
+        """
         return join(self._path, file.relpath)
 
     def _replace(self, base: BidsFile, replace_entities: Dict) -> str:
+        """Constructs a relative path from a file with some entities replaced.
+
+        Args:
+            base (BidsFile): file to inherit entities from.
+            replace_entities (Dict): entities to replace.
+
+        Returns:
+            str: the relative path.
+        """
 
         def replace_or_inherit(base: BidsFile, entity: str) -> Optional[str]:
+            """Returns the replaced entity value or the one of the base file."""
             if entity in replace_entities:
                 return replace_entities[entity]
             return getattr(base, entity)
@@ -161,10 +279,26 @@ class BidsLayout:
         return join(*path_segs)
 
     def find_meta_for(self, base: BidsFile) -> BidsJsonFile:
+        """Finds the JSON sidecar file for a file.
+
+        Args:
+            base (BidsFile): the file.
+
+        Returns:
+            BidsJsonFile: the sidecar file.
+        """
         fpath = self._replace(base, dict(ext='json'))
         return BidsJsonFile(fpath, self)
 
     def find_events_for(self, base: BidsFile) -> BidsTableFile:
+        """Finds the raw events table for a file.
+
+        Args:
+            base (BidsFile): the file.
+
+        Returns:
+            BidsTableFile: the events file.
+        """
         fpath = self._replace(
             base,
             dict(
@@ -178,12 +312,30 @@ class BidsLayout:
         return BidsTableFile(fpath, self)
 
     def find_table_key_for(self, base: BidsFile) -> BidsTableFile:
+        """Finds the table key file for a derivative file.
+
+        Args:
+            base (BidsFile): the file.
+
+        Returns:
+            BidsTableFile: the key file.
+        """
         path_segs = ['derivatives', base.derivative] if base.derivative else []
         path_segs += [f'desc-{base.desc}_{base.suffix}.tsv']
         return BidsTableFile(join(*path_segs), self)
 
     def find_table_sibling_of(self, base: BidsFile, desc: str, suffix: str
                               ) -> BidsTableFile:
+        """Finds a tabular file with the same entities but a different desc and suffix.
+
+        Args:
+            base (BidsFile): the file.
+            desc (str): description label of the sibling.
+            suffix (str): suffix of the sibling.
+
+        Returns:
+            BidsTableFile: the sibling file.
+        """
         fpath = self._replace(
             base,
             dict(
@@ -197,6 +349,16 @@ class BidsLayout:
 
     def find_mri_sibling_of(self, base: BidsMriFile, desc: str, suffix: str
                             ) -> BidsMriFile:
+        """Finds an MRI file with the same entities but a different desc and suffix.
+
+        Args:
+            base (BidsMriFile): the file.
+            desc (str): description label of the sibling.
+            suffix (str): suffix of the sibling.
+
+        Returns:
+            BidsMriFile: the sibling file.
+        """
         fpath = self._replace(base, dict(desc=desc, suffix=suffix))
         return BidsMriFile(fpath, self, self._nibabel)
 
@@ -206,6 +368,20 @@ class BidsLayout:
                 desc: str,
                 tasks: Optional[List[str]] = None
             ) -> List[BidsMriFile]:
+        """Finds MRI files of a derivative pipeline.
+
+        Args:
+            derivative (str): name of the derivative pipeline.
+            desc (str): description label to filter by.
+            tasks (List[str], optional): tasks to include. Default is None, which
+                includes all tasks.
+
+        Returns:
+            List[BidsMriFile]: the matching files.
+
+        Raises:
+            ValueError: when the derivative directory does not exist.
+        """
         deriv_dir = join(self._path, 'derivatives', derivative)
         if not isdir(deriv_dir):
             raise ValueError(f'Derivative directory not found: {deriv_dir}')

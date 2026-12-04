@@ -1,4 +1,4 @@
-"""Lineplot of dissimilarity over time
+"""Lineplot of dissimilarity over time.
 
 See demo_meg_mne for an example.
 """
@@ -88,7 +88,8 @@ def plot_timecourse(
     for i, t in enumerate(unique_time):
         dissimilarities_mean[:, i] = np.mean(rdms_data.dissimilarities[t == time, :], axis=0)
 
-    def _plot_mean_dissimilarities(labels=False):
+    def _plot_mean_dissimilarities(labels: bool = False) -> None:
+        """Plots the mean dissimilarity timecourse per color group, optionally labelled."""
         for i, (pairwise_name, idx) in enumerate(color_index.items()):
             mn = np.mean(dissimilarities_mean[idx, :], axis=0)
             n = np.sqrt(dissimilarities_mean.shape[0])
@@ -98,7 +99,8 @@ def plot_timecourse(
             label = pairwise_name if labels else None
             tc_ax.plot(unique_time, mn, color=colors[i], linewidth=2, label=label)
 
-    def _plot_individual_dissimilarities():
+    def _plot_individual_dissimilarities() -> None:
+        """Plots the individual dissimilarity timecourses."""
         for i, (_, idx) in enumerate(color_index.items()):
             a = max(1/255., 1/n_dissimilarity_elements)
             tc_ax.plot(unique_time, dissimilarities_mean[idx, :].T, color=colors[i], alpha=a)

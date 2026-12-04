@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-icon object which can be plotted into an axis
-"""
+"""Icon object which can be plotted into an axis."""
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, Any, Dict, Optional, Union
 import os
 import matplotlib.pyplot as plt
 import matplotlib
@@ -19,90 +19,70 @@ if hasattr(matplotlib.colormaps, 'get_cmap'):
     mpl_get_cmap = matplotlib.colormaps.get_cmap
 else:
     mpl_get_cmap = matplotlib.cm.get_cmap  # drop:py37
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
 
 
 class Icon:
-    """
-    Icon object, i.e. an object which can be plotted into an axis or as
-    an axis label.
+    """Icon object, i.e. an object which can be plotted into an axis or as an axis label.
 
     Args:
-        image (np.ndarray or PIL.Image or RDMs or Icon)
-            the image to use as an icon
-            arrays and images should give the image directly
-            RDMs takes the average RDM from the object
-            If an Icon is passed its image property is used
-
-        string (String)
-            string to place on the icon
-
-        color (color definition)
-            background / border color
-            default: None -> no border or background
-
-        marker (matplotlib markertype)
-            sets what kind of symbol to plot
-
-        cmap (color map)
-            color map applied to the image
-
-        border_type (String)
-
-            - None : default, puts the color as a background
-              where the alpha of the image is not 0
-
-            - 'pad' : pads the image with the border color -> square border
-
-            - 'conv' : extends the area by convolving with a circle
-
-        border_width (integer)
-            width of the border
-
-        make_square (bool)
-            if set to true the image is first reshaped into a square
-
-        circ_cut (flag)
-            sets how the icon is cut into circular shape:
-
-            - None : default, no cutting
-
-            - 'cut' : sets alpha to 0 out of a circular aperture
-
-            - 'cosine' : sets alpha to a raised cosine window
-
-            - a number between 0 and 1 : a tukey window with the flat proportion
-              of the aperture given by the number. For 0 this corresponds
-              to the cosine window, for 1 it corresponds to 'cut'.
-
-        resolution (one or two numbers):
-            sets a resolution for the icon to which the image is resized
-            prior to all processing. If only one number is provided,
-            the image is resized to a square with that size
-
-        marker_front (bool):
-            switches whether the marker is plotted in front or behind the
-            image. If True the marker is plotted unfilled in front
-            If False the marker is plotted behind the image filled.
-
-            default = True
-
-        font_size (float)
-            size of any annotation text
-
-        font_name (str):
-            annotation font
-
-        font_color (np.ndarray)
-            font color for annotations
-
+        image (Union[np.ndarray, PIL.Image.Image, RDMs, Icon], optional): the
+            image to use as an icon. Arrays and images should give the image
+            directly. RDMs takes the average RDM from the object. If an Icon is
+            passed its image property is used. Default is None.
+        string (str, optional): string to place on the icon. Default is None.
+        color (Any, optional): background / border color. Default is None,
+            i.e. no border or background.
+        marker (str, optional): matplotlib marker type; sets what kind of
+            symbol to plot. Default is None.
+        cmap (Any, optional): color map applied to the image. Default is None.
+        border_type (str, optional): one of:
+            None: puts no border;
+            'alpha': puts the color as a background where the alpha of the
+            image is not 0;
+            'pad': pads the image with the border color -> square border;
+            'conv': extends the area by convolving with a circle.
+            Default is None.
+        border_width (int, optional): width of the border. Default is 2.
+        make_square (bool, optional): if set to true the image is first
+            reshaped into a square. Default is False.
+        circ_cut (Union[str, float], optional): sets how the icon is cut into
+            circular shape:
+            None: no cutting;
+            'cut': sets alpha to 0 out of a circular aperture;
+            'cosine': sets alpha to a raised cosine window;
+            a number between 0 and 1: a tukey window with the flat proportion
+            of the aperture given by the number. For 0 this corresponds to the
+            cosine window, for 1 it corresponds to 'cut'.
+            Default is None.
+        resolution (Any, optional): one or two numbers setting a resolution
+            for the icon to which the image is resized prior to all processing.
+            If only one number is provided, the image is resized to a square
+            with that size. Default is None.
+        marker_front (bool, optional): switches whether the marker is plotted
+            in front or behind the image. If True the marker is plotted
+            unfilled in front. If False the marker is plotted behind the image
+            filled. Default is True.
+        markeredgewidth (float, optional): width of the marker edge.
+            Default is 2.
+        font_size (float, optional): size of any annotation text.
+            Default is None.
+        font_name (str, optional): annotation font. Default is None.
+        font_color (Any, optional): font color for annotations.
+            Default is None.
     """
 
     def __init__(
-            self, image=None, string=None, color=None, marker=None,
-            cmap=None, border_type=None, border_width=2, make_square=False,
-            circ_cut=None, resolution=None, marker_front=True,
-            markeredgewidth=2, font_size=None, font_name=None,
-            font_color=None):
+            self, image: Optional[Union[np.ndarray, PIL.Image.Image, RDMs, Icon]] = None,
+            string: Optional[str] = None, color: Any = None, marker: Optional[str] = None,
+            cmap: Any = None, border_type: Optional[str] = None, border_width: int = 2,
+            make_square: bool = False,
+            circ_cut: Optional[Union[str, float]] = None, resolution: Any = None,
+            marker_front: bool = True,
+            markeredgewidth: float = 2, font_size: Optional[float] = None,
+            font_name: Optional[str] = None,
+            font_color: Any = None) -> None:
         self.final_image = None
         self.font_size = font_size
         self.font_name = font_name
@@ -124,12 +104,13 @@ class Icon:
         self.circ_cut = circ_cut
 
     @property
-    def image(self):
+    def image(self) -> Any:
+        """The image the icon is based on."""
         return self._image
 
     @image.setter
-    def image(self, image):
-        """ interprets image/converts it into an image"""
+    def image(self, image: Optional[Union[np.ndarray, PIL.Image.Image, RDMs, Icon]]) -> None:
+        """Interprets image/converts it into an image."""
         if isinstance(image, Icon):
             self._image = image.image
         elif isinstance(image, RDMs):
@@ -145,67 +126,81 @@ class Icon:
         self.recompute_final_image()
 
     @property
-    def string(self):
+    def string(self) -> Optional[str]:
+        """The string placed on the icon."""
         return self._string
 
     @string.setter
-    def string(self, string):
+    def string(self, string: Optional[str]) -> None:
+        """Sets the string, raising a ValueError if it is not a string or None."""
         if string is None or isinstance(string, str):
             self._string = string
         else:
             raise ValueError("String must be a string")
 
     @property
-    def color(self):
+    def color(self) -> Any:
+        """The background / border color."""
         return self._color
 
     @color.setter
-    def color(self, color):
+    def color(self, color: Any) -> None:
+        """Sets the color and recomputes the final image."""
         self._color = color
         self.recompute_final_image()
 
     @property
-    def cmap(self):
+    def cmap(self) -> Any:
+        """The color map applied to the image."""
         return self._cmap
 
     @cmap.setter
-    def cmap(self, cmap):
+    def cmap(self, cmap: Any) -> None:
+        """Sets the color map and recomputes the final image."""
         self._cmap = cmap
         self.recompute_final_image()
 
     @property
-    def make_square(self):
+    def make_square(self) -> bool:
+        """Whether the image is reshaped into a square."""
         return self._make_square
 
     @make_square.setter
-    def make_square(self, make_square):
+    def make_square(self, make_square: bool) -> None:
+        """Sets make_square and recomputes the final image."""
         self._make_square = make_square
         self.recompute_final_image()
 
     @property
-    def border_width(self):
+    def border_width(self) -> int:
+        """The width of the border."""
         return self._border_width
 
     @border_width.setter
-    def border_width(self, border_width):
+    def border_width(self, border_width: int) -> None:
+        """Sets the border width and recomputes the final image."""
         self._border_width = border_width
         self.recompute_final_image()
 
     @property
-    def border_type(self):
+    def border_type(self) -> Optional[str]:
+        """The type of border drawn."""
         return self._border_type
 
     @border_type.setter
-    def border_type(self, border_type):
+    def border_type(self, border_type: Optional[str]) -> None:
+        """Sets the border type and recomputes the final image."""
         self._border_type = border_type
         self.recompute_final_image()
 
     @property
-    def resolution(self):
+    def resolution(self) -> Optional[np.ndarray]:
+        """The resolution to which the image is resized."""
         return self._resolution
 
     @resolution.setter
-    def resolution(self, resolution):
+    def resolution(self, resolution: Any) -> None:
+        """Sets the resolution and recomputes the final image."""
         if resolution is not None:
             self._resolution = np.array(resolution)
         else:
@@ -213,11 +208,17 @@ class Icon:
         self.recompute_final_image()
 
     @property
-    def circ_cut(self):
+    def circ_cut(self) -> Optional[float]:
+        """The circular cut parameter as a number in [0, 1] or None."""
         return self._circ_cut
 
     @circ_cut.setter
-    def circ_cut(self, circ_cut):
+    def circ_cut(self, circ_cut: Optional[Union[str, float]]) -> None:
+        """Sets the circular cut and recomputes the final image.
+
+        Raises:
+            ValueError: when circ_cut is not None, 'cut', 'cosine' or in [0, 1].
+        """
         if circ_cut is None:
             self._circ_cut = None
         elif circ_cut == "cut":
@@ -230,8 +231,8 @@ class Icon:
             raise ValueError("circ_cut must be in [0,1]")
         self.recompute_final_image()
 
-    def recompute_final_image(self):
-        """ computes the icon image from the parameters
+    def recompute_final_image(self) -> None:
+        """Computes the icon image from the parameters.
 
         This function handles most of the image processing and must be run
         again if any properties are changed. If you use set to change
@@ -317,19 +318,16 @@ class Icon:
                 im = PIL.Image.alpha_composite(bg, im)
         self.final_image = im
 
-    def plot(self, x, y, ax=None, size=None):
-        """ plots the icon into an axis
+    def plot(self, x: float, y: float, ax: Optional[Axes] = None, size: Optional[float] = None) -> None:
+        """Plots the icon into an axis.
 
         Args:
-            x (float)
-                x-position
-            y (float)
-                y-position
-            ax (matplotlib axis)
-                the axis to plot in
-            size : float
-                size of the icon scaling the image
-
+            x (float): x-position.
+            y (float): y-position.
+            ax (Axes, optional): the axis to plot in. Default is None, which uses
+                the current axis.
+            size (float, optional): size of the icon scaling the image.
+                Default is None, which corresponds to 1.
         """
         if ax is None:
             ax = plt.gca()
@@ -384,31 +382,42 @@ class Icon:
 
     def _tick_label(
         self,
-        x,
-        y,
-        size,
-        ax=None,
-        linewidth=None,
-        xybox=None,
-        xycoords=None,
-        box_alignment=None,
-        horizontalalignment=None,
-        verticalalignment=None,
-        rotation=None,
-    ):
-        """
-        uses the icon as a ticklabel at location x
+        x: float,
+        y: float,
+        size: float,
+        ax: Optional[Axes] = None,
+        linewidth: Optional[float] = None,
+        xybox: Optional[tuple] = None,
+        xycoords: Optional[Union[str, tuple]] = None,
+        box_alignment: Optional[tuple] = None,
+        horizontalalignment: Optional[str] = None,
+        verticalalignment: Optional[str] = None,
+        rotation: Optional[float] = None,
+    ) -> Dict[str, Any]:
+        """Uses the icon as a ticklabel at location (x, y).
 
         Args:
-            x (float)
-                the horizontal position of the tick
-            y (float)
-                the vertical position of the tick
-            size (float)
-                scaling the size of the icon
-            ax (matplotlib axis)
-                the axis to put the label on
+            x (float): the horizontal position of the tick.
+            y (float): the vertical position of the tick.
+            size (float): scaling the size of the icon.
+            ax (Axes, optional): the axis to put the label on. Default is None,
+                which uses the current axis.
+            linewidth (float, optional): width of the tick line. Default is None.
+            xybox (tuple, optional): offset of the label in points.
+                Default is None.
+            xycoords (Union[str, tuple], optional): coordinate system for (x, y).
+                Default is None.
+            box_alignment (tuple, optional): alignment of the icon box.
+                Default is None.
+            horizontalalignment (str, optional): horizontal alignment of the text.
+                Default is None.
+            verticalalignment (str, optional): vertical alignment of the text.
+                Default is None.
+            rotation (float, optional): rotation of the text. Default is None.
 
+        Returns:
+            Dict[str, Any]: the created artists, with keys 'image', 'marker'
+            and/or 'string' depending on what is drawn.
         """
         ret_val = {}
         if ax is None:
@@ -527,20 +536,19 @@ class Icon:
                     )
         return ret_val
 
-    def x_tick_label(self, x, size, offset, **kwarg):
-        """
-        uses the icon as a ticklabel at location x
+    def x_tick_label(self, x: float, size: float, offset: float, **kwarg: Any) -> Dict[str, Any]:
+        """Uses the icon as a ticklabel at location x.
 
         Args:
-            x (float)
-                the position of the tick
-            size (float)
-                scaling the size of the icon
-            offset (integer)
-                how far the icon should be from the axis in axis units
-            ax (matplotlib axis)
-                the axis to put the label on
+            x (float): the position of the tick.
+            size (float): scaling the size of the icon.
+            offset (float): how far the icon should be from the axis in points.
+            **kwarg: further arguments passed to _tick_label, e.g. ax (the axis
+                to put the label on) or linewidth.
 
+        Returns:
+            Dict[str, Any]: the created artists, with keys 'image', 'marker'
+            and/or 'string' depending on what is drawn.
         """
         return self._tick_label(
             x=x,
@@ -555,20 +563,19 @@ class Icon:
             **kwarg
         )
 
-    def y_tick_label(self, y, size, offset, **kwarg):
-        """
-        uses the icon as a ticklabel at location x
+    def y_tick_label(self, y: float, size: float, offset: float, **kwarg: Any) -> Dict[str, Any]:
+        """Uses the icon as a ticklabel at location y.
 
         Args:
-            y (float)
-                the position of the tick
-            size (float)
-                scaling the size of the icon
-            offset (integer)
-                how far the icon should be from the axis in axis units
-            ax (matplotlib axis)
-                the axis to put the label on
+            y (float): the position of the tick.
+            size (float): scaling the size of the icon.
+            offset (float): how far the icon should be from the axis in points.
+            **kwarg: further arguments passed to _tick_label, e.g. ax (the axis
+                to put the label on) or linewidth.
 
+        Returns:
+            Dict[str, Any]: the created artists, with keys 'image', 'marker'
+            and/or 'string' depending on what is drawn.
         """
         return self._tick_label(
             x=0,
@@ -585,17 +592,34 @@ class Icon:
 
 
 def icons_from_folder(
-    folder,
-    resolution=None,
-    color=None,
-    cmap=None,
-    border_type=None,
-    border_width=2,
-    make_square=False,
-    circ_cut=None,
-):
-    """ generates a dictionary of Icons for all images in a folder
+    folder: str,
+    resolution: Any = None,
+    color: Any = None,
+    cmap: Any = None,
+    border_type: Optional[str] = None,
+    border_width: int = 2,
+    make_square: bool = False,
+    circ_cut: Optional[Union[str, float]] = None,
+) -> Dict[str, Icon]:
+    """Generates a dictionary of Icons for all images in a folder.
 
+    Files which cannot be opened as images are skipped.
+
+    Args:
+        folder (str): the folder to list.
+        resolution (Any, optional): resolution of the icons. Default is None.
+        color (Any, optional): background / border color. Default is None.
+        cmap (Any, optional): color map applied to the images.
+            Default is None.
+        border_type (str, optional): type of border. Default is None.
+        border_width (int, optional): width of the border. Default is 2.
+        make_square (bool, optional): whether images are reshaped into
+            squares. Default is False.
+        circ_cut (Union[str, float], optional): circular cut of the icons.
+            Default is None.
+
+    Returns:
+        Dict[str, Icon]: the icons with the filenames as keys.
     """
     icons = dict()
     for filename in os.listdir(folder):

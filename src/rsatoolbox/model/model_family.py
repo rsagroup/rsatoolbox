@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Definition of RSA Model family
-"""
+"""Definition of RSA Model family."""
 from __future__ import annotations
 from typing import TYPE_CHECKING, List, Tuple
 import itertools

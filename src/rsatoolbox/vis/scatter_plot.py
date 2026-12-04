@@ -1,3 +1,4 @@
+"""Scatter plots of RDMs reduced to two dimensions (MDS, t-SNE, Isomap)."""
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 import math
@@ -22,21 +23,22 @@ def show_scatter(
         pattern_descriptor: Optional[str]=None,
         icon_size: float=0.1
     ) -> Figure:
-    """Draw a 2-dimensional scatter plot based on the provided coordinates
+    """Draw a 2-dimensional scatter plot based on the provided coordinates.
 
     Args:
-        rdms (RDMs): The RDMs object to display
-        coords (NDArray): Array of x and y coordinates for each
-            pattern (patterns x 2)
-        rdm_descriptor: (Optional[str]): If provided, this will be used as
-            title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
-            descriptor will be printed adjacent to each point in the plot
-        icon_size: relative size of icons if the pattern descriptor chosen
-            is of type Icon
+        rdms (RDMs): The RDMs object to display.
+        coords (np.ndarray): Array of x and y coordinates for each pattern
+            (n_rdm x patterns x 2).
+        rdm_descriptor (str, optional): If provided, this will be used as
+            title for each individual RDM. Default is None.
+        pattern_descriptor (str, optional): If provided, the chosen pattern
+            descriptor will be printed adjacent to each point in the plot.
+            Default is None.
+        icon_size (float, optional): relative size of icons if the pattern
+            descriptor chosen is of type Icon. Default is 0.1.
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        Figure: A matplotlib figure in which the plot is drawn.
     """
     frac, n = math.modf(math.sqrt(rdms.n_rdm))
     nrows, ncols = math.floor(n), math.floor(n)
@@ -86,21 +88,26 @@ def show_2d(
         pattern_descriptor: Optional[str]=None,
         icon_size: float=0.1
     ) -> Figure:
-    """Draw a scatter plot of the RDMs reduced to two dimensions
+    """Draw a scatter plot of the RDMs reduced to two dimensions.
 
     Args:
-        rdms (RDMs): The RDMs object to display
+        rdms (RDMs): The RDMs object to display.
         method (str): One of 'MDS', 't-SNE', 'Isomap'.
-        weights: Optional array of weights (vector per RDM)
-        rdm_descriptor: (Optional[str]): If provided, this will be used as
-            title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
-            descriptor will be printed adjacent to each point in the plot
-        icon_size: relative size of icons if the pattern descriptor chosen
-            is of type Icon
+        weights (np.ndarray, optional): array of weights (vector per RDM).
+            Default is None.
+        rdm_descriptor (str, optional): If provided, this will be used as
+            title for each individual RDM. Default is None.
+        pattern_descriptor (str, optional): If provided, the chosen pattern
+            descriptor will be printed adjacent to each point in the plot.
+            Default is None.
+        icon_size (float, optional): relative size of icons if the pattern
+            descriptor chosen is of type Icon. Default is 0.1.
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        Figure: A matplotlib figure in which the plot is drawn.
+
+    Raises:
+        NotImplementedError: when the method is unknown.
     """
     if method == 'MDS':
         MDS = sklearn.manifold.MDS if weights is None else Weighted_MDS
@@ -138,20 +145,22 @@ def show_MDS(
         pattern_descriptor: Optional[str]=None,
         icon_size: float=0.1
     ) -> Figure:
-    """Draw a scatter plot based on Multidimensional Scaling dimensionality reduction
+    """Draw a scatter plot based on Multidimensional Scaling dimensionality reduction.
 
     Args:
-        rdms (RDMs): The RDMs object to display
-        weights: Optional array of weights (vector per RDM)
-        rdm_descriptor: (Optional[str]): If provided, this will be used as
-            title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
-            descriptor will be printed adjacent to each point in the plot
-        icon_size: relative size of icons if the pattern descriptor chosen
-            is of type Icon
+        rdms (RDMs): The RDMs object to display.
+        weights (np.ndarray, optional): array of weights (vector per RDM).
+            Default is None.
+        rdm_descriptor (str, optional): If provided, this will be used as
+            title for each individual RDM. Default is None.
+        pattern_descriptor (str, optional): If provided, the chosen pattern
+            descriptor will be printed adjacent to each point in the plot.
+            Default is None.
+        icon_size (float, optional): relative size of icons if the pattern
+            descriptor chosen is of type Icon. Default is 0.1.
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        Figure: A matplotlib figure in which the plot is drawn.
     """
     return show_2d(
         rdms,
@@ -168,19 +177,20 @@ def show_tSNE(
         pattern_descriptor: Optional[str]=None,
         icon_size: float=0.1
     ) -> Figure:
-    """Draw a scatter plot based on t-SNE dimensionality reduction
+    """Draw a scatter plot based on t-SNE dimensionality reduction.
 
     Args:
-        rdms (RDMs): The RDMs object to display
-        rdm_descriptor: (Optional[str]): If provided, this will be used as
-            title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
-            descriptor will be printed adjacent to each point in the plot
-        icon_size: relative size of icons if the pattern descriptor chosen
-            is of type Icon
+        rdms (RDMs): The RDMs object to display.
+        rdm_descriptor (str, optional): If provided, this will be used as
+            title for each individual RDM. Default is None.
+        pattern_descriptor (str, optional): If provided, the chosen pattern
+            descriptor will be printed adjacent to each point in the plot.
+            Default is None.
+        icon_size (float, optional): relative size of icons if the pattern
+            descriptor chosen is of type Icon. Default is 0.1.
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        Figure: A matplotlib figure in which the plot is drawn.
     """
     return show_2d(
         rdms,
@@ -196,19 +206,20 @@ def show_iso(
         pattern_descriptor: Optional[str]=None,
         icon_size: float=0.1
     ) -> Figure:
-    """Draw a scatter plot based on Isomap dimensionality reduction
+    """Draw a scatter plot based on Isomap dimensionality reduction.
 
     Args:
-        rdms (RDMs): The RDMs object to display
-        rdm_descriptor: (Optional[str]): If provided, this will be used as
-            title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
-            descriptor will be printed adjacent to each point in the plot
-        icon_size: relative size of icons if the pattern descriptor chosen
-            is of type Icon
+        rdms (RDMs): The RDMs object to display.
+        rdm_descriptor (str, optional): If provided, this will be used as
+            title for each individual RDM. Default is None.
+        pattern_descriptor (str, optional): If provided, the chosen pattern
+            descriptor will be printed adjacent to each point in the plot.
+            Default is None.
+        icon_size (float, optional): relative size of icons if the pattern
+            descriptor chosen is of type Icon. Default is 0.1.
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        Figure: A matplotlib figure in which the plot is drawn.
     """
     return show_2d(
         rdms,
@@ -220,13 +231,16 @@ def show_iso(
 
 
 def weight_to_matrices(x: NDArray) -> NDArray:
-    """converts a *stack* of weights in vector or matrix form into matrix form
+    """Converts a *stack* of weights in vector or matrix form into matrix form.
 
     Args:
-        **x** (np.ndarray): stack of weight matrices or weight vectors
+        x (np.ndarray): stack of weight matrices or weight vectors.
 
     Returns:
-        tuple: **v** (np.ndarray): 3D, matrix form of the stack of weight matrices
+        np.ndarray: 3D, matrix form of the stack of weight matrices.
+
+    Raises:
+        ValueError: when x does not have 2 or 3 dimensions.
     """
     if x.ndim == 2:
         v = x

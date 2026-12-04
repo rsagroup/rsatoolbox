@@ -1,5 +1,4 @@
-"""Provide access to resource files distributed with rsatoolbox 
-"""
+"""Provide access to resource files distributed with rsatoolbox."""
 from __future__ import annotations
 from typing import TYPE_CHECKING
 try:

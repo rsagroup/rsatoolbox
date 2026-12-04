@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""inference module: bootstrapping
-"""
+"""Inference module: bootstrapping."""
 
 from __future__ import annotations
 from typing import TYPE_CHECKING

@@ -1,6 +1,4 @@
-"""
-saving to and reading from HDF5 files
-"""
+"""Saving to and reading from HDF5 files."""
 
 from __future__ import annotations
 from typing import Union, Dict, List, IO

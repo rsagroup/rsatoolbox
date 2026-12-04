@@ -1,12 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Definition of RSA RDMs class and subclasses
+"""Definition of RSA RDMs class and subclasses
 
 @author: baihan
 """
 from __future__ import annotations
-from typing import Dict, Optional, Union, List, overload, IO
+from typing import TYPE_CHECKING, Any, Dict, Optional, Union, List, overload, IO, Sequence
 import warnings
 from copy import deepcopy
 from collections.abc import Iterable
@@ -27,28 +26,34 @@ from rsatoolbox.rdm.combine import _merged_rdm_descriptors
 from rsatoolbox.io.hdf5 import read_dict_hdf5, write_dict_hdf5
 from rsatoolbox.io.pkl import read_dict_pkl, write_dict_pkl
 from rsatoolbox.util.file_io import remove_file
+if TYPE_CHECKING:
+    from pandas import DataFrame
 
 
 class RDMs:
-    """RDMs class
+    """RDMs class.
 
     Args:
-        dissimilarities (numpy.ndarray):
-            either a 2d np-array (n_rdm x vectorform of dissimilarities)
-            or a 3d np-array (n_rdm x n_cond x n_cond)
-        dissimilarity_measure (String):
-            a description of the dissimilarity measure (e.g. 'Euclidean')
-        descriptors (dict):
-            descriptors with 1 value per RDMs object
-        rdm_descriptors (dict):
-            descriptors with 1 value per RDM
-        pattern_descriptors (dict):
-            descriptors with 1 value per RDM column
+        dissimilarities (np.ndarray): either a 2d np-array (n_rdm x
+            vectorform of dissimilarities) or a 3d np-array
+            (n_rdm x n_cond x n_cond).
+        dissimilarity_measure (str, optional): a description of the
+            dissimilarity measure (e.g. 'Euclidean'). Default is None.
+        descriptors (dict, optional): descriptors with 1 value per RDMs
+            object. Default is None.
+        rdm_descriptors (dict, optional): descriptors with 1 value per RDM.
+            Default is None.
+        pattern_descriptors (dict, optional): descriptors with 1 value per
+            RDM column. Default is None.
 
     Attributes:
-        n_rdm(int): number of rdms
-        n_cond(int): number of patterns
-
+        dissimilarities (np.ndarray): n_rdm x n_dissimilarities array.
+        dissimilarity_measure (Optional[str]): the dissimilarity measure.
+        descriptors (Dict): descriptors with 1 value per RDMs object.
+        rdm_descriptors (Dict): descriptors with 1 value per RDM.
+        pattern_descriptors (Dict): descriptors with 1 value per RDM column.
+        n_rdm (int): number of rdms.
+        n_cond (int): number of patterns.
     """
 
     dissimilarities: np.ndarray
@@ -59,12 +64,12 @@ class RDMs:
 
     def __init__(
         self,
-        dissimilarities,
-        dissimilarity_measure=None,
-        descriptors=None,
-        rdm_descriptors=None,
-        pattern_descriptors=None,
-    ):
+        dissimilarities: np.ndarray,
+        dissimilarity_measure: Optional[str] = None,
+        descriptors: Optional[Dict] = None,
+        rdm_descriptors: Optional[Dict] = None,
+        pattern_descriptors: Optional[Dict] = None,
+    ) -> None:
         self.dissimilarities, self.n_rdm, self.n_cond = batch_to_vectors(dissimilarities)
         if descriptors is None:
             self.descriptors = {}
@@ -92,10 +97,8 @@ class RDMs:
             self.rdm_descriptors["index"] = list(range(self.n_rdm))
         self.dissimilarity_measure = dissimilarity_measure
 
-    def __repr__(self):
-        """
-        defines string which is printed for the object
-        """
+    def __repr__(self) -> str:
+        """Defines the string which is printed for the object."""
         return (
             f"rsatoolbox.rdm.{self.__class__.__name__}(\n"
             f"dissimilarity_measure = \n{self.dissimilarity_measure}\n"
@@ -106,18 +109,18 @@ class RDMs:
         )
 
     def __eq__(self, other: object) -> bool:
-        """Test for equality
+        """Test for equality.
+
         This magic method gets called when you compare two
         RDMs objects: `rdms1 == rdms2`.
         True if the objects are of the same type, and
         dissimilarities and descriptors are equal.
 
         Args:
-            other (RDMs): The second RDMs object to
-                compare this one with
+            other (RDMs): The second RDMs object to compare this one with.
 
         Returns:
-            bool: True if equal
+            bool: True if equal.
         """
         if isinstance(other, RDMs):
             return all(
@@ -130,10 +133,8 @@ class RDMs:
             )
         return False
 
-    def __str__(self):
-        """
-        defines the output of print
-        """
+    def __str__(self) -> str:
+        """Defines the output of print."""
         string_desc = format_descriptor(self.descriptors)
         rdm_desc = format_descriptor(self.rdm_descriptors)
         pattern_desc = format_descriptor(self.pattern_descriptors)
@@ -148,10 +149,15 @@ class RDMs:
             f"pattern_descriptors: \n{pattern_desc}\n"
         )
 
-    def __getitem__(self, idx):
-        """
-        allows indexing with []
-        and iterating over RDMs with `for rdm in rdms:`
+    def __getitem__(self, idx: Union[int, slice, Sequence[int], np.ndarray]) -> RDMs:
+        """Allows indexing with [] and iterating over RDMs with `for rdm in rdms:`.
+
+        Args:
+            idx (Union[int, slice, Sequence[int], np.ndarray]): index of the
+                RDMs to select.
+
+        Returns:
+            RDMs: the selected RDMs.
         """
         dissimilarities = self.dissimilarities[np.array(idx)].reshape(
             -1, self.dissimilarities.shape[1]
@@ -167,37 +173,37 @@ class RDMs:
         return rdms
 
     def __len__(self) -> int:
-        """
-        The number of RDMs in this stack.
+        """The number of RDMs in this stack.
+
         Together with __getitem__, allows `reversed(rdms)`.
+
+        Returns:
+            int: number of RDMs.
         """
         return self.n_rdm
 
-    def get_vectors(self):
-        """Returns RDMs as np.ndarray with each RDM as a vector
+    def get_vectors(self) -> np.ndarray:
+        """Returns RDMs as np.ndarray with each RDM as a vector.
 
         Returns:
-            numpy.ndarray: RDMs as a matrix with one row per RDM
-
+            np.ndarray: RDMs as a matrix with one row per RDM.
         """
         return self.dissimilarities
 
-    def get_matrices(self):
-        """Returns RDMs as np.ndarray with each RDM as a matrix
+    def get_matrices(self) -> np.ndarray:
+        """Returns RDMs as np.ndarray with each RDM as a matrix.
 
         Returns:
-            numpy.ndarray: RDMs as a 3-Tensor with one matrix per RDM
-
+            np.ndarray: RDMs as a 3-Tensor with one matrix per RDM.
         """
         matrices, _, _ = batch_to_matrices(self.dissimilarities)
         return matrices
 
     def copy(self) -> RDMs:
-        """Return a copy of this object, with all properties
-        equal to the original's
+        """Return a copy of this object, with all properties equal to the original's.
 
         Returns:
-            RDMs: Value copy
+            RDMs: Value copy.
         """
         return RDMs(
             dissimilarities=self.dissimilarities.copy(),
@@ -207,18 +213,16 @@ class RDMs:
             pattern_descriptors=deepcopy(self.pattern_descriptors),
         )
 
-    def subset_pattern(self, by, value):
-        """Returns a smaller RDMs with patterns with certain descriptor values
+    def subset_pattern(self, by: Optional[str], value: Any) -> RDMs:
+        """Returns a smaller RDMs with patterns with certain descriptor values.
 
         Args:
-            by(String): the descriptor by which the subset selection
-                        is made from pattern_descriptors
-            value:      the value by which the subset selection is made
-                        from pattern_descriptors
+            by (Optional[str]): the descriptor by which the selection is made.
+                None selects by 'index'.
+            value (Any): the value(s) by which the selection is made.
 
         Returns:
-            RDMs object, with fewer patterns
-
+            RDMs: RDMs object with fewer patterns.
         """
         if by is None:
             by = "index"
@@ -242,22 +246,20 @@ class RDMs:
         )
         return rdms
 
-    def subsample_pattern(self, by, value):
-        """Returns a subsampled RDMs with repetitions if values are repeated
+    def subsample_pattern(self, by: Optional[str], value: Any) -> RDMs:
+        """Returns a subsampled RDMs with repetitions if values are repeated.
 
         This function now generates Nans where the off-diagonal 0s would
         appear. These values are trivial to predict for models and thus
         need to be marked and excluded from the evaluation.
 
         Args:
-            by(String): the descriptor by which the subset selection
-                        is made from descriptors
-            value:      the value(s) by which the subset selection is made
-                        from descriptors
+            by (Optional[str]): the descriptor by which the selection is made.
+                None selects by 'index'.
+            value (Any): the value(s) by which the selection is made.
 
         Returns:
-            RDMs object, with subsampled patterns
-
+            RDMs: RDMs object with subsampled patterns.
         """
         if by is None:
             by = "index"
@@ -286,18 +288,16 @@ class RDMs:
         )
         return rdms
 
-    def subset(self, by, value):
-        """Returns a set of fewer RDMs matching descriptor values
+    def subset(self, by: Optional[str], value: Any) -> RDMs:
+        """Returns a set of fewer RDMs matching descriptor values.
 
         Args:
-            by(String): the descriptor by which the subset selection
-                        is made from descriptors
-            value:      the value by which the subset selection is made
-                        from descriptors
+            by (Optional[str]): the descriptor by which the selection is made.
+                None selects by 'index'.
+            value (Any): the value(s) by which the selection is made.
 
         Returns:
-            RDMs object, with fewer RDMs
-
+            RDMs: RDMs object with fewer RDMs.
         """
         if by is None:
             by = "index"
@@ -316,18 +316,16 @@ class RDMs:
         )
         return rdms
 
-    def subsample(self, by, value):
-        """Returns a subsampled RDMs with repetitions if values are repeated
+    def subsample(self, by: Optional[str], value: Any) -> RDMs:
+        """Returns a subsampled RDMs with repetitions if values are repeated.
 
         Args:
-            by(String): the descriptor by which the subset selection
-                        is made from descriptors
-            value:      the value by which the subset selection is made
-                        from descriptors
+            by (Optional[str]): the descriptor by which the selection is made.
+                None selects by 'index'.
+            value (Any): the value(s) by which the selection is made.
 
         Returns:
-            RDMs object, with subsampled RDMs
-
+            RDMs: RDMs object with subsampled RDMs.
         """
         if by is None:
             by = "index"
@@ -356,16 +354,14 @@ class RDMs:
         )
         return rdms
 
-    def append(self, rdm):
-        """appends an rdm to the object
+    def append(self, rdm: RDMs) -> None:
+        """Appends an rdm to the object in place.
+
         The rdm should have the same shape and type as this object.
-        Its pattern_descriptor and descriptor are ignored
+        Its pattern_descriptor and descriptor are ignored.
 
         Args:
-            rdm(rsatoolbox.rdm.RDMs): the rdm to append
-
-        Returns:
-
+            rdm (RDMs): the rdm to append.
         """
         assert isinstance(rdm, RDMs), "appended rdm should be an RDMs"
         assert rdm.n_cond == self.n_cond, "appended rdm had wrong shape"
@@ -376,17 +372,16 @@ class RDMs:
         self.rdm_descriptors = append_descriptor(self.rdm_descriptors, rdm.rdm_descriptors)
         self.n_rdm = self.n_rdm + rdm.n_rdm
 
-    def save(self, filename, file_type="hdf5", overwrite=False):
-        """saves the RDMs object into a file
+    def save(self, filename: Union[str, IO], file_type: str = "hdf5",
+             overwrite: bool = False) -> None:
+        """Saves the RDMs object into a file.
 
         Args:
-            filename(String): path to file to save to
-                [or opened file]
-            file_type(String): Type of file to create:
-                hdf5: hdf5 file
-                pkl: pickle file
-            overwrite(Boolean): overwrites file if it already exists
-
+            filename (Union[str, IO]): path to file to save to [or opened file].
+            file_type (str, optional): Type of file to create:
+                'hdf5' (hdf5 file) or 'pkl' (pickle file). Default is 'hdf5'.
+            overwrite (bool, optional): overwrites file if it already exists.
+                Default is False.
         """
         rdm_dict = self.to_dict()
         if overwrite:
@@ -396,12 +391,12 @@ class RDMs:
         elif file_type == "pkl":
             write_dict_pkl(filename, rdm_dict)
 
-    def to_dict(self):
-        """converts the object into a dictionary, which can be saved to disk
+    def to_dict(self) -> Dict:
+        """Converts the object into a dictionary, which can be saved to disk.
 
         Returns:
-            rdm_dict(dict): dictionary containing all information required to
-                recreate the RDMs object
+            Dict: dictionary containing all information required to recreate
+            the RDMs object.
         """
         rdm_dict = {}
         rdm_dict["dissimilarities"] = self.dissimilarities
@@ -411,22 +406,22 @@ class RDMs:
         rdm_dict["dissimilarity_measure"] = self.dissimilarity_measure
         return rdm_dict
 
-    def to_df(self):
-        """Return a new long-form pandas DataFrame representing this RDM
+    def to_df(self) -> DataFrame:
+        """Return a new long-form pandas DataFrame representing this RDM.
 
-        See `rsatoolbox.io.pandas.rdms_to_df` for details
+        See `rsatoolbox.io.pandas.rdms_to_df` for details.
 
         Returns:
-            pandas.DataFrame: The DataFrame for this RDMs object
+            pandas.DataFrame: The DataFrame for this RDMs object.
         """
         return rdms_to_df(self)
 
-    def reorder(self, new_order):
-        """Reorder the patterns according to the index in new_order
+    def reorder(self, new_order: Union[np.ndarray, List[int]]) -> None:
+        """Reorder the patterns in place according to the index in new_order.
 
         Args:
-            new_order (numpy.ndarray): new order of patterns,
-                vector of length equal to the number of patterns
+            new_order (Union[np.ndarray, List[int]]): new order of patterns,
+                vector of length equal to the number of patterns.
         """
         matrices = self.get_matrices()
         matrices = matrices[(slice(None),) + np.ix_(new_order, new_order)]
@@ -434,12 +429,8 @@ class RDMs:
         for dname, descriptors in self.pattern_descriptors.items():
             self.pattern_descriptors[dname] = [descriptors[idx] for idx in new_order]
 
-    def sort_by(self, reindex: bool = True, **kwargs):
-        """Reorder the patterns by sorting a descriptor
-
-        Args:
-            reindex (bool): whether to reset the 'index' descriptor
-                following sorting
+    def sort_by(self, reindex: bool = True, **kwargs: Any) -> None:
+        """Reorder the patterns in place by sorting a descriptor.
 
         Pass keyword arguments that correspond to descriptors,
         with value indicating the sort type. Supported methods:
@@ -447,10 +438,17 @@ class RDMs:
             'alpha': sort alphabetically (using np.sort)
 
             list/np.array: specify the new order explicitly. Values should
-                correspond to the descriptor values
+            correspond to the descriptor values
+
+        Args:
+            reindex (bool, optional): whether to reset the 'index' descriptor
+                following sorting. Default is True.
+            **kwargs: descriptor names with the sorting method as value.
+
+        Raises:
+            ValueError: Raised if the method chosen is not implemented.
 
         Examples:
-
             The following code sorts the 'condition' descriptor alphabetically:
 
             ::
@@ -463,9 +461,6 @@ class RDMs:
             ::
 
                 rdms.sort_by(condition=[1, 3, 2, 4, 5])
-
-        Raises:
-            ValueError: Raised if the method chosen is not implemented
         """
         for dname, method in kwargs.items():
             if method == "alpha":
@@ -487,17 +482,19 @@ class RDMs:
         if reindex:
             self.pattern_descriptors["index"] = list(range(self.n_cond))
 
-    def mean(self, weights=None):
-        """Average rdm of all rdms contained
+    def mean(self, weights: Optional[Union[str, np.ndarray]] = None) -> RDMs:
+        """Average rdm of all rdms contained.
 
         Args:
-            weights (str or ndarray, optional): One of:
-                None: No weighting applied
-                str: Use the weights contained in the `rdm_descriptor` with this name
-                ndarray: Weights array of the shape of RDMs.dissimilarities
+            weights (Union[str, np.ndarray], optional): One of:
+                None: No weighting applied;
+                str: Use the weights contained in the `rdm_descriptor` with this
+                name;
+                np.ndarray: Weights array of the shape of RDMs.dissimilarities.
+                Default is None.
 
         Returns:
-            `rsatoolbox.rdm.rdms.RDMs`: New RDMs object with one vector
+            RDMs: New RDMs object with one vector.
         """
         if str(weights) in self.rdm_descriptors:
             new_descriptors = {(k, v) for (k, v) in self.descriptors.items() if k != weights}
@@ -512,15 +509,14 @@ class RDMs:
         )
 
 
-def rdms_from_dict(rdm_dict):
-    """creates a RDMs object from a dictionary
+def rdms_from_dict(rdm_dict: Dict) -> RDMs:
+    """Creates a RDMs object from a dictionary.
 
     Args:
-        rdm_dict(dict): dictionary with information
+        rdm_dict (Dict): dictionary with information.
 
     Returns:
-        rdms(RDMs): the regenerated RDMs object
-
+        RDMs: the regenerated RDMs object.
     """
     rdms = RDMs(
         dissimilarities=rdm_dict["dissimilarities"],
@@ -533,16 +529,19 @@ def rdms_from_dict(rdm_dict):
 
 
 def load_rdm(filename: Union[str, IO], file_type: Optional[str] = None) -> RDMs:
-    """loads a RDMs object from disk
+    """Loads a RDMs object from disk.
 
     Args:
-        filename(String): path to file to load or open file
-        file_type(String): Type of file to load:
-            "hdf5": hdf5 file
-            "pkl": pickle file
-            the file type is optional for filenames,
-            for which the type is inferred from the file extension
+        filename (Union[str, IO]): path to file to load or open file.
+        file_type (str, optional): Type of file to load:
+            'hdf5' (hdf5 file) or 'pkl' (pickle file). Default is None, in
+            which case the type is inferred from the file extension.
 
+    Returns:
+        RDMs: the loaded RDMs object.
+
+    Raises:
+        ValueError: when the file type is not understood.
     """
     if file_type is None:
         if isinstance(filename, str):
@@ -568,20 +567,22 @@ def concat(*rdms: RDMs, target_pdesc: Optional[str] = None) -> RDMs: ...
 
 
 def concat(*rdms, target_pdesc: Optional[str] = None) -> RDMs:
-    """Merge into single RDMs object
-    requires that the rdms have the same shape
-    descriptor and pattern descriptors are taken from the first rdms object
-    for rdm_descriptors concatenation is tried
-    the rdm index is reinitialized
+    """Merge into single RDMs object.
+
+    Requires that the rdms have the same shape.
+    Descriptor and pattern descriptors are taken from the first rdms object.
+    For rdm_descriptors concatenation is tried.
+    The rdm index is reinitialized.
 
     Args:
-        rdms(iterable of rsatoolbox.rdm.RDMs): RDMs objects to be concatenated
-            or multiple RDMs as separate arguments
-        target_pdesc(optional, str): a pattern descriptor to use for sorting
+        *rdms (Union[RDMs, List[RDMs]]): RDMs objects to be concatenated,
+            either as one iterable or as multiple separate arguments.
+        target_pdesc (str, optional): a pattern descriptor to use for
+            sorting. Default is None, which tries to find a unique pattern
+            descriptor automatically.
 
     Returns:
-        rsatoolbox.rdm.RDMs: concatenated rdms object
-
+        RDMs: concatenated rdms object.
     """
     if len(rdms) == 1:  # single argument
         if isinstance(rdms[0], RDMs):
@@ -653,20 +654,19 @@ def concat(*rdms, target_pdesc: Optional[str] = None) -> RDMs:
     return rdm
 
 
-def permute_rdms(rdms, p=None):
-    """Permute rows, columns and corresponding pattern descriptors
-    of RDM matrices according to a permutation vector
+def permute_rdms(rdms: RDMs, p: Optional[np.ndarray] = None) -> RDMs:
+    """Permute rows, columns and pattern descriptors of RDM matrices.
+
+    The permutation is given by a permutation vector.
 
     Args:
-        p (numpy.ndarray):
-           permutation vector (values must be unique integers
-           from 0 to n_cond of RDM matrix).
-           If p = None, a random permutation vector is created.
+        rdms (RDMs): the RDMs to permute.
+        p (np.ndarray, optional): permutation vector (values must be unique
+            integers from 0 to n_cond of RDM matrix). Default is None, in
+            which case a random permutation vector is created.
 
     Returns:
-        rdm_p(rsatoolbox.rdm.RDMs): the rdm object with a permuted matrix
-            and pattern descriptors
-
+        RDMs: the rdm object with a permuted matrix and pattern descriptors.
     """
     if p is None:
         p = np.random.permutation(rdms.n_cond)
@@ -702,26 +702,33 @@ def permute_rdms(rdms, p=None):
     return rdms_p
 
 
-def inverse_permute_rdms(rdms):
-    """Gimmick function to reverse the effect of permute_rdms()"""
+def inverse_permute_rdms(rdms: RDMs) -> RDMs:
+    """Gimmick function to reverse the effect of permute_rdms().
+
+    Args:
+        rdms (RDMs): RDMs permuted with permute_rdms.
+
+    Returns:
+        RDMs: the RDMs in the original order.
+    """
 
     p_inv = rdms.descriptors["p_inv"]
     rdms_p = permute_rdms(rdms, p=p_inv)
     return rdms_p
 
 
-def get_categorical_rdm(category_vector, category_name="category"):
-    """generates an RDM object containing a categorical RDM, i.e. RDM = 0
-    if the category is the same and 1 if they are different
+def get_categorical_rdm(category_vector: Sequence, category_name: str = "category") -> RDMs:
+    """Generates an RDMs object containing a categorical RDM.
+
+    The RDM is 0 if the category is the same and 1 if they are different.
 
     Args:
-        category_vector(iterable): a category index per condition
-        category_name(String): name for the descriptor in the object, defaults
-            to 'category'
+        category_vector (Sequence): a category index per condition.
+        category_name (str, optional): name for the descriptor in the object.
+            Default is 'category'.
 
     Returns:
-        rsatoolbox.rdm.RDMs: constructed RDM
-
+        RDMs: constructed RDM.
     """
     n = len(category_vector)
     rdm_list = []

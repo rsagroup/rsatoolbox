@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
-Barplot for model comparison based on a results file
-"""
+"""Barplot for model comparison based on a results file."""
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, Any, Optional, Tuple, Union
 import warnings
 import numpy as np
 import matplotlib.pyplot as plt
@@ -16,198 +16,134 @@ from networkx.algorithms.clique import find_cliques as maximal_cliques
 from scipy.spatial.distance import squareform
 from rsatoolbox.util.inference_util import all_tests, get_errorbars
 from rsatoolbox.util.rdm_utils import batch_to_vectors
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from matplotlib.figure import Figure
+    from rsatoolbox.inference.result import Result
 
 
-def plot_model_comparison(result, sort=False, colors=None,
-                          alpha=0.01, test_pair_comparisons=True,
-                          multiple_pair_testing='fdr',
-                          test_above_0=True,
-                          test_below_noise_ceil=True,
-                          error_bars='sem',
-                          test_type='t-test'):
-    """ Plots the results of RSA inference on a set of models as a bar graph
-    with one bar for each model indicating its predictive performance. The
+def plot_model_comparison(result: Result, sort: Union[bool, str] = False, colors: Any = None,
+                          alpha: float = 0.01, test_pair_comparisons: Union[bool, str] = True,
+                          multiple_pair_testing: Union[bool, str] = 'fdr',
+                          test_above_0: Union[bool, str] = True,
+                          test_below_noise_ceil: Union[bool, str] = True,
+                          error_bars: Union[bool, str] = 'sem',
+                          test_type: str = 't-test') -> Tuple[Figure, Axes, Axes]:
+    """Plots the results of RSA inference on a set of models as a bar graph.
+
+    The graph has one bar for each model indicating its predictive performance. The
     function also shows the noise ceiling whose upper edge is an upper bound
     on the performance the true model could achieve (given noise and inter-
     subject variability) and whose lower edge is an estimate of a lower bound
     on the performance of the true model. In addition, all pairwise inferential
     model comparisons are shown in the upper part of the figure.
-    The only mandatory input is a "result" object containing  model evaluations
+    The only mandatory input is a "result" object containing model evaluations
     for bootstrap samples and crossvalidation folds. These are used here to
     construct confidence intervals and perform the significance tests.
 
     All string inputs are case insensitive.
 
     Args:
-        result (rsatoolbox.inference.result.Result):
-            model evaluation result
-
-        sort (Boolean or string):
-
-            False (default): plot bars in the order passed
-
-            'descend[ing]': plot bars in descending order of model performance
-
-            'ascend[ing]': plot bars in ascending order of model performance
-
-        colors (list of lists, numpy array, matplotlib colormap):
-
-            None (default):
-                default blue for all bars
-
-            single color:
-                list or numpy array of 3 or 4 values (RGB, RGBA)
-                specifying the color for all bars
-
-            multiple colors:
-                list of lists or numpy array (number of colors by
-                3 or 4 channels -- RGB, RGBA). If the number of colors
-                matches the number of models, each color is used for the
-                bar corresponding to one model (in the order of the models
-                as passed). If the number of colors does not match the
-                number of models, the list is linearly interpolated to
-                assign a color to each model (in the order of the models as
-                passed). For example, two colors will become a gradation,
-                unless there are exactly two model. Instead of a list of
-                lists or numpy array, a matplotlib colormap object may also
-                be passed (e.g. colors = cm.coolwarm).
-
-        alpha (float):
-            significance threshold (p threshold or FDR q threshold)
-
-        test_pair_comparisons (Boolean or string):
-
-            False or None:
-                do not plot pairwise model comparison results
-
-            True (default):
-                plot pairwise model comparison results using
-                default settings
-
-            'arrows':
-                plot results in arrows style, indicating pairs of sets
-                between which all differences are significant
-
-            'nili':
-                plot results as Nili bars (Nili et al. 2014), indicating
-                each significant difference by a horizontal line (or each
-                nonsignificant difference if the string contains a '2', e.g.
-                'nili2')
-
-            'golan':
-                plot results as Golan wings (Golan et al. 2020), with one
-                wing (graphical element) indicating all dominance relationships
-                for one model.
-
-            'cliques': plot results as cliques of insignificant differences
-
-        multiple_pair_testing (Boolean or string):
-
-            False or 'none':
-                do not adjust for multiple testing for the
-                pairwise model comparisons
-
-            'FDR' or 'fdr' (default):
-                control the false-discorvery rate at
-                q = alpha
-
-            'FWER',' fwer', or 'Bonferroni':
-                control the familywise error rate
-                using the Bonferroni method
-
-        test_above_0 (Boolean or string):
-
-            False or None:
-                do not plot results of statistical comparison of
-                each model performance against 0
-
-            True (default):
-                plot results of statistical comparison of each
-                model performance against 0 using default settings ('dewdrops')
-
-            'dewdrops':
-                place circular "dewdrops" at the baseline to indicate
-                models whose performance is significantly greater than 0
-
-            'icicles':
-                place triangular "icicles" at the baseline to indicate
-                models whose performance is significantly greater than 0
-
+        result (Result): model evaluation result.
+        sort (Union[bool, str], optional): One of:
+            False: plot bars in the order passed;
+            'descend[ing]': plot bars in descending order of model performance;
+            'ascend[ing]': plot bars in ascending order of model performance.
+            Default is False.
+        colors (Any, optional): list of lists, numpy array or matplotlib
+            colormap. One of:
+            None: default blue for all bars;
+            single color: list or numpy array of 3 or 4 values (RGB, RGBA)
+            specifying the color for all bars;
+            multiple colors: list of lists or numpy array (number of colors by
+            3 or 4 channels -- RGB, RGBA). If the number of colors matches the
+            number of models, each color is used for the bar corresponding to
+            one model (in the order of the models as passed). If the number of
+            colors does not match the number of models, the list is linearly
+            interpolated to assign a color to each model (in the order of the
+            models as passed). For example, two colors will become a gradation,
+            unless there are exactly two models. Instead of a list of lists or
+            numpy array, a matplotlib colormap object may also be passed
+            (e.g. colors = cm.coolwarm).
+            Default is None.
+        alpha (float, optional): significance threshold (p threshold or FDR q
+            threshold). Default is 0.01.
+        test_pair_comparisons (Union[bool, str], optional): One of:
+            False or None: do not plot pairwise model comparison results;
+            True: plot pairwise model comparison results using default
+            settings;
+            'arrows': plot results in arrows style, indicating pairs of sets
+            between which all differences are significant;
+            'nili': plot results as Nili bars (Nili et al. 2014), indicating
+            each significant difference by a horizontal line (or each
+            nonsignificant difference if the string contains a '2', e.g.
+            'nili2');
+            'golan': plot results as Golan wings (Golan et al. 2020), with one
+            wing (graphical element) indicating all dominance relationships for
+            one model;
+            'cliques': plot results as cliques of insignificant differences.
+            Default is True.
+        multiple_pair_testing (Union[bool, str], optional): One of:
+            False or 'none': do not adjust for multiple testing for the
+            pairwise model comparisons;
+            'FDR' or 'fdr': control the false-discovery rate at q = alpha;
+            'FWER', 'fwer', or 'Bonferroni': control the familywise error rate
+            using the Bonferroni method.
+            Default is 'fdr'.
+        test_above_0 (Union[bool, str], optional): One of:
+            False or None: do not plot results of statistical comparison of
+            each model performance against 0;
+            True: plot results of statistical comparison of each model
+            performance against 0 using default settings ('dewdrops');
+            'dewdrops': place circular "dewdrops" at the baseline to indicate
+            models whose performance is significantly greater than 0;
+            'icicles': place triangular "icicles" at the baseline to indicate
+            models whose performance is significantly greater than 0.
             Tests are one-sided, use the global alpha threshold and are
             automatically Bonferroni-corrected for the number of models tested.
-
-        test_below_noise_ceil (Boolean or string):
-
-            False or None:
-                do not plot results of statistical comparison of
-                each model performance against the lower-bound estimate of the
-                noise ceiling
-
-            True (default):
-                plot results of statistical comparison of each
-                model performance against the lower-bound estimate of the noise
-                ceiling using default settings ('dewdrops')
-
-            'dewdrops':
-                use circular "dewdrops" at the lower bound of the
-                noise ceiling to indicate models whose performance is
-                significantly below the lower-bound estimate of the noise
-                ceiling
-
-            'icicles':
-                use triangular "icicles" at the lower bound of the noise
-                ceiling to indicate models whose performance is significantly
-                below the lower-bound estimate of the noise ceiling
-
+            Default is True.
+        test_below_noise_ceil (Union[bool, str], optional): One of:
+            False or None: do not plot results of statistical comparison of
+            each model performance against the lower-bound estimate of the
+            noise ceiling;
+            True: plot results of statistical comparison of each model
+            performance against the lower-bound estimate of the noise ceiling
+            using default settings ('dewdrops');
+            'dewdrops': use circular "dewdrops" at the lower bound of the noise
+            ceiling to indicate models whose performance is significantly below
+            the lower-bound estimate of the noise ceiling;
+            'icicles': use triangular "icicles" at the lower bound of the noise
+            ceiling to indicate models whose performance is significantly below
+            the lower-bound estimate of the noise ceiling.
             Tests are one-sided, use the global alpha threshold and are
             automatically Bonferroni-corrected for the number of models tested.
-
-        error_bars (Boolean or string):
-
-            False or None:
-                do not plot error bars
-
-            True (default) or 'SEM':
-                plot the standard error of the mean
-
-            'CI':
-                plot 95%-confidence intervals (exluding 2.5% on each side)
-
-            'CI[x]':
-                plot x%-confidence intervals
-                (exluding (100-x)/2% on each side)
-                i.e. 'CI' has the same effect as 'CI95'
-
+            Default is True.
+        error_bars (Union[bool, str], optional): One of:
+            False or None: do not plot error bars;
+            True or 'SEM': plot the standard error of the mean;
+            'CI': plot 95%-confidence intervals (excluding 2.5% on each side);
+            'CI[x]': plot x%-confidence intervals (excluding (100-x)/2% on each
+            side), i.e. 'CI' has the same effect as 'CI95';
+            'dots': draws dots for each data-point, i.e. first dimension of the
+            evaluation tensor. This is primarily sensible for fixed evaluation
+            where this dimension corresponds to the subjects in the experiment.
             Confidence intervals are based on the bootstrap procedure,
             reflecting variability of the estimate across subjects and/or
             experimental conditions.
-
-            'dots':
-                Draws dots for each data-point, i.e. first dimension of
-                the evaluation tensor. This is primarily sensible for
-                fixed evaluation where this dimension
-                corresponds to the subjects in the experiment.
-
-        test_type (string):
-            which tests to perform:
-
-            't-test':
-                performs a t-test based on the variance estimates
-                in the result structs
-
-            'bootstrap':
-                performs a bootstrap test, i.e. checks based
-                on the number of samples defying H0
-
-            'ranksum':
-                performs wilcoxon signed rank sum tests
+            Default is 'sem'.
+        test_type (str, optional): which tests to perform:
+            't-test': performs a t-test based on the variance estimates in the
+            result structs;
+            'bootstrap': performs a bootstrap test, i.e. checks based on the
+            number of samples defying H0;
+            'ranksum': performs wilcoxon signed rank sum tests.
+            Default is 't-test'.
 
     Returns:
-        (matplotlib.pyplot.Figure, matplotlib.pyplot.Axis,
-            matplotlib.pyplot.Axis):
-            the figure and axes the plots were made into.
-            This allows further modification, saving and printing.
-
+        tuple: (fig, ax, axbar)
+            fig (Figure): the figure the plots were made into.
+            ax (Axes): the axes of the bar graph.
+            axbar (Axes): the axes of the pairwise comparison plot.
     """
 
     # Prepare and sort data
@@ -501,25 +437,21 @@ def plot_model_comparison(result, sort=False, colors=None,
     return fig, ax, axbar
 
 
-def plot_nili_bars(axbar, significant, version=1):
-    """ plots the results of the pairwise inferential model comparisons in the
-    form of a set of black horizontal bars connecting significantly different
-    models as in the 2014 RSA Toolbox (Nili et al. 2014).
+def plot_nili_bars(axbar: Axes, significant: np.ndarray, version: int = 1) -> None:
+    """Plots the pairwise inferential model comparisons as Nili bars.
+
+    The results are shown in the form of a set of black horizontal bars
+    connecting significantly different models as in the 2014 RSA Toolbox
+    (Nili et al. 2014).
 
     Args:
-        axbar: Matplotlib axes handle to plot in
-
-        significant: Boolean matrix of model comparisons
-
-        version:
-
-            - 1 (Normal Nili bars, indicating significant differences)
-            - 2 (Negative Nili bars in gray, indicating nonsignificant
-              comparison results)
-
-    Returns:
-        ---
-
+        axbar (Axes): Matplotlib axes handle to plot in.
+        significant (np.ndarray): Boolean matrix of model comparisons.
+        version (int, optional): One of:
+            1: Normal Nili bars, indicating significant differences;
+            2: Negative Nili bars in gray, indicating nonsignificant comparison
+            results.
+            Default is 1.
     """
 
     k = 1
@@ -551,31 +483,34 @@ def plot_nili_bars(axbar, significant, version=1):
     axbar.set_ylim((0, k))
 
 
-def plot_golan_wings(axbar, significant, perf, sort, colors=None,
-                     always_black=False, version=3):
-    """ Plots the results of the pairwise inferential model comparisons in the
-    form of black horizontal bars with a tick mark at the reference model and
-    a circular bulge at each significantly different model similar to the
-    visualization in Golan, Raju, Kriegeskorte (2020).
+def plot_golan_wings(axbar: Axes, significant: np.ndarray, perf: np.ndarray,
+                     sort: Union[bool, str], colors: Any = None,
+                     always_black: bool = False, version: int = 3) -> None:
+    """Plots the pairwise inferential model comparisons as Golan wings.
+
+    The results are shown in the form of black horizontal bars with a tick
+    mark at the reference model and a circular bulge at each significantly
+    different model similar to the visualization in Golan, Raju, Kriegeskorte
+    (2020).
 
     Args:
-        axbar: Matplotlib axes handle to plot in
-        significant: Boolean matrix of model comparisons
-        version:
-
-            - 0 (single wing: solid circle anchor and open circles),
-            - 1 (single wing: tick anchor and circles),
-            - 2 (single wing: circle anchor and up and down feathers)
-            - 3 (double wings: circle anchor,
-              downward dominance-indicating feathers,
-              from bottom to top in model order)
-            - 4 (double wings: circle anchor,
-              downward dominance-indicating feathers,
-              from bottom to top in performance order)
-
-    Returns:
-        ---
-
+        axbar (Axes): Matplotlib axes handle to plot in.
+        significant (np.ndarray): Boolean matrix of model comparisons.
+        perf (np.ndarray): performance of the models.
+        sort (Union[bool, str]): how the models are sorted ('ascend[ing]' or
+            'descend[ing]').
+        colors (Any, optional): colors of the wings. Default is None.
+        always_black (bool, optional): whether to draw all wings in black.
+            Default is False.
+        version (int, optional): One of:
+            0: single wing: solid circle anchor and open circles;
+            1: single wing: tick anchor and circles;
+            2: single wing: circle anchor and up and down feathers;
+            3: double wings: circle anchor, downward dominance-indicating
+            feathers, from bottom to top in model order;
+            4: double wings: circle anchor, downward dominance-indicating
+            feathers, from bottom to top in performance order.
+            Default is 3.
     """
 
     # Define wing order
@@ -649,14 +584,19 @@ def plot_golan_wings(axbar, significant, perf, sort, colors=None,
             k += 1
 
 
-def plot_arrows(axbar, significant):
-    """ Summarizes the significances with arrows. The argument significant is
-    a binary matrix of pairwise model comparisons. A nonzero value (or True)
-    indicates that the model specified by the row index beats the model
-    specified by the column index. Only the lower triangular part of compMat is
-    used, so the upper triangular part need not be filled in symmetrically. The
-    summary will be most concise if models are ordered by performance (using
-    the sort argument of model_plot.py).
+def plot_arrows(axbar: Axes, significant: np.ndarray) -> None:
+    """Summarizes the significances with arrows.
+
+    The argument significant is a binary matrix of pairwise model comparisons.
+    A nonzero value (or True) indicates that the model specified by the row
+    index beats the model specified by the column index. Only the lower
+    triangular part of compMat is used, so the upper triangular part need not
+    be filled in symmetrically. The summary will be most concise if models are
+    ordered by performance (using the sort argument of model_plot.py).
+
+    Args:
+        axbar (Axes): Matplotlib axes handle to plot in.
+        significant (np.ndarray): Boolean matrix of model comparisons.
     """
 
     # Preparations
@@ -803,11 +743,22 @@ def plot_arrows(axbar, significant):
     axbar.set_ylim((0, max(expected_n_lines, h)))
 
 
-def draw_hor_arrow(ax, x1, x2, y, style, ah_L, ah_R):
-    """
-    Draws a horizontal arrow from (x1, y) to (x2, y) if style is '->' and
-    in the reverse direction if style is '<-'. If style is '<->', this
-    function draws a double arrow.
+def draw_hor_arrow(ax: Axes, x1: float, x2: float, y: float, style: str,
+                   ah_L: Any, ah_R: Any) -> None:
+    """Draws a horizontal arrow from (x1, y) to (x2, y).
+
+    The arrow points from x1 to x2 if style is '->' and in the reverse
+    direction if style is '<-'. If style is '<->', this function draws a
+    double arrow.
+
+    Args:
+        ax (Axes): Matplotlib axes handle to plot in.
+        x1 (float): first x-position.
+        x2 (float): second x-position.
+        y (float): y-position.
+        style (str): '->', '<-' or '<->'.
+        ah_L (Any): matplotlib marker for the left-pointing arrow head.
+        ah_R (Any): matplotlib marker for the right-pointing arrow head.
     """
     lw, s = 1.6, 0.45
     ms, ms_a = 8, 18
@@ -828,21 +779,18 @@ def draw_hor_arrow(ax, x1, x2, y, style, ah_L, ah_R):
         ax.plot(x2-d*s, y, 'k', markersize=ms_a, marker=mr)
 
 
-def plot_cliques(axbar, significant):
-    """ plots the results of the pairwise inferential model comparisons in the
-    form of a set of maximal cliques of models that are not significantly
-    different in performance. One bar is drawn for each clique with open
-    circles indicating the clique members. Within a clique of models, no
-    pair comparison is significant. All pair comparisons not indicated as
-    insignificant are significant.
+def plot_cliques(axbar: Axes, significant: np.ndarray) -> None:
+    """Plots the pairwise inferential model comparisons as cliques.
+
+    The results are shown in the form of a set of maximal cliques of models
+    that are not significantly different in performance. One bar is drawn for
+    each clique with open circles indicating the clique members. Within a
+    clique of models, no pair comparison is significant. All pair comparisons
+    not indicated as insignificant are significant.
 
     Args:
-        axbar: Matplotlib axes handle to plot in
-        significant: Boolean matrix of model comparisons
-
-    Returns:
-        ---
-
+        axbar (Axes): Matplotlib axes handle to plot in.
+        significant (np.ndarray): Boolean matrix of model comparisons.
     """
 
     G = nx.Graph(np.logical_not(significant))
@@ -868,25 +816,27 @@ def plot_cliques(axbar, significant):
     axbar.set_ylim((0, max(expected_n_lines, h)))
 
 
-def _get_model_comp_descr(test_type, n_models, multiple_pair_testing, alpha,
-                          n_bootstraps, cv_method, error_bars,
-                          test_above_0, test_below_noise_ceil):
-    """constructs the statistics description from the parts
+def _get_model_comp_descr(test_type: str, n_models: int,
+                          multiple_pair_testing: Union[bool, str], alpha: float,
+                          n_bootstraps: int, cv_method: str, error_bars: Union[bool, str],
+                          test_above_0: Union[bool, str],
+                          test_below_noise_ceil: Union[bool, str]) -> str:
+    """Constructs the statistics description from the parts.
 
     Args:
-        test_type : String
-        n_models : integer
-        multiple_pair_testing : String
-        alpha : float
-        n_bootstraps : integer
-        cv_method : String
-        error_bars : String
-        test_above_0 : Bool
-        test_below_noise_ceil : Bool
+        test_type (str): which tests were performed.
+        n_models (int): number of models.
+        multiple_pair_testing (Union[bool, str]): multiple testing correction.
+        alpha (float): significance threshold.
+        n_bootstraps (int): number of bootstrap samples.
+        cv_method (str): crossvalidation method.
+        error_bars (Union[bool, str]): type of error bars.
+        test_above_0 (Union[bool, str]): test against 0 setting.
+        test_below_noise_ceil (Union[bool, str]): test against the noise
+            ceiling setting.
 
     Returns:
-        model
-
+        str: the model comparison description.
     """
     if test_type == 'bootstrap':
         model_comp_descr = 'Model comparisons: two-tailed bootstrap, '
@@ -965,16 +915,14 @@ def _get_model_comp_descr(test_type, n_models, multiple_pair_testing, alpha,
     return model_comp_descr
 
 
-def _get_y_label(method) -> str:
-    """ generates y-label string
+def _get_y_label(method: str) -> str:
+    """Generates y-label string.
 
     Args:
-        method : String
-            Method for model evaluation used
+        method (str): Method for model evaluation used.
 
     Returns:
-        y_label : String
-
+        str: the y-label.
     """
     if method.lower() == 'cosine':
         y_label = '[across-subject mean of cosine similarity]'

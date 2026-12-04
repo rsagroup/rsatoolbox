@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
+"""Pooling of RDMs into a single RDM.
+
 Created on Tue Oct 20 23:58:28 2020
 
 @author: heiko

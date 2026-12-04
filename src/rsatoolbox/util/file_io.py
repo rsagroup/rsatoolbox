@@ -1,6 +1,4 @@
-"""
-saving to and reading from files
-"""
+"""Saving to and reading from files."""
 from __future__ import annotations
 import os
 from pathlib import Path

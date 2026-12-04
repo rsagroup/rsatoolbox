@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
+"""Searchlight analysis: RDMs for local neighbourhoods of voxels.
+
 This code was initially inspired by the following :
 https://github.com/machow/pysearchlight
 

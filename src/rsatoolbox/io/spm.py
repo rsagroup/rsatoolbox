@@ -10,7 +10,7 @@ spm.get_info_from_spm_mat()
 ```
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, Dict
+from typing import TYPE_CHECKING, Any, Optional, Tuple, Dict, Union
 from os.path import normpath, dirname
 import numpy as np
 from scipy.io import loadmat
@@ -21,22 +21,28 @@ if TYPE_CHECKING:
 
 
 class SpmGlm:
-    """class for handling first-levels GLMs estimated in SPM
+    """Class for handling first-level GLMs estimated in SPM.
+
+    Args:
+        path (str): path to the directory containing the SPM files.
+        nitoolsMock (Any, optional): replacement for the nitools module, used
+            for testing. Default is None, which imports nitools.
 
     Attributes:
-        path (str):
-            paths to directory containing SPM files
+        path (str): path to the directory containing the SPM files.
+        nt (Any): the nitools module.
     """
 
-    def __init__(self, path: str, nitoolsMock=None):
+    def __init__(self, path: str, nitoolsMock: Optional[Any] = None) -> None:
         self.path = normpath(path)
         self.nt = import_nitools(nitoolsMock)
 
     def get_info_from_spm_mat(self) -> None:
-        """Initializes information for SPM.mat file
+        """Initializes information from the SPM.mat file in path.
 
-        Args:
-            spm_mat_path (str): _description_
+        Sets the attributes nscans, nruns, beta_files, beta_names, run_number,
+        rawdata_files, filter_matrices, reg_of_interest, design_matrix, eff_df,
+        weight and pinvX.
         """
         SPM = loadmat(f"{self.path}/SPM.mat", simplify_cells=True)['SPM']
         # Get basic information from SPM.mat
@@ -82,20 +88,24 @@ class SpmGlm:
         c = norm_fpath.find('func')
         return base_path + '/' + norm_fpath[c:]
 
-    def get_betas(self, mask: Nifti1Image | NDArray | str) -> Tuple[NDArray, NDArray, Dict]:
-        """
-        Samples the beta images of an estimated SPM GLM at the mask locations
-        also returns the ResMS values, and the obseration descriptors (run and condition) name
+    def get_betas(self, mask: Union[Nifti1Image, NDArray, str]) -> Tuple[NDArray, NDArray, Dict]:
+        """Samples the beta images of an estimated SPM GLM at the mask locations.
+
+        Also returns the ResMS values, and the observation descriptors (run and
+        condition) name.
 
         Args:
-            mask (ndarray or nibabel nifti1image):
-                Indicates which voxels to extract
-                Could be a binary 3d-array or a nifti image of the same size as the data
-                Or a 3xP array of coordinates to extract (in mm space)
+            mask (Union[Nifti1Image, np.ndarray, str]): Indicates which voxels to
+                extract. Could be a binary 3d-array or a nifti image of the same
+                size as the data, or a 3xP array of coordinates to extract
+                (in mm space).
+
         Returns:
-            data (ndarray): N x P array of beta coefficients
-            resms (ndarray): 1d array of ResMS values
-            obs_descriptors (dict): with lists reg_name and run_number (N long)
+            tuple: (data, resms, obs_descriptors)
+                data (np.ndarray): N x P array of beta coefficients.
+                resms (np.ndarray): 1d array of ResMS values.
+                obs_descriptors (Dict): with lists reg_name and run_number
+                (N long).
         """
 
         coords = self.nt.get_mask_coords(mask)
@@ -110,14 +120,22 @@ class SpmGlm:
         info = {'reg_name': self.beta_names[indx], 'run_number': self.run_number[indx]}
         return data[:-1, :], data[-1, :], info
 
-    def get_residuals(self, mask: Nifti1Image | NDArray | str) -> Tuple[NDArray, NDArray, Dict]:
-        """
-        Collects 3d images of a range of GLM residuals
-        (typical SPM GLM results) and corresponding metadata
-        (scan number + run info) into respective lists
+    def get_residuals(self, mask: Union[Nifti1Image, NDArray, str]) -> Tuple[NDArray, NDArray, Dict]:
+        """Re-estimates the GLM on the raw time series to obtain the residuals.
+
+        The time series are sampled at the mask locations, filtered and
+        temporally pre-whitened before the betas and residuals are estimated.
 
         Args:
-            res_range (range): range of to be saved residual images per run
+            mask (Union[Nifti1Image, np.ndarray, str]): Indicates which voxels to
+                extract, see get_betas.
+
+        Returns:
+            tuple: (residuals, beta, info)
+                residuals (np.ndarray): T x P array of residuals.
+                beta (np.ndarray): N x P array of beta coefficients for the
+                regressors of interest.
+                info (Dict): with lists reg_name and run_number (N long).
         """
         # Sample the relevant time series data
         coords = self.nt.get_mask_coords(mask)
@@ -136,13 +154,13 @@ class SpmGlm:
         return residuals, beta[indx, :], info
 
     def spm_filter(self, data: NDArray) -> NDArray:
-        """
-        Does high pass-filtering and temporal weighting of the data (indentical to spm_filter)
+        """Does high pass-filtering and temporal weighting of the data (identical to spm_filter).
 
         Args:
-            data (ndarray): 2d array of time series data (TxP)
+            data (np.ndarray): 2d array of time series data (TxP).
+
         Returns:
-            data (ndarray): 2d array of time series data (TxP)
+            np.ndarray: 2d array of filtered time series data (TxP).
         """
         scan_bounds = self.nscans.cumsum()
         scan_bounds = np.insert(scan_bounds, 0, 0)

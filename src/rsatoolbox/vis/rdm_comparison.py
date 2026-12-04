@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""
+"""Scatterplots comparing the dissimilarities of RDMs.
+
 Created on 2020-09-17
 
 @author: caiw
 """
 
-from typing import Tuple, List, Union, Dict, Optional
+from __future__ import annotations
+from typing import Any, Tuple, List, Union, Dict, Optional, Sequence
 
 import numpy as np
 from numpy import fill_diagonal, array
@@ -29,62 +31,55 @@ _default_colour = "#107ab0"  # xkcd:nice blue
 _legend_linespacing = 0.02
 
 
-def rdm_comparison_scatterplot(rdms,
+def rdm_comparison_scatterplot(rdms: Union[RDMs, Sequence[RDMs]],
                                show_marginal_distributions: bool = True,
                                show_identity_line: bool = True,
                                show_legend: bool = True,
-                               highlight_selector: Union[str, List[int]] = None,
-                               highlight_categories: List = None,
-                               colors: Dict[str, _Colour] = None,
-                               axlim: Tuple[float, float] = None,
+                               highlight_selector: Optional[Union[str, List[int]]] = None,
+                               highlight_categories: Optional[List] = None,
+                               colors: Optional[Dict[str, _Colour]] = None,
+                               axlim: Optional[Tuple[float, float]] = None,
                                hist_bins: int = 30,
-                               ):
-    """
-    Plot dissimilarities for 2 or more RDMs
+                               ) -> Figure:
+    """Plot dissimilarities for 2 or more RDMs.
 
     Args:
-        rdms (RDMs object or list-like of 2 RDMs objects):
-            If one RDMs object supplied, each RDM within is compared against
-            each other.
-            If two RDMs objects supplied (as list, tuple, etc.), each RDM in the
-            first is compared against each RDM in the second
-        show_marginal_distributions (bool):
-            True (default): Show marginal distributions.
-            False: Don't.
-        show_identity_line (bool):
-            True (default): Show identity line in each graph.
-            False: Don't.
-        show_legend (bool):
-            True (default): Show a coloured legend for highlighted groups.
-            False: Don't.
-            Only honoured alongside `highlight_categories`.
-        highlight_selector (Optional. str or List[int]):
-            EITHER: A RDMs.pattern_descriptor defining category labelling for
-                    conditions.
-                OR: A list of ints providing category labels for each condition.
-            If None or not supplied, no categories will be highlighted, in which
-            case `highlight_categories` must also be None.
-        highlight_categories (Optional. List):
-            List of category labels to highlight. Must be compatible with
-            `highlight_selector`.
-            Colours within each and between each pair of categories will be
-            highlighted.
-        colors: (Optional. Dict):
-            Dict mapping category labels to RGB 3-tuples of floats (values range
-            0–1).  Between-category colours will be interpolated midpoints
-            between category colours.
-            If None (the default), default colours will be selected.
-            Only used if `highlight_categories` is not None.
-        axlim (Optional. Tuple[float, float]):
-            Set the axis limits for the figure.
-            If None or not supplied, axis limits will be automatically
-            determined.
-        hist_bins (int, default 30):
-            The number of bins to use in the histogram.
+        rdms (Union[RDMs, Sequence[RDMs]]): If one RDMs object is supplied,
+            each RDM within is compared against each other. If two RDMs objects
+            are supplied (as list, tuple, etc.), each RDM in the first is
+            compared against each RDM in the second.
+        show_marginal_distributions (bool, optional): Whether to show marginal
+            distributions. Default is True.
+        show_identity_line (bool, optional): Whether to show the identity line
+            in each graph. Default is True.
+        show_legend (bool, optional): Whether to show a coloured legend for
+            highlighted groups. Only honoured alongside `highlight_categories`.
+            Default is True.
+        highlight_selector (Union[str, List[int]], optional): EITHER a
+            RDMs.pattern_descriptor defining category labelling for conditions,
+            OR a list of ints providing category labels for each condition.
+            If None, no categories will be highlighted, in which case
+            `highlight_categories` must also be None. Default is None.
+        highlight_categories (List, optional): List of category labels to
+            highlight. Must be compatible with `highlight_selector`. Colours
+            within each and between each pair of categories will be
+            highlighted. Default is None.
+        colors (Dict[str, Tuple[float, float, float]], optional): Dict mapping
+            category labels to RGB 3-tuples of floats (values range 0–1).
+            Between-category colours will be interpolated midpoints between
+            category colours. If None, default colours will be selected. Only
+            used if `highlight_categories` is not None. Default is None.
+        axlim (Tuple[float, float], optional): Set the axis limits for the
+            figure. If None, axis limits will be automatically determined.
+            Default is None.
+        hist_bins (int, optional): The number of bins to use in the histogram.
+            Default is 30.
 
     Returns:
-        matplotlib.pyplot.Figure containing the scatter plot (not shown).
+        Figure: matplotlib figure containing the scatter plot (not shown).
 
+    Raises:
+        ValueError: when `rdms` or the highlight arguments are invalid.
     """
 
     rdms_x, rdms_y = _handle_args_rdms(rdms)
@@ -181,10 +176,11 @@ def rdm_comparison_scatterplot(rdms,
     return fig
 
 
-def _handle_args_highlight_categories(highlight_category_selector,
-                                      highlight_categories,
-                                      reference_rdms
+def _handle_args_highlight_categories(highlight_category_selector: Optional[Union[str, List[int]]],
+                                      highlight_categories: Optional[List],
+                                      reference_rdms: RDMs
                                       ) -> Optional[Dict[str, List[int]]]:
+    """Checks the highlight arguments and returns the condition indices per category."""
     # Handle category highlighting args
     _msg_arg_highlight = "Arguments `highlight_selector` and " \
                          "`highlight_categories` must be compatible."
@@ -204,7 +200,8 @@ def _handle_args_highlight_categories(highlight_category_selector,
     return category_idxs
 
 
-def _handle_args_legend(show_legend, highlight_categories) -> bool:
+def _handle_args_legend(show_legend: bool, highlight_categories: Optional[List]) -> bool:
+    """Disables the legend if there are no highlighted categories."""
     if show_legend:
         if highlight_categories is None:
             # Can't show the legend without highlighted categories
@@ -212,7 +209,8 @@ def _handle_args_legend(show_legend, highlight_categories) -> bool:
     return show_legend
 
 
-def _handle_args_rdms(rdms):
+def _handle_args_rdms(rdms: Union[RDMs, Sequence[RDMs]]) -> Tuple[RDMs, RDMs]:
+    """Splits the rdms argument into the RDMs for the x- and y-axis."""
     _msg_arg_rdms = "Argument `rdms` must be an RDMs or pair of RDMs objects."
 
     rdms_x: RDMs  # RDM for the x-axis, or RDMs for facet columns
@@ -234,7 +232,8 @@ def _handle_args_rdms(rdms):
     return rdms_x, rdms_y
 
 
-def _format_sub_axes(sub_axis, is_bottom_row: bool, is_leftmost_col: bool):
+def _format_sub_axes(sub_axis: Axes, is_bottom_row: bool, is_leftmost_col: bool) -> None:
+    """Hides the right/top spines and all but the outermost ticklabels."""
     # Square axes
     # sub_axis.set_aspect('equal', adjustable='box')
 
@@ -249,13 +248,15 @@ def _format_sub_axes(sub_axis, is_bottom_row: bool, is_leftmost_col: bool):
         pyplot.setp(sub_axis.get_yticklabels(), visible=False)
 
 
-def _set_axes_limits(axlim, reference_axis):
+def _set_axes_limits(axlim: Tuple[float, float], reference_axis: Axes) -> None:
+    """Sets the x and y limits of the reference axis to axlim."""
     reference_axis.set_xlim(axlim[0], axlim[1])
     reference_axis.set_ylim(axlim[0], axlim[1])
 
 
-def _set_up_gridspec(n_rdms_x, n_rdms_y,
-                     show_marginal_distributions, legend_height):
+def _set_up_gridspec(n_rdms_x: int, n_rdms_y: int,
+                     show_marginal_distributions: bool, legend_height: Optional[float]) -> GridSpec:
+    """Creates the GridSpec for the scatter, marginal and legend panels."""
     grid_n_rows = n_rdms_y
     grid_n_cols = n_rdms_x
     grid_width_ratios = tuple(6 for _ in range(grid_n_cols))
@@ -286,8 +287,12 @@ def _set_up_gridspec(n_rdms_x, n_rdms_y,
     return gridspec
 
 
-def _do_scatter_plot(sub_axis, rdm_for_row, rdm_for_col, highlight_categories,
-                     category_idxs, highlight_category_selector, colors):
+def _do_scatter_plot(sub_axis: Axes, rdm_for_row: RDMs, rdm_for_col: RDMs,
+                     highlight_categories: Optional[List],
+                     category_idxs: Optional[Dict[str, List[int]]],
+                     highlight_category_selector: Optional[Union[str, List[int]]],
+                     colors: Optional[Dict[str, _Colour]]) -> None:
+    """Plots all dissimilarities and the highlighted within/between category ones."""
 
     # First plot dissimilarities within all stimuli
     full_marker_size = rcParams["lines.markersize"] ** 2
@@ -338,7 +343,8 @@ def _do_scatter_plot(sub_axis, rdm_for_row, rdm_for_col, highlight_categories,
                              cmap=None)
 
 
-def _do_show_identity_line(reference_axis, scatter_axes):
+def _do_show_identity_line(reference_axis: Axes, scatter_axes: List[Axes]) -> None:
+    """Draws the identity line into each scatter axis."""
     for ax in scatter_axes:
         # Prevent autoscale, else plotting from the origin causes the axes to
         # rescale
@@ -349,10 +355,12 @@ def _do_show_identity_line(reference_axis, scatter_axes):
                 "0.5", zorder=-1)
 
 
-def _do_show_marginal_distributions(fig, reference_axis, gridspec,
-                                    rdms_x, rdms_y, hist_bins,
-                                    highlight_categories, category_idxs,
-                                    colors):
+def _do_show_marginal_distributions(fig: Figure, reference_axis: Axes, gridspec: GridSpec,
+                                    rdms_x: RDMs, rdms_y: RDMs, hist_bins: int,
+                                    highlight_categories: Optional[List],
+                                    category_idxs: Optional[Dict[str, List[int]]],
+                                    colors: Optional[Dict[str, _Colour]]) -> None:
+    """Plots histograms of the dissimilarities along the x- and y-axes."""
 
     # Add marginal distributions along the x axis
     reference_hist = None
@@ -446,7 +454,8 @@ def _do_show_marginal_distributions(fig, reference_axis, gridspec,
     reference_hist.set_xlim(hist_axis.get_xlim()[::-1])
 
 
-def _do_show_legend(highlight_categories, colors):
+def _do_show_legend(highlight_categories: List, colors: Dict[str, _Colour]) -> None:
+    """Adds a text legend for the highlighted categories to the figure."""
     colours_between = _colours_between_categories(highlight_categories, colors)
     legend_text = [("All dissimilarities", _default_colour)]
     for category_name, colour in colors.items():
@@ -471,6 +480,7 @@ def _get_within_category_idxs(
         highlight_categories: List[str],
         category_idxs: Dict[str, List[int]],
         n_cond: int) -> Dict[str, List[int]]:
+    """Returns the vector indices of within-category dissimilarities per category."""
 
     # category name -> [idxs]
     idxs_within: Dict[str, List[int]] = {}
@@ -487,8 +497,10 @@ def _get_within_category_idxs(
     return idxs_within
 
 
-def _get_between_category_idxs(category_idxs, highlight_categories, n_cond
+def _get_between_category_idxs(category_idxs: Dict[str, List[int]],
+                               highlight_categories: List[str], n_cond: int
                                ) -> Dict[frozenset, List[int]]:
+    """Returns the vector indices of between-category dissimilarities per category pair."""
     # {category1, category2} -> [idxs]
     idxs_between: Dict[frozenset, List[int]] = {}
     exhausted_categories = []
@@ -512,13 +524,25 @@ def _get_between_category_idxs(category_idxs, highlight_categories, n_cond
 
 
 def _split_dissimilarities_within_between(
-        dissimilarities_for_row: array,
-        dissimilarities_for_col: array,
-        within_category_idxs,
-        between_category_idxs):
-    """
-    Splits dissimilarities into within/between category dissimilarities for
-    highlighted categories.
+        dissimilarities_for_row: np.ndarray,
+        dissimilarities_for_col: np.ndarray,
+        within_category_idxs: Dict[str, Any],
+        between_category_idxs: Dict[frozenset, Any]
+        ) -> Tuple[Dict[str, Tuple[Any, Any]], Dict[frozenset, Tuple[Any, Any]]]:
+    """Splits dissimilarities into within/between category dissimilarities for highlighted categories.
+
+    Args:
+        dissimilarities_for_row (np.ndarray): dissimilarities on the y-axis.
+        dissimilarities_for_col (np.ndarray): dissimilarities on the x-axis.
+        within_category_idxs (Dict[str, Any]): indices per category.
+        between_category_idxs (Dict[frozenset, Any]): indices per pair of
+            categories.
+
+    Returns:
+        tuple: (within_category_dissims, between_category_dissims)
+            within_category_dissims (Dict[str, Tuple]): (xs, ys) per category.
+            between_category_dissims (Dict[frozenset, Tuple]): (xs, ys) per
+            pair of categories.
     """
 
     # Within categories
@@ -545,7 +569,9 @@ def _split_dissimilarities_within_between(
     return within_category_dissims, between_category_dissims
 
 
-def _colours_between_categories(highlight_categories, colours):
+def _colours_between_categories(highlight_categories: List,
+                                colours: Dict[str, _Colour]) -> Dict[frozenset, _Colour]:
+    """Returns blended colours for each pair of highlighted categories."""
 
     # {category1, category2} -> colour
     between_category_colours: Dict[frozenset, _Colour] = {}
@@ -567,7 +593,9 @@ def _colours_between_categories(highlight_categories, colours):
     return between_category_colours
 
 
-def _blend_rgb_colours(color, other_colour, method: str = "midpoint"):
+def _blend_rgb_colours(color: _Colour, other_colour: _Colour,
+                      method: str = "midpoint") -> _Colour:
+    """Blends two RGB colours, currently only by taking their midpoint."""
     if method == "midpoint":
         return (
             (color[0] + other_colour[0]) / 2,  # R

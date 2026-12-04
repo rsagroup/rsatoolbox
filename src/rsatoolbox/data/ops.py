@@ -1,5 +1,4 @@
-"""Operations on multiple Datasets
-"""
+"""Operations on multiple Datasets."""
 from __future__ import annotations
 from typing import TYPE_CHECKING, Union, List, Set, overload
 from copy import deepcopy

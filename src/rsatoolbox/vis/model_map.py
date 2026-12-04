@@ -1,8 +1,11 @@
 # -*- coding: utf-8 -*-
-"""
+"""Model maps: the model RDMs arranged around the data RDM.
+
 Created on Thu Sep 17 17:09:00 2020
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING, Any, List, Optional, Tuple, Union
 import sys
 import numpy as np
 import matplotlib.pyplot as plt
@@ -13,6 +16,9 @@ from tqdm import trange
 
 from rsatoolbox.util.inference_util import get_errorbars, all_tests
 from rsatoolbox.util.rdm_utils import batch_to_vectors
+if TYPE_CHECKING:
+    from rsatoolbox.inference.result import Result
+    from rsatoolbox.rdm.rdms import RDMs
 
 fs_small, fs, fs_large = 12, 18, 22
 fig_width, dpi = 10, 300
@@ -23,90 +29,102 @@ fig_width, dpi = 10, 300
 # rc('text', usetex=True)
 
 
-def map_model_comparison(result, rdms_data=None,
-                         colors=None, alpha=0.01, test_type='t-test',
-                         test_pair_comparisons=True, bias_correction=True,
-                         multiple_pair_testing='fdr', test_above_0=True,
-                         test_below_noise_ceil=True, error_bars='ci99',
-                         label_orientation='tangential', fliplr=False,
-                         verbose=0):
-    """ Maps the model RDMs around the data RDM to reveal the pairwise
-    similarities among the model-predicted RDMs along with each
-    model-predicted RDM's similarity to the data RDM. The model map
-    additionally contains inferential information, indicating significant
+def map_model_comparison(result: Result, rdms_data: Optional[RDMs] = None,
+                         colors: Any = None, alpha: float = 0.01, test_type: str = 't-test',
+                         test_pair_comparisons: Union[bool, str] = True,
+                         bias_correction: bool = True,
+                         multiple_pair_testing: Union[bool, str] = 'fdr',
+                         test_above_0: Union[bool, str] = True,
+                         test_below_noise_ceil: Union[bool, str] = True,
+                         error_bars: Union[bool, str] = 'ci99',
+                         label_orientation: str = 'tangential', fliplr: bool = False,
+                         verbose: int = 0) -> None:
+    """Maps the model RDMs around the data RDM.
+
+    This reveals the pairwise similarities among the model-predicted RDMs
+    along with each model-predicted RDM's similarity to the data RDM. The model
+    map additionally contains inferential information, indicating significant
     differences among models in terms of their ability to explain the data and
     significant deviations of the models from the data (noise floor).
 
-    Args (All strings case insensitive):
-        result (rsatoolbox.inference.result.Result):
-            model evaluation result
-            result.models (list of rsatoolbox.model objects): the models in the
-                order in which they were passed to the inference function to
-                produce the result argument. These need to be fixed RDM models.
-                (Flexible models will be handled in the near future.)
-        rdms_data (rsatoolbox.rdm.rdms.RDMs): single-subject data RDMs
-        colors (list of lists, numpy array, matplotlib colormap):
-            None (default): default blue for all bars
+    All string arguments are case insensitive.
+
+    Args:
+        result (Result): model evaluation result. result.models (list of
+            rsatoolbox.model objects) are the models in the order in which they
+            were passed to the inference function to produce the result
+            argument. These need to be fixed RDM models. (Flexible models will
+            be handled in the near future.)
+        rdms_data (RDMs, optional): single-subject data RDMs. Default is None.
+        colors (Any, optional): list of lists, numpy array or matplotlib
+            colormap. One of:
+            None: default blue for all bars;
             single color: list or numpy array of 3 or 4 values (RGB, RGBA)
-                specifying the color for all bars
+            specifying the color for all bars;
             multiple colors: list of lists or numpy array (number of colors by
-                3 or 4 channels -- RGB, RGBA). If the number of colors matches
-                the number of models, each color is used for the bar
-                corresponding to one model (in the order of the models as
-                passed). If the number of colors does not match the number of
-                models, the list is linearly interpolated to assign a color to
-                each model (in the order of the models as passed). For example,
-                two colors will become a gradation, unless there are exactly
-                two model. Instead of a list of lists or numpy array, a
-                matplotlib colormap object may also be passed (e.g. colors =
-                cm.coolwarm).
-        alpha (float):
-            significance threshold (p threshold or FDR q threshold)
-        test_pair_comparisons (Boolean or string):
-            False or None: do not plot pairwise model comparison results
-            True (default): plot pairwise model comparison results using
-                default settings
-        multiple_pair_testing (Boolean or string):
+            3 or 4 channels -- RGB, RGBA). If the number of colors matches the
+            number of models, each color is used for the bar corresponding to
+            one model (in the order of the models as passed). If the number of
+            colors does not match the number of models, the list is linearly
+            interpolated to assign a color to each model (in the order of the
+            models as passed). For example, two colors will become a gradation,
+            unless there are exactly two models. Instead of a list of lists or
+            numpy array, a matplotlib colormap object may also be passed
+            (e.g. colors = cm.coolwarm).
+            Default is None.
+        alpha (float, optional): significance threshold (p threshold or FDR q
+            threshold). Default is 0.01.
+        test_type (str, optional): which tests to perform: 't-test',
+            'bootstrap' or 'ranksum'. Default is 't-test'.
+        test_pair_comparisons (Union[bool, str], optional): One of:
+            False or None: do not plot pairwise model comparison results;
+            True: plot pairwise model comparison results using default
+            settings.
+            Default is True.
+        bias_correction (bool, optional): whether to correct the data-model
+            RDM distances for the noise in the data RDMs. Default is True.
+        multiple_pair_testing (Union[bool, str], optional): One of:
             False or 'none': do not adjust for multiple testing for the
-                pairwise model comparisons
-            'FDR' or 'fdr' (default): control the false-discorvery rate at
-                q = alpha
-            'FWER',' fwer', or 'Bonferroni': control the familywise error rate
-            using the Bonferroni method
-        test_above_0 (Boolean or string):
+            pairwise model comparisons;
+            'FDR' or 'fdr': control the false-discovery rate at q = alpha;
+            'FWER', 'fwer', or 'Bonferroni': control the familywise error rate
+            using the Bonferroni method.
+            Default is 'fdr'.
+        test_above_0 (Union[bool, str], optional): One of:
             False or None: do not plot results of statistical comparison of
-                each model performance against 0
-            True (default): plot results of statistical comparison of each
-                model performance against 0 using default settings ('dewdrops')
+            each model performance against 0;
+            True: plot results of statistical comparison of each model
+            performance against 0 using default settings ('dewdrops').
             Tests are one-sided, use the global alpha threshold and are
             automatically Bonferroni-corrected for the number of models tested.
-        test_below_noise_ceil (Boolean or string):
+            Default is True.
+        test_below_noise_ceil (Union[bool, str], optional): One of:
             False or None: do not plot results of statistical comparison of
-                each model performance against the lower-bound estimate of the
-                noise ceiling
-            True (default): plot results of statistical comparison of each
-                model performance against the lower-bound estimate of the noise
-                ceiling using default settings
+            each model performance against the lower-bound estimate of the
+            noise ceiling;
+            True: plot results of statistical comparison of each model
+            performance against the lower-bound estimate of the noise ceiling
+            using default settings.
             Tests are one-sided, use the global alpha threshold and are
             automatically Bonferroni-corrected for the number of models tested.
-        error_bars (Boolean or string):
-            False or None: do not plot error bars
-            True (default) or 'SEM': plot the standard error of the mean
-            'CI': plot 95%-confidence intervals (exluding 2.5% on each side)
-            'CI[x]': plot x%-confidence intervals (exluding 2.5% on each side)
+            Default is True.
+        error_bars (Union[bool, str], optional): One of:
+            False or None: do not plot error bars;
+            True or 'SEM': plot the standard error of the mean;
+            'CI': plot 95%-confidence intervals (excluding 2.5% on each side);
+            'CI[x]': plot x%-confidence intervals (excluding (100-x)/2% on each
+            side).
             Confidence intervals are based on the bootstrap procedure,
             reflecting variability of the estimate across subjects and/or
             experimental conditions.
-        label_orientation (string): 'tangential' (default) for tangential model
-            labels, 'radial' for radial model labels.
-        fliplr (Boolean): If this is False (default) the arrangement will map
-            the first model to the left of the second model (in reading
-            direction). If this argument is True, the map will left-right
-            flipped about the vertical axis.
-
-    Returns:
-        ---
-
+            Default is 'ci99'.
+        label_orientation (str, optional): 'tangential' for tangential model
+            labels, 'radial' for radial model labels. Default is 'tangential'.
+        fliplr (bool, optional): If this is False the arrangement will map the
+            first model to the left of the second model (in reading
+            direction). If this argument is True, the map will be left-right
+            flipped about the vertical axis. Default is False.
+        verbose (int, optional): verbosity level. Default is 0.
     """
     if result.cv_method == 'crossvalidation':
         print('Tests deactivated because crossvalidation alone gives no uncertainty estimate.\n')
@@ -324,10 +342,35 @@ def map_model_comparison(result, rdms_data=None,
     plt.show()
 
 
-def plot_model_map(locs2d, significant, model_significant, model_below_lower_bound,
-                   eb_low_high, noise_halo_rad, scalebar_length, scalebar_descr, qnts,
-                   colors=None, label_orientation='tangential', names=None):
-    """ Plots the model map result illustration """
+def plot_model_map(locs2d: np.ndarray, significant: Optional[np.ndarray],
+                   model_significant: Optional[np.ndarray],
+                   model_below_lower_bound: Optional[np.ndarray],
+                   eb_low_high: np.ndarray, noise_halo_rad: Union[float, np.ndarray],
+                   scalebar_length: float, scalebar_descr: str, qnts: np.ndarray,
+                   colors: Any = None, label_orientation: str = 'tangential',
+                   names: Optional[List[str]] = None) -> None:
+    """Plots the model map result illustration.
+
+    Args:
+        locs2d (np.ndarray): 2D locations of the data RDM (index 0) and models.
+        significant (Optional[np.ndarray]): Boolean matrix of significant
+            pairwise model comparisons.
+        model_significant (Optional[np.ndarray]): Boolean vector of models
+            performing significantly above 0.
+        model_below_lower_bound (Optional[np.ndarray]): Boolean vector of
+            models performing significantly below the noise ceiling.
+        eb_low_high (np.ndarray): lower and upper error bars of the
+            model-data distances.
+        noise_halo_rad (Union[float, np.ndarray]): radius of the noise halo
+            around the data RDM.
+        scalebar_length (float): length of the scale bar.
+        scalebar_descr (str): description of the scale bar.
+        qnts (np.ndarray): quantiles of the distortion factors.
+        colors (Any, optional): model colors. Default is None.
+        label_orientation (str, optional): 'tangential' or 'radial'.
+            Default is 'tangential'.
+        names (List[str], optional): model names. Default is None.
+    """
     n_models = locs2d.shape[0] - 1
     # Define the model colors
     colors = _parse_colors(colors, n_models)
@@ -452,8 +495,15 @@ def plot_model_map(locs2d, significant, model_significant, model_below_lower_bou
     plt.axis('off')
 
 
-def _parse_colors(colors, n_models):
-    """ parses a color argument into an array of RGB values
+def _parse_colors(colors: Any, n_models: int) -> np.ndarray:
+    """Parses a color argument into an array of RGB values.
+
+    Args:
+        colors (Any): None, a single color, multiple colors or a colormap.
+        n_models (int): number of models.
+
+    Returns:
+        np.ndarray: one color per model.
     """
     if colors is None:  # no color passed...
         colors = np.array([0, 0.4, 0.9, 1])[None, :]  # use default blue
@@ -488,10 +538,12 @@ def _parse_colors(colors, n_models):
     return colors
 
 
-def _get_description(test_pair_comparisons, multiple_pair_testing, error_bars,
-                     test_above_0, test_below_noise_ceil,
-                     cv_method, method,
-                     alpha, n_tests, n_models, n_bootstraps):
+def _get_description(test_pair_comparisons: Union[bool, str],
+                     multiple_pair_testing: Union[bool, str], error_bars: Union[bool, str],
+                     test_above_0: Union[bool, str], test_below_noise_ceil: Union[bool, str],
+                     cv_method: str, method: str,
+                     alpha: float, n_tests: int, n_models: int, n_bootstraps: int) -> str:
+    """Constructs the description of the inference performed for the model map."""
     inference_descr = ''
     if test_pair_comparisons:
         inference_descr += 'Model comparisons: two-tailed, '
@@ -564,8 +616,9 @@ def _get_description(test_pair_comparisons, multiple_pair_testing, error_bars,
     return inference_descr
 
 
-def custom_MDS(rdm_dists, n_init=100, n_iter=500, verbose=0):
-    """ Custom multidimensional scaling
+def custom_MDS(rdm_dists: np.ndarray, n_init: int = 100, n_iter: int = 500,
+               verbose: int = 0) -> np.matrix:
+    """Custom multidimensional scaling.
 
     Performs multidimensional scaling (MDS) using the metric stress cost
     function (sum of squared distance deviations) for the intermodel RDM
@@ -584,6 +637,14 @@ def custom_MDS(rdm_dists, n_init=100, n_iter=500, verbose=0):
     initialization, is repeated n_init times. The best arrangement (the one
     with minimum sum of squared deviations) is returned.
 
+    Args:
+        rdm_dists (np.ndarray): distances between the RDMs.
+        n_init (int, optional): number of initializations. Default is 100.
+        n_iter (int, optional): maximal number of iterations. Default is 500.
+        verbose (int, optional): verbosity level. Default is 0.
+
+    Returns:
+        np.matrix: the 2D locations of the RDMs.
     """
     # Preparations
     n_models = rdm_dists.shape[0] - 1
@@ -650,21 +711,19 @@ def custom_MDS(rdm_dists, n_init=100, n_iter=500, verbose=0):
     return np.matrix(locs2d_best)
 
 
-def place_model(model_i, locs2d, rdm_dists, n_scales=3, two=2):
-    """ place a model
+def place_model(model_i: int, locs2d: np.ndarray, rdm_dists: np.ndarray,
+                n_scales: int = 3, two: float = 2) -> np.ndarray:
+    """Place a model.
 
     Args:
-        model_i : int
-            which model to update.
-        locs2d : np.array
-            The current positions in 2D space.
-        rdm_dists : np.array
-            The desired distances between models.
-        n_scales : int, optional
-            How many scales to test at. The default is 3.
-        two : TYPE, optional
-            Exponent for the error weighting. The default is 2.
+        model_i (int): which model to update.
+        locs2d (np.ndarray): The current positions in 2D space.
+        rdm_dists (np.ndarray): The desired distances between models.
+        n_scales (int, optional): How many scales to test at. Default is 3.
+        two (float, optional): Exponent for the error weighting. Default is 2.
 
+    Returns:
+        np.ndarray: the new location of the model.
     """
     n_angles = 180
     n_models = rdm_dists.shape[0] - 1
@@ -688,9 +747,15 @@ def place_model(model_i, locs2d, rdm_dists, n_scales=3, two=2):
     return cand_locs[best_angle_i, :]
 
 
-def plot_model_map_elastic(locs2d, rdm_dists, names, colors=None):
-    """ Plots the models with an indiciation how strongly their distances were
-    distorted.
+def plot_model_map_elastic(locs2d: np.ndarray, rdm_dists: np.ndarray, names: List[str],
+                           colors: Any = None) -> None:
+    """Plots the models with an indication how strongly their distances were distorted.
+
+    Args:
+        locs2d (np.ndarray): 2D locations of the data RDM and models.
+        rdm_dists (np.ndarray): distances between the RDMs.
+        names (List[str]): model names.
+        colors (Any, optional): model colors. Default is None.
     """
     # parsing input
     n_models = locs2d.shape[0] - 1
@@ -760,8 +825,23 @@ def plot_model_map_elastic(locs2d, rdm_dists, names, colors=None):
     plt.axis('off')
 
 
-def show_Shepard_plot(locs2d, rdm_dists, colors=None):
-    """ Show shepard plot """
+def show_Shepard_plot(locs2d: np.ndarray, rdm_dists: np.ndarray,
+                      colors: Any = None) -> Tuple[float, float, float]:
+    """Show shepard plot.
+
+    Args:
+        locs2d (np.ndarray): 2D locations of the data RDM and models.
+        rdm_dists (np.ndarray): distances between the RDMs.
+        colors (Any, optional): model colors. Default is None.
+
+    Returns:
+        tuple: (r, r_model_data, Spearman_r_model_data)
+            r (float): Pearson correlation between RDM and 2D distances.
+            r_model_data (float): Pearson correlation for the model-data
+            distances.
+            Spearman_r_model_data (float): Spearman correlation for the
+            model-data distances.
+    """
     rdm_dists_vec = ssd.squareform(rdm_dists)
     n_models = locs2d.shape[0] - 1
     dists_2d_vec = ssd.pdist(locs2d, metric='euclidean')
@@ -812,7 +892,8 @@ def show_Shepard_plot(locs2d, rdm_dists, colors=None):
     return r, r_model_data, Spearman_r_model_data
 
 
-def _correct_model_dist(rdms_data, method='corr'):
+def _correct_model_dist(rdms_data: Optional[RDMs], method: str = 'corr') -> float:
+    """Computes the correction factor for data-model RDM distances due to data noise."""
     if rdms_data is None:
         print('No data RDMs passed. Omitting noise correction.'
               + ' Data-model RDM distances will be positively biased.')
