@@ -1022,9 +1022,30 @@ class FramedDataset(Dataset):
         if include_all_zeros:  # all-zeros inserted as the first pattern
             all_zeros_measurements = np.zeros((num_combs, measurements.shape[1]))
             measurements_list = [all_zeros_measurements, measurements]
-            obs_descriptors[cond_descriptor] = ['all_z'] * num_combs + obs_descriptors[cond_descriptor]
+            if isinstance(obs_descriptors[cond_descriptor], list):
+                obs_descriptors[cond_descriptor] = ['all_z'] * num_combs + obs_descriptors[cond_descriptor]
+            elif isinstance(obs_descriptors[cond_descriptor], np.ndarray):
+                if obs_descriptors[cond_descriptor].dtype.kind in ['U', 'S']:
+                    obs_descriptors[cond_descriptor] = np.concatenate(
+                        (np.array(['all_z'] * num_combs), obs_descriptors[cond_descriptor]))
+                elif obs_descriptors[cond_descriptor].dtype.kind in ['i', 'f']:
+                    if np.all(obs_descriptors[cond_descriptor]) >= 0:
+                        obs_descriptors[cond_descriptor] = np.concatenate(
+                            (np.array([-1] * num_combs), obs_descriptors[cond_descriptor]))
+                    else:
+                        obs_descriptors[cond_descriptor] = np.concatenate(
+                            (np.array([np.max(np.abs(obs_descriptors[cond_descriptor])) + 1] * num_combs),
+                             obs_descriptors[cond_descriptor]))
+                else:
+                    raise ValueError("cond_descriptor must be a list or np.ndarray of strings or numbers.")
             for desc in other_descriptors:  # fill out remaining obs_descriptors
-                obs_descriptors[desc] = other_obs_combs[desc] + obs_descriptors[desc]
+                if isinstance(obs_descriptors[desc], list):
+                    obs_descriptors[desc] = other_obs_combs[desc] + obs_descriptors[desc]
+                elif isinstance(obs_descriptors[desc], np.ndarray):
+                    # for these descriptors the values were taken from the existing ones,
+                    # so they should be of the same type
+                    obs_descriptors[desc] = np.concatenate(
+                        (np.array(other_obs_combs[desc]), obs_descriptors[desc]))
 
         if all_c_scale is not None:  # tune the value of c, insert as last pattern
             all_ones = np.ones((1, self.n_channel))
@@ -1035,20 +1056,39 @@ class FramedDataset(Dataset):
             c_val = mean_norm * all_c_scale / np.linalg.norm(all_ones_whitened)
             all_c_measurements = c_val * np.ones((num_combs, self.n_channel))
             measurements_list.append(all_c_measurements)
-            obs_descriptors[cond_descriptor].extend(['all_c'] * num_combs)
+            if isinstance(obs_descriptors[cond_descriptor], list):
+                obs_descriptors[cond_descriptor].extend(['all_c'] * num_combs)
+            elif isinstance(obs_descriptors[cond_descriptor], np.ndarray):
+                if obs_descriptors[cond_descriptor].dtype.kind in ['U', 'S']:
+                    obs_descriptors[cond_descriptor] = np.concatenate(
+                        (obs_descriptors[cond_descriptor], np.array(['all_c'] * num_combs)))
+                elif obs_descriptors[cond_descriptor].dtype.kind in ['i', 'f']:
+                    if np.all(obs_descriptors[cond_descriptor]) >= 0:
+                        obs_descriptors[cond_descriptor] = np.concatenate(
+                            (obs_descriptors[cond_descriptor], np.array([-2] * num_combs)))
+                    else:
+                        obs_descriptors[cond_descriptor] = np.concatenate(
+                            (obs_descriptors[cond_descriptor],
+                             np.array([np.max(np.abs(obs_descriptors[cond_descriptor])) + 1] * num_combs)))
+                else:
+                    raise ValueError("cond_descriptor must be a list or np.ndarray of strings or numbers.")
             for desc in other_descriptors:  # fill out remaining obs_descriptors
-                obs_descriptors[desc].extend(other_obs_combs[desc])
+                if isinstance(obs_descriptors[desc], list):
+                    obs_descriptors[desc].extend(other_obs_combs[desc])
+                elif isinstance(obs_descriptors[desc], np.ndarray):
+                    obs_descriptors[desc] = np.concatenate(
+                        (obs_descriptors[desc], np.array(other_obs_combs[desc])))
 
         self.measurements = np.vstack(measurements_list)
         if descriptors is None:
             descriptors = {}
-        descriptors['noise'] = [noise]
-        descriptors['is_framed'] = [True]
-        descriptors['cond_descriptor'] = [cond_descriptor]
-        descriptors['all_c_scale'] = [all_c_scale]
-        descriptors['include_all_zeros'] = [include_all_zeros]
-        descriptors['include_all_c'] = [all_c_scale is not None]
-        descriptors['n_framing_patterns'] = [int(include_all_zeros) + int(all_c_scale is not None)]
+        descriptors['noise'] = noise
+        descriptors['is_framed'] = True
+        descriptors['cond_descriptor'] = cond_descriptor
+        descriptors['all_c_scale'] = all_c_scale
+        descriptors['include_all_zeros'] = include_all_zeros
+        descriptors['include_all_c'] = all_c_scale is not None
+        descriptors['n_framing_patterns'] = int(include_all_zeros) + int(all_c_scale is not None)
         self.descriptors = parse_input_descriptor(descriptors)
         self.obs_descriptors = parse_input_descriptor(obs_descriptors)
         self.channel_descriptors = parse_input_descriptor(channel_descriptors)
@@ -1112,9 +1152,21 @@ class FramedDataset(Dataset):
                 n_cond (int): number of conditions.
         """
         framed_inds = []
-        cond_order = list(get_unique_unsorted(self.obs_descriptors[self.descriptors['cond_descriptor']]))
-        if 'all_z' in cond_order:
-            framed_inds.append(cond_order.index('all_z'))
-        if 'all_c' in cond_order:
-            framed_inds.append(cond_order.index('all_c'))
+        cond_descriptor = self.descriptors['cond_descriptor']
+        if (
+            isinstance(self.obs_descriptors[cond_descriptor], list) or
+            (isinstance(self.obs_descriptors[cond_descriptor], np.ndarray) and
+            self.obs_descriptors[cond_descriptor].dtype.kind in ['U', 'S'])
+        ):
+            cond_order = list(get_unique_unsorted(self.obs_descriptors[cond_descriptor]))
+            if 'all_z' in cond_order:
+                framed_inds.append(cond_order.index('all_z'))
+            if 'all_c' in cond_order:
+                framed_inds.append(cond_order.index('all_c'))
+        elif isinstance(self.obs_descriptors[cond_descriptor], np.ndarray) and self.obs_descriptors[cond_descriptor].dtype.kind in ['i', 'f']:
+            cond_order = list(get_unique_unsorted(self.obs_descriptors[cond_descriptor]))
+            if np.any(np.array(cond_order) == -1):
+                framed_inds.append(cond_order.index(-1))
+            if np.any(np.array(cond_order) == -2):
+                framed_inds.append(cond_order.index(-2))
         return framed_inds, len(cond_order)
