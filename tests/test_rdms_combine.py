@@ -2,7 +2,7 @@
 """
 # pylint: disable=import-outside-toplevel, no-self-use
 from unittest import TestCase
-from numpy import array, nan, isnan, mean, abs as _abs, diff
+from numpy import array, nan, isnan, mean, abs as _abs, diff, allclose
 from numpy.testing import assert_almost_equal, assert_array_equal
 from scipy.stats import pearsonr
 
@@ -91,6 +91,33 @@ class RdmsCombineTests(TestCase):
         common_pair = rescaled_rdms.dissimilarities[:, 3]
         rel_diff = _abs(diff(common_pair)/mean(common_pair))
         self.assertLess(rel_diff[0], 0.01)
+
+    def test_rescale_min_distance(self):
+        """Distances in radii with min_distance 0.4 give the same result
+        as distances in diameters with the default of 0.2
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import rescale
+        diameters = array([
+            [0.1, 0.5, nan, 0.9, nan, nan],
+            [nan, nan, nan, 0.8, 0.15, 1.0],
+        ])
+        in_diameters = rescale(RDMs(dissimilarities=diameters))
+        in_radii = rescale(RDMs(dissimilarities=diameters * 2),
+                           min_distance=0.4)
+        assert_almost_equal(in_radii.dissimilarities,
+                            in_diameters.dissimilarities)
+        assert_almost_equal(
+            in_radii.rdm_descriptors['rescalingWeights'],
+            in_diameters.rdm_descriptors['rescalingWeights'] * 4
+        )
+        ## without adjusting min_distance, the floor applies differently
+        unadjusted = rescale(RDMs(dissimilarities=diameters * 2))
+        self.assertFalse(allclose(
+            unadjusted.rdm_descriptors['rescalingWeights'],
+            in_diameters.rdm_descriptors['rescalingWeights'] * 4,
+            equal_nan=True
+        ))
 
     def test_rescale_max_iter(self):
         """rescale stops after max_iter iterations and warns that it

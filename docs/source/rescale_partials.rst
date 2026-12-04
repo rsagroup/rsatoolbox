@@ -28,6 +28,26 @@ Another is where each participant only takes part in a subset of conditions.
     meanRDM = rescaledPartials.mean(weights='rescalingWeights')
 
 
+Which weighting method?
+-----------------------
+
+The default, ``method='evidence'``, is meant for the trials of a Multiple
+Arrangements task. It follows Kriegeskorte & Mur (2012): with constant
+placement noise, a larger distance on screen is more reliable, so each
+dissimilarity is weighted by its square. Distances smaller than ``min_distance``
+are weighted as if they were that large, as items placed that close are
+within the placement noise. This assumes that all RDMs share a scale. Set
+``min_distance`` to match the units of the distances:
+
+- ``0.2`` (the default) for arena diameters, as in the original MATLAB code,
+- ``0.4`` for distances computed from Meadows positions, which are in arena
+  radii.
+
+For other partial RDMs, such as participants who each saw a subset of the
+conditions, use ``method='simple'`` (equal weights) or ``method='setsize'``
+(each RDM weighted by one over its number of pairs). With ``'evidence'``, an
+RDM in larger units would get more weight.
+
 How many iterations?
 --------------------
 
