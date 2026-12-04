@@ -92,6 +92,40 @@ class RdmsCombineTests(TestCase):
         rel_diff = _abs(diff(common_pair)/mean(common_pair))
         self.assertLess(rel_diff[0], 0.01)
 
+    def test_rescale_max_iter(self):
+        """rescale stops after max_iter iterations and warns that it
+        did not converge
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import rescale
+        partial_rdms = RDMs(
+            dissimilarities=array([
+                [  1,   2, nan,   3, nan, nan],
+                [nan, nan, nan,   4,   5, nan],
+            ])
+        )
+        with self.assertWarnsRegex(UserWarning, 'without converging'):
+            rescaled_rdms = rescale(partial_rdms, method='simple', max_iter=1)
+        common_pair = rescaled_rdms.dissimilarities[:, 3]
+        rel_diff = _abs(diff(common_pair)/mean(common_pair))
+        self.assertGreater(rel_diff[0], 0.1)
+
+    def test_rescale_converges_without_warning(self):
+        """With the default max_iter, rescale converges and does not warn
+        """
+        import warnings
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import rescale
+        partial_rdms = RDMs(
+            dissimilarities=array([
+                [  1,   2, nan,   3, nan, nan],
+                [nan, nan, nan,   4,   5, nan],
+            ])
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', UserWarning)
+            rescale(partial_rdms, method='simple')
+
     def test_mean_no_weights(self):
         """RDMs.mean() returns an RDMs with the nan omitted mean of the rdms
         """

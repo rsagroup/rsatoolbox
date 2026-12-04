@@ -26,3 +26,38 @@ Another is where each participant only takes part in a subset of conditions.
     rescaledPartials = rescale(partials, method='evidence')
     ## then we can take a weighted average:
     meanRDM = rescaledPartials.mean(weights='rescalingWeights')
+
+
+How many iterations?
+--------------------
+
+``rescale`` aligns the RDMs iteratively. By default it runs until the estimate
+stops changing (up to ``max_iter=1000`` iterations; it warns if it gets there
+without converging).
+
+In one situation it is better to stop early, with ``max_iter=5``. All three
+of these must apply:
+
+- a large share of pairs is never observed together, in any of the RDMs
+  (say, more than half; with a quarter or less it makes no difference),
+- the RDMs are noisy,
+- the RDMs already share a scale, for instance the trials of a Multiple
+  Arrangements task, where participants use the whole arena each time.
+
+The RDMs are then tied together only through a few shared pairs. Because they
+are noisy, they never agree exactly, and iterating amplifies these
+disagreements: the scales of the individual RDMs drift apart, and the average
+gets worse. A few iterations stay close to the starting point, where each RDM
+keeps its original scale.
+
+If the RDMs come at arbitrary scales, do not stop early: a few
+iterations leave them misaligned, and the average is clearly worse than with
+the default.
+
+Example settings for Multiple Arrangements task data:
+
+.. code-block:: python
+
+    from numpy import isnan
+    unobserved = isnan(partials.dissimilarities).all(axis=0).any()
+    rescaledPartials = rescale(partials, max_iter=5 if unobserved else 1000)
