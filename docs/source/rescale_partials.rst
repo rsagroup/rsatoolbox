@@ -39,9 +39,11 @@ are weighted as if they were that large, as items placed that close are
 within the placement noise. This assumes that all RDMs share a scale. Set
 ``min_distance`` to match the units of the distances:
 
-- ``0.2`` (the default) for arena diameters, as in the original MATLAB code,
+- ``0.2`` (the default) for arena diameters, as in the 2017 MATLAB
+  implementation,
 - ``0.4`` for distances computed from Meadows positions, which are in arena
-  radii.
+  radii (see the Meadows documentation on the
+  `Multiple Arrangement task <https://docs.meadows-research.com/tasks/multiple-arrangement/>`__).
 
 For other partial RDMs, such as participants who each saw a subset of the
 conditions, use ``method='simple'`` (equal weights) or ``method='setsize'``
@@ -80,4 +82,10 @@ Example settings for Multiple Arrangements task data:
 
     from numpy import isnan
     unobserved = isnan(partials.dissimilarities).all(axis=0).any()
-    rescaledPartials = rescale(partials, max_iter=5 if unobserved else 1000)
+    rescaledPartials = rescale(
+        partials,
+        # 0.4 for Meadows (positions in arena radii),
+        # 0.2 for the 2017 MATLAB implementation (arena diameters)
+        min_distance=0.4,
+        max_iter=5 if unobserved else 1000,
+    )

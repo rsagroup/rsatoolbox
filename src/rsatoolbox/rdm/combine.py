@@ -159,7 +159,7 @@ def rescale(rdms, method: str = 'evidence', threshold=1e-8,
         min_distance (float): For method 'evidence': dissimilarities
             smaller than this are weighted as if they were this large.
             Defaults to 0.2, for distances in arena diameters, as in the
-            original MATLAB code. Use 0.4 for distances computed from
+            2017 MATLAB implementation. Use 0.4 for distances computed from
             Meadows positions, which are in arena radii.
 
     Returns:
