@@ -194,6 +194,9 @@ def _mean(vectors: ndarray, weights: Optional[ndarray] = None) -> ndarray:
     if weights is None:
         weights = np.ones(vectors.shape)
         weights[np.isnan(vectors)] = np.nan
+    # a weight counts only where there is a value, e.g. not for an all-zero
+    # RDM, which becomes NaN when rescaled
+    weights = np.where(np.isnan(vectors), np.nan, weights)
     weighted_sum = np.nansum(vectors * weights, axis=0)
     return weighted_sum / np.nansum(weights, axis=0)
 

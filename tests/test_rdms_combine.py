@@ -2,7 +2,7 @@
 """
 # pylint: disable=import-outside-toplevel, no-self-use
 from unittest import TestCase
-from numpy import array, nan, isnan, mean, abs as _abs, diff, allclose
+from numpy import array, nan, isnan, mean, abs as _abs, diff, allclose, vstack
 from numpy.testing import assert_almost_equal, assert_array_equal
 from scipy.stats import pearsonr
 
@@ -193,6 +193,47 @@ class RdmsCombineTests(TestCase):
             array([[1.6667, 1.3333, nan, 3.6667, 5.0000, 6.0000]]),
             decimal=3
         )
+
+    def test_weighted_mean_ignores_weights_of_missing_values(self):
+        """Weights where the dissimilarity is missing do not count
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        partial_rdms = RDMs(
+            dissimilarities=array([
+                [  1,   2, nan,   3, nan, nan],
+                [  2,   1, nan,   4,   5,   6],
+            ])
+        )
+        weights = array([
+            [  1,   1,   1,   1,   1,   1],
+            [  2,   2,   2,   2,   2,   2],
+        ])
+        assert_almost_equal(
+            partial_rdms.mean(weights=weights).dissimilarities,
+            array([[1.6667, 1.3333, nan, 3.6667, 5.0000, 6.0000]]),
+            decimal=3
+        )
+
+    def test_rescale_ignores_all_zero_rdm(self):
+        """An RDM with all dissimilarities zero can not be scaled; it
+        does not change the average of the others
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import rescale
+        partial = array([
+            [  1,   2, nan,   3, nan, nan],
+            [nan, nan, nan,   4,   5,   6],
+        ])
+        zeros = array([[0, 0, nan, 0, nan, nan]])
+        for method in ('evidence', 'setsize', 'simple'):
+            expected = rescale(RDMs(partial), method=method,
+                               threshold=1e-20).mean(
+                weights='rescalingWeights')
+            actual = rescale(RDMs(vstack([partial, zeros])), method=method,
+                             threshold=1e-20).mean(
+                weights='rescalingWeights')
+            assert_almost_equal(actual.dissimilarities,
+                                expected.dissimilarities)
 
     def test_from_partials_based_on_list_of_rdms_objects(self):
         """In this case the complete list of conditions is determined
