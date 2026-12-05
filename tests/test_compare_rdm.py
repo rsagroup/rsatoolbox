@@ -292,22 +292,26 @@ class TestCompareRDMNaN(unittest.TestCase):
         result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
         assert np.all(result < 1)
 
-    def test_compare_cosine_cov_sk(self):
+    def test_compare_cosine_cov_default_v(self):
+        """Without v, the result equals that with the default V from get_v
+        (identity sigma_k), also when the RDMs contain NaNs"""
         from rsatoolbox.rdm.compare import compare_cosine_cov_weighted
         from rsatoolbox.rdm.compare import get_v
-        v = get_v(self.test_rdm1.n_cond, sigma_k=np.eye(6))
+        v = get_v(self.test_rdm1.n_cond)
         result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=None)
-        result_1D = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
-        result_2D = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
-        assert_array_almost_equal(result, result_1D)
-        assert_array_almost_equal(result, result_2D)
+        result_v = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
+        assert_array_almost_equal(result, result_v)
 
     def test_cosine_cov_consistency(self):
+        """The fast path (no V) and the explicit-V path give the same result
+        on NaN-reduced vectors"""
         from rsatoolbox.rdm.compare import _cosine_cov_weighted
         from rsatoolbox.rdm.compare import _cosine_cov_weighted_slow
         from rsatoolbox.rdm.compare import _parse_input_rdms
+        from rsatoolbox.rdm.compare import get_v
         vector1, vector2, nan_idx = _parse_input_rdms(self.test_rdm1, self.test_rdm2)
-        res_slow = _cosine_cov_weighted_slow(vector1, vector2, nan_idx=nan_idx)
+        v = get_v(self.test_rdm1.n_cond)
+        res_slow = _cosine_cov_weighted_slow(vector1, vector2, v=v, nan_idx=nan_idx)
         res = _cosine_cov_weighted(vector1, vector2, nan_idx=nan_idx)
         assert_array_almost_equal(res, res_slow)
 
