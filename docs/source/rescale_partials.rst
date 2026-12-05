@@ -13,11 +13,11 @@ Another is where each participant only takes part in a subset of conditions.
     from rsatoolbox.rdm.rdms import RDMs
     from rsatoolbox.rdm.combine import from_partials, rescale
     rdms1 = RDMs(
-        array(1, 2, 3),
+        array([1, 2, 3]),
         pattern_descriptors={'conds': ['a', 'b', 'c']}
     )
     rdms2 = RDMs(
-        array(6, 7, 8),
+        array([6, 7, 8]),
         pattern_descriptors={'conds': ['b', 'c', 'd']}
     )
     ## first, all rdms should have the same number of conditions, with NaNs for missing data
