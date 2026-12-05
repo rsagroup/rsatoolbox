@@ -176,7 +176,8 @@ class RdmsCombineTests(TestCase):
             dissimilarities=array([
                 [  1,   2, nan,   3, nan, nan],
                 [  2,   1, nan,   4,   5,   6],
-            ])
+            ]),
+            descriptors={'subj': 1}
         )
         weights = array([
             [  1,   1, nan,   1, nan, nan],
@@ -188,11 +189,13 @@ class RdmsCombineTests(TestCase):
             decimal=3
         )
         partial_rdms.rdm_descriptors['theWeights'] = weights
+        mean_rdm = partial_rdms.mean(weights='theWeights')
         assert_almost_equal(
-            partial_rdms.mean(weights='theWeights').dissimilarities,
+            mean_rdm.dissimilarities,
             array([[1.6667, 1.3333, nan, 3.6667, 5.0000, 6.0000]]),
             decimal=3
         )
+        self.assertEqual(mean_rdm.descriptors, {'subj': 1})
 
     def test_weighted_mean_ignores_weights_of_missing_values(self):
         """Weights where the dissimilarity is missing do not count

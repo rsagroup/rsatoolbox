@@ -500,14 +500,11 @@ class RDMs:
             `rsatoolbox.rdm.rdms.RDMs`: New RDMs object with one vector
         """
         if str(weights) in self.rdm_descriptors:
-            new_descriptors = {(k, v) for (k, v) in self.descriptors.items() if k != weights}
             weights = self.rdm_descriptors[weights]
-        else:
-            new_descriptors = deepcopy(self.descriptors)
         return RDMs(
             dissimilarities=np.array([_mean(self.dissimilarities, weights)]),
             dissimilarity_measure=self.dissimilarity_measure,
-            descriptors=new_descriptors,
+            descriptors=deepcopy(self.descriptors),
             pattern_descriptors=deepcopy(self.pattern_descriptors),
         )
 
