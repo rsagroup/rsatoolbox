@@ -21,7 +21,8 @@ from rsatoolbox.util.matrix import row_col_indicator_g, row_col_indicator_g_spar
 from rsatoolbox.util.rdm_utils import batch_to_matrices
 if TYPE_CHECKING:
     from numpy.typing import NDArray
-    from numpy import float64
+    from numpy import float64, ndarray
+    from scipy.sparse import spmatrix
     from rsatoolbox.rdm.rdms import RDMs
 
 
@@ -687,10 +688,10 @@ def _count_rank_tie(ranks):
 
 def get_v(
         n_cond: Optional[int] = None,
-        sigma_k: Optional[np.ndarray] = None,
+        sigma_k: Optional[ndarray] = None,
         rdm: Optional[RDMs] = None,
-        rdm_mask: Optional[np.ndarray] = None,
-):
+        rdm_mask: Optional[ndarray] = None,
+) -> spmatrix:
     """Estimates V, the variance-covariance matrix of the dissimilarity estimates.
 
     Args:
