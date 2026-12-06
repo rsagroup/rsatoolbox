@@ -471,7 +471,7 @@ def _cosine_cov_weighted(
     return cos
 
 
-def _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=None):
+def _cov_weighting(vector, nan_idx, use_sparse=None):
     """Transforms an array of RDM vectors in to representation
     in which the elements are isotropic. This is a stretched-out
     second moment matrix, with the diagonal elements appended.
@@ -508,22 +508,6 @@ def _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=None):
         mm = np.sum(vector_w * 2, axis=1, keepdims=True) / (n_cond * n_cond)
         # subtract the column and row means and add overall mean
         vector_w = vector_w - m @ sumI.T + mm
-        if sigma_k is not None:
-            if sigma_k.ndim == 1:
-                sigma_k_sqrt = np.sqrt(sigma_k)
-                vector_w /= rowI @ sigma_k_sqrt
-                vector_w /= colI @ sigma_k_sqrt
-            elif sigma_k.ndim == 2:
-                l_sigma_k = np.linalg.inv(np.linalg.cholesky(sigma_k))
-                Gs = np.empty((vector.shape[0], n_cond, n_cond))
-                for i_vec in range(vector.shape[0]):
-                    G = scipy.spatial.distance.squareform(
-                        vector_w[i_vec, :n_dist])
-                    np.fill_diagonal(G, vector_w[i_vec, n_dist:])
-                    Gs[i_vec] = G
-                # These two are the slow lines for this whitening
-                Gs = np.einsum('ij,mjk,lk->mil', l_sigma_k, Gs, l_sigma_k)
-                vector_w = rowI @ Gs @ colI.T  # np.einsum('ij,mjk,ik->mi', rowI, Gs, colI)
     else:
         nan_idx_ext = np.concatenate((nan_idx, np.ones(n_cond, bool)))
         sumI = sumI[np.where(nan_idx_ext)[0]]
@@ -544,13 +528,6 @@ def _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=None):
             vector_w = vector_w - (
                 vector_w
                 @ sumI @ np.linalg.inv(sumI.T @ (diag * sumI)) @ (diag * sumI).T)
-        if sigma_k is not None:
-            if sigma_k.ndim == 1:
-                sigma_k_sqrt = np.sqrt(sigma_k)
-                vector_w /= rowI[nan_idx_ext] @ sigma_k_sqrt
-                vector_w /= colI[nan_idx_ext] @ sigma_k_sqrt
-            elif sigma_k.ndim == 2:
-                raise ValueError('cannot handle sigma_k and nans')
     # Weight the off-diagnoal terms double
     vector_w[:, :n_dist] = vector_w[:, :n_dist] * np.sqrt(2)
     return vector_w

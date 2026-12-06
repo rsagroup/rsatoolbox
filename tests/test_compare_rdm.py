@@ -468,8 +468,8 @@ class TestCompareCov(unittest.TestCase):
         from rsatoolbox.rdm.compare import _cov_weighting
         vector = self.test_rdm1.get_vectors()
         nan_idx = ~np.isnan(vector).any(axis=0)
-        a = _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=True)
-        b = _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=False)
+        a = _cov_weighting(vector, nan_idx, use_sparse=True)
+        b = _cov_weighting(vector, nan_idx, use_sparse=False)
         assert_array_almost_equal(a, b)
 
     def test_cov_weighting_sparse_nan(self):
@@ -478,6 +478,6 @@ class TestCompareCov(unittest.TestCase):
         vector[0, 3] = np.nan
         nan_idx = ~np.isnan(vector).any(axis=0)
         vector = vector[:, nan_idx]
-        b = _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=False)
-        a = _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=True)
+        b = _cov_weighting(vector, nan_idx, use_sparse=False)
+        a = _cov_weighting(vector, nan_idx, use_sparse=True)
         assert_array_almost_equal(a, b)
