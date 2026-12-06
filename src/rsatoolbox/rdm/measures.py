@@ -62,7 +62,7 @@ class Crossnobis(DissimilarityMeasure):
 
 @dataclass(frozen=True)
 class Minkowski(DissimilarityMeasure):
-    """Minkowski distance: the sum over channels of |x - y| ** degree,
+    """Minkowski distance: the sum over channels of ``|x - y| ** degree``,
     by default followed by the root of that degree
 
     Args:
