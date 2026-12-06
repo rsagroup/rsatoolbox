@@ -2,8 +2,10 @@
 Tests for Framed RSA
 """
 import unittest
+from unittest import expectedFailure
 import rsatoolbox.data as rsd
 import numpy as np
+from numpy.testing import assert_allclose
 
 
 class TestFramedDataset(unittest.TestCase):
@@ -321,3 +323,75 @@ class TestFramedDataset(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'one to one'):
             rsd.FramedDataset(self.patterns_orig[:2], obs_descriptors={'stim': [[1], ['1']]},
                               cond_descriptor='stim')
+
+    def test_mean_from_framed_rdm(self):
+        """Each pattern's mean activation can be recovered from the framed RDM
+
+        Recovering the means is what framing adds to an ordinary RDM. The test frames
+        four noise-free patterns and computes their Euclidean RDM. For each pattern, it
+        computes the mean from three distances: pattern to all-zero, pattern to all-c,
+        and all-zero to all-c (framed RSA preprint, Eq. 8). The result must equal the
+        pattern's actual mean.
+        """
+        from rsatoolbox.data import FramedDataset
+        from rsatoolbox.rdm import calc_rdm
+        patterns = self.rng.random((4, self.n_channel))
+        ds = FramedDataset(patterns, obs_descriptors={'stim': np.arange(4)},
+                           cond_descriptor='stim')
+        rdm = calc_rdm(ds, method='euclidean', descriptor='stim')
+        d = rdm.get_matrices()[0]
+        labels = list(rdm.pattern_descriptors['stim'])
+        i_z, i_c = labels.index('all_z'), labels.index('all_c')
+        # the value c of the all-c pattern: d(0,c) = n * c^2 / n = c^2
+        c = np.sqrt(d[i_z, i_c])
+        for s, pattern in enumerate(patterns):
+            i_s = labels.index(str(s))  # FramedDataset stores condition labels as strings
+            # Eq. 8 divides by 2nc; calc_rdm has already divided the distances by n
+            mean = (d[i_z, i_c] + d[i_z, i_s] - d[i_s, i_c]) / (2 * c)
+            self.assertAlmostEqual(mean, pattern.mean())
+
+    def test_all_c_whitened_norm(self):
+        """With a noise precision matrix, the all-c pattern is as large as the average
+        pattern after whitening
+
+        Tying the size of c to the patterns makes the frame independent of the
+        measurement units and the number of channels; with a noise precision matrix,
+        sizes are measured after whitening (framed RSA preprint, pp. 6-7). The test
+        frames four patterns with a diagonal precision matrix, so whitening scales each
+        channel by the square root of its precision. It checks that the all-c pattern
+        has the same value in every channel, and that its whitened norm equals the mean
+        whitened norm of the patterns (the default all_c_scale=1).
+        """
+        from rsatoolbox.data import FramedDataset
+        patterns = self.patterns_orig[:4]
+        noise = np.diag(np.linspace(0.5, 2, self.n_channel))
+        ds = FramedDataset(
+            patterns,
+            obs_descriptors={'stim': np.arange(4)},
+            cond_descriptor='stim',
+            noise=noise,
+        )
+        all_c = ds.subset_obs('stim', 'all_c').measurements[0]
+        whitening = np.sqrt(np.diag(noise))  # per channel, as the noise is diagonal
+        assert_allclose(all_c, all_c[0])
+        mean_pattern_norm = np.mean(np.linalg.norm(patterns * whitening, axis=1))
+        all_c_norm = np.linalg.norm(all_c * whitening)
+        assert_allclose(all_c_norm, mean_pattern_norm)
+
+    @expectedFailure
+    def test_whitened_self_comparison(self):
+        """A framed RDM compared with itself using the framed V (frame-aware
+        sigma_k and the RDM's own distances, with and without the frame mask)
+        gives similarity 1 for both whitened comparators
+
+        Currently fails: the distance between the all-zero and all-c patterns
+        has zero variance, so V has an all-zero row and the result is NaN.
+        """
+        from rsatoolbox.rdm import calc_rdm, compare, get_v
+        ds = self.dataset_full
+        rdm = calc_rdm(ds, method='crossnobis', descriptor='stim', cv_descriptor='fold')
+        sigma_k = ds.get_sigmak()
+        for mask in [None, ds.get_framed_rdm_mask()]:
+            v = get_v(rdm.n_cond, sigma_k=sigma_k, rdm=rdm, rdm_mask=mask)
+            for method in ['cosine_cov', 'corr_cov']:
+                assert_allclose(compare(rdm, rdm, method=method, v=v), 1)
