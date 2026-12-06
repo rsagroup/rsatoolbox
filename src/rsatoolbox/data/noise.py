@@ -8,7 +8,7 @@ either the residuals (temporal based precision matrix) or of the measurements
 
 from collections.abc import Iterable
 import numpy as np
-from rsatoolbox.data import average_dataset_by
+from rsatoolbox.data.computations import average_dataset_by
 from rsatoolbox.util.data_utils import get_unique_inverse
 from scipy.linalg import sqrtm
 
