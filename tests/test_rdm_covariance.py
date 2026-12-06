@@ -95,6 +95,50 @@ class TestGetV(TestCase):
         assert_array_almost_equal(get_v(3, rdm=euclidean).toarray(),
                                   get_v(3, rdm=crossnobis).toarray())
 
+    def test_n_cond_from_rdm(self):
+        """Given an RDM, n_cond may be left out: it is taken from the RDM"""
+        from rsatoolbox.rdm import RDMs, get_v
+        rdm = RDMs(
+            np.array([[1., 2, 3]]),
+            dissimilarity_measure='crossnobis',
+            descriptors={'n_fold': 3},
+        )
+        assert_array_almost_equal(get_v(rdm=rdm).toarray(), get_v(3, rdm=rdm).toarray())
+
+    def test_rdm_without_n_fold(self):
+        """An RDM without n_fold is an error
+
+        The signal term needs the number of independent measurements per condition.
+        Crossvalidated RDMs record it as n_fold; others, like this Euclidean one,
+        don't.
+        """
+        from rsatoolbox.rdm import RDMs, get_v
+        rdm = RDMs(np.array([[1., 2, 3]]), dissimilarity_measure='squared euclidean')
+        with self.assertRaises(ValueError):
+            get_v(3, rdm=rdm)
+
+    def test_several_rdms_warns(self):
+        """An RDMs object with several RDMs gives a warning, and only the first is used
+
+        The warning says how many RDMs were passed and that only the first is used.
+        """
+        from rsatoolbox.rdm import RDMs, get_v
+        rdms = RDMs(
+            np.array([[1., 2, 3], [4, 5, 6]]),
+            dissimilarity_measure='crossnobis',
+            descriptors={'n_fold': 3},
+        )
+        first = RDMs(
+            np.array([[1., 2, 3]]),
+            dissimilarity_measure='crossnobis',
+            descriptors={'n_fold': 3},
+        )
+        with self.assertWarns(UserWarning) as warning:
+            v = get_v(3, rdm=rdms)
+        self.assertIn('2 RDMs', str(warning.warning))
+        self.assertIn('only uses the first', str(warning.warning))
+        assert_array_almost_equal(v.toarray(), get_v(3, rdm=first).toarray())
+
     def test_rdm_mask(self):
         """rdm_mask (n_cond x n_cond; 1 = use, 0 = ignore) treats the ignored distances
         as zero in the signal term
