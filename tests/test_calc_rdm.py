@@ -387,6 +387,25 @@ class TestCalcRDM(unittest.TestCase):
             np.unique(self.test_data.obs_descriptors['conds']),
         )
 
+    def test_calc_minkowski(self):
+        """Minkowski distances for three patterns with hand-computable values
+
+        The pairwise differences of the patterns (0, 0), (1, 2) and (3, 0) are
+        (1, 2), (3, 0) and (2, -2). The test computes the distances for degree 1,
+        for the default (degree 2 with the root, i.e. the Euclidean distance) and
+        for degree 3 without the root, and compares them with the sums of the
+        absolute differences raised to that degree.
+        """
+        from rsatoolbox.data import Dataset
+        from rsatoolbox.rdm import calc_rdm
+        ds = Dataset(np.array([[0., 0], [1, 2], [3, 0]]))
+        degree_1 = calc_rdm(ds, method='minkowski', degree=1)
+        default = calc_rdm(ds, method='minkowski')
+        degree_3_no_root = calc_rdm(ds, method='minkowski', degree=3, root=False)
+        assert_array_almost_equal(degree_1.dissimilarities, [[3, 3, 4]])
+        assert_array_almost_equal(default.dissimilarities, [[np.sqrt(5), 3, np.sqrt(8)]])
+        assert_array_almost_equal(degree_3_no_root.dissimilarities, [[9, 27, 16]])
+
 
 class TestCalcRDMMovie(unittest.TestCase):
 
