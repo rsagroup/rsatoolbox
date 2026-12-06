@@ -4,9 +4,9 @@
 Collection of different utility Matrices
 """
 
-from typing import List, Optional
+from typing import List
 import numpy as np
-from scipy.sparse import coo_matrix, csr_matrix, spmatrix
+from scipy.sparse import coo_matrix, csr_matrix
 
 
 def indicator(index_vector, positive=False):
@@ -200,20 +200,6 @@ def row_col_indicator_g_sparse(n_cond, dtype=np.int8, index_dtype=np.int64):
     row_i_sparse = csr_matrix((sparse_data, (sparse_row_coords, row_i_col_coords)), shape=shape)
     col_i_sparse = csr_matrix((sparse_data, (sparse_row_coords, col_i_col_coords)), shape=shape)
     return (row_i_sparse, col_i_sparse)
-
-
-def get_v(n_cond: int, sigma_k: Optional[spmatrix]) -> spmatrix:
-    """ get the rdm covariance from sigma_k """
-    # calculate Xi
-    c_mat = pairwise_contrast_sparse(np.arange(n_cond))
-    if sigma_k is None:
-        xi = c_mat @ c_mat.transpose()
-    else:
-        sigma_k = csr_matrix(sigma_k)
-        xi = c_mat @ sigma_k @ c_mat.transpose()
-    # calculate V
-    v = xi.multiply(xi).tocsc()
-    return v
 
 
 def _row_col_indicator(row_i, col_i, n_cond):

@@ -7,8 +7,7 @@ Parameter fitting methods for models
 import numpy as np
 import scipy.optimize as opt
 import scipy.sparse
-from rsatoolbox.rdm import compare
-from rsatoolbox.util.matrix import get_v
+from rsatoolbox.rdm import compare, get_v
 from rsatoolbox.util.pooling import pool_rdm
 from rsatoolbox.util.rdm_utils import _parse_nan_vectors
 
