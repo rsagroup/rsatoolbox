@@ -498,6 +498,30 @@ class TestCalcRDM(unittest.TestCase):
         self.assertEqual(degree_3_no_root.dissimilarity_measure, 'minkowski')
         self.assertEqual(degree_3_no_root.descriptors, {'degree': 3, 'root': False})
 
+    def test_calc_labels(self):
+        """The RDMs of each method are labelled with their dissimilarity measure;
+        the labels of the Euclidean and Mahalanobis distances say that they are
+        squared.
+        
+        This is to pin the current labels pre #461; not to be taken as a statement 
+        on their validity.
+        """
+        from rsatoolbox.rdm import calc_rdm
+        labels = {
+            'euclidean': 'squared euclidean',
+            'correlation': 'correlation',
+            'mahalanobis': 'squared mahalanobis',
+            'crossnobis': 'crossnobis',
+            'poisson': 'poisson',
+            'poisson_cv': 'poisson_cv',
+            'minkowski': 'minkowski',
+        }
+        for method, label in labels.items():
+            with self.subTest(method=method):
+                rdm = calc_rdm(self.test_data, method=method, descriptor='conds',
+                               cv_descriptor='fold', noise=np.eye(5))
+                self.assertEqual(rdm.dissimilarity_measure, label)
+
 
 class TestCalcRDMMovie(unittest.TestCase):
 

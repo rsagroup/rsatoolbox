@@ -308,6 +308,15 @@ class TestCalcUnbalancedRDM(unittest.TestCase):
         self.assertEqual(new.descriptors['prior_lambda'], 2)
         self.assertEqual(new.descriptors['prior_weight'], 0.5)
 
+    def test_calc_labels(self):
+        """The RDMs are labelled with the name of the method"""
+        from rsatoolbox.rdm import calc_rdm_unbalanced
+        for method in ALL_METHODS:
+            with self.subTest(method=method):
+                rdm = calc_rdm_unbalanced(self.test_data, method=method, descriptor='conds',
+                                          cv_descriptor='fold', noise=np.eye(5))
+                self.assertEqual(rdm.dissimilarity_measure, method)
+
     def test_calc_poisson_cv(self):
         rdm = rsr.calc_rdm_unbalanced(
             self.test_data,
