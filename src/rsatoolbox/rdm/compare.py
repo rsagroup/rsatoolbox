@@ -7,7 +7,6 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Union
 import numpy as np
 import scipy.stats
-import warnings
 from scipy import linalg
 from scipy import sparse
 from scipy.optimize import minimize
@@ -69,6 +68,11 @@ def compare(
             Variance-covariance matrix of the dissimilarity estimates, calculated using get_v.
             Used only for methods 'corr_cov' and 'cosine_cov'.
 
+        sigma_k (numpy.ndarray):
+            Noise covariance between the conditions, from which V is computed
+            with get_v. Used only for methods 'corr_cov' and 'cosine_cov';
+            pass either sigma_k or v, not both.
+
     Returns:
         numpy.ndarray: dist:
             pariwise similarities between the RDMs from the RDMs objects
@@ -86,16 +90,16 @@ def compare(
     elif method == 'rho-a':
         sim = compare_rho_a(rdm1, rdm2)
     elif method == 'corr_cov':
-        if v is None and sigma_k is not None:
+        if sigma_k is not None:
+            if v is not None:
+                raise ValueError('Pass either sigma_k or v, not both')
             v = get_v(rdm1.n_cond, sigma_k=sigma_k)
-            warnings.warn(
-                'Input of sigma_k is deprecated, please precompute v using get_v instead')
         sim = compare_correlation_cov_weighted(rdm1, rdm2, v=v)
     elif method == 'cosine_cov':
-        if v is None and sigma_k is not None:
+        if sigma_k is not None:
+            if v is not None:
+                raise ValueError('Pass either sigma_k or v, not both')
             v = get_v(rdm1.n_cond, sigma_k=sigma_k)
-            warnings.warn(
-                'Input of sigma_k is deprecated, please precompute v using get_v instead')
         sim = compare_cosine_cov_weighted(rdm1, rdm2, v=v)
     elif method == 'neg_riem_dist':
         sim = compare_neg_riemannian_distance(rdm1, rdm2, sigma_k=sigma_k)
