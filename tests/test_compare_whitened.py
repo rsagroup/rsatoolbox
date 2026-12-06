@@ -33,3 +33,15 @@ class TestCompareWhitened(TestCase):
             assert_array_almost_equal(
                 compare(rdms1, rdms2, method=method, sigma_k=sigma_k),
                 compare(rdms1, rdms2, method=method, v=v))
+
+    def test_sigma_k_and_v_together(self):
+        """Passing both sigma_k and v is an error
+
+        The two describe the same noise model in different forms. If both
+        are given, it's unclear which one should be used.
+        """
+        from rsatoolbox.rdm import RDMs, compare, get_v
+        rdms = RDMs(np.random.default_rng(0).random((2, 6)))
+        for method in ['corr_cov', 'cosine_cov']:
+            with self.assertRaises(ValueError):
+                compare(rdms, rdms, method=method, sigma_k=np.eye(4), v=get_v(4))

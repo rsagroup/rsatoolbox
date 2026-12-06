@@ -1,6 +1,7 @@
 """Tests for the model fitters in rsatoolbox.model.fitter
 """
 from unittest import TestCase
+import warnings
 import numpy as np
 from numpy.testing import assert_array_almost_equal
 
@@ -34,3 +35,23 @@ class TestFitter(TestCase):
             fit_regress(model, data, method='corr_cov', sigma_k=sigma_k),
             fit_optimize(model, data, method='corr_cov', sigma_k=sigma_k),
             decimal=2)
+
+    def test_optimize_with_sigma_k_without_warning(self):
+        """Fitting with a sigma_k emits no warning
+
+        fit_optimize compares the prediction with the data at every step of
+        its search, so a warning in that comparison would reach the user many
+        times, without the user having chosen anything that causes it.
+        Should compare's sigma_k argument be deprecated, the fitters would
+        need to compute V themselves and pass it to compare, for this test to
+        keep passing.
+        """
+        from rsatoolbox.model import ModelWeighted
+        from rsatoolbox.model.fitter import fit_optimize
+        from rsatoolbox.rdm import RDMs
+        rng = np.random.default_rng(0)
+        model = ModelWeighted('weighted', RDMs(rng.random((2, 15))))
+        data = RDMs(rng.random((3, 15)))
+        with warnings.catch_warnings():
+            warnings.simplefilter('error')
+            fit_optimize(model, data, method='corr_cov', sigma_k=np.eye(6))
