@@ -18,6 +18,8 @@ from rsatoolbox.rdm.rdms import concat
 from rsatoolbox.util.data_utils import get_unique_inverse
 from rsatoolbox.util.matrix import row_col_indicator_rdm
 from rsatoolbox.util.build_rdm import _build_rdms
+from rsatoolbox.rdm.measures import DissimilarityMeasure, Poisson, PoissonCV
+from rsatoolbox.rdm.measures import _resolve_method
 from rsatoolbox.cengine.similarity import calc_one, calc
 
 if TYPE_CHECKING:
@@ -26,9 +28,10 @@ if TYPE_CHECKING:
     SingleOrMultiDataset = Union[DatasetBase, List[DatasetBase]]
 
 
-def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
+def calc_rdm_unbalanced(dataset: SingleOrMultiDataset,
+                        method: Union[str, DissimilarityMeasure] = 'euclidean',
                         descriptor=None, noise=None, cv_descriptor=None,
-                        prior_lambda=1, prior_weight=0.1,
+                        prior_lambda=None, prior_weight=None,
                         weighting='number', enforce_same=False,
                         progress_bar=False) -> RDMs:
     """
@@ -37,8 +40,9 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
     Args:
         dataset (rsatoolbox.data.dataset.DatasetBase):
             The dataset the RDM is computed from
-        method (String):
-            a description of the dissimilarity measure (e.g. 'euclidean')
+        method (String or DissimilarityMeasure):
+            the dissimilarity measure: its name (e.g. 'euclidean'), or
+            Poisson(...) or PoissonCV(...) to set the priors
         descriptor (String):
             obs_descriptor used to define the rows/columns of the RDM
         noise (numpy.ndarray):
@@ -46,11 +50,19 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
             precision matrix used to calculate the RDM
             used only for Mahalanobis and Crossnobis estimators
             defaults to an identity matrix, i.e. euclidean distance
+        cv_descriptor (String):
+            obs_descriptor that defines the crossvalidation folds
+        prior_lambda (float):
+            deprecated; use method=Poisson(prior_lambda=...) or PoissonCV(...)
+        prior_weight (float):
+            deprecated; use method=Poisson(prior_weight=...) or PoissonCV(...)
 
     Returns:
         rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
 
     """
+    name, measure = _resolve_method(method, prior_lambda, prior_weight)
+    method = name if measure is None else measure
     if isinstance(dataset, Iterable):
         rdms = []
         if progress_bar:
@@ -60,7 +72,6 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
                 rdms.append(calc_rdm_unbalanced(
                     dat, method=method, descriptor=descriptor,
                     cv_descriptor=cv_descriptor,
-                    prior_lambda=prior_lambda, prior_weight=prior_weight,
                     weighting=weighting, enforce_same=enforce_same))
             elif is_precision_matrix(noise):
                 rdms.append(calc_rdm_unbalanced(
@@ -68,7 +79,6 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
                     descriptor=descriptor,
                     noise=noise,
                     cv_descriptor=cv_descriptor,
-                    prior_lambda=prior_lambda, prior_weight=prior_weight,
                     weighting=weighting, enforce_same=enforce_same))
             elif isinstance(noise, Iterable):
                 rdms.append(calc_rdm_unbalanced(
@@ -76,7 +86,6 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
                     descriptor=descriptor,
                     noise=noise[i_dat],
                     cv_descriptor=cv_descriptor,
-                    prior_lambda=prior_lambda, prior_weight=prior_weight,
                     weighting=weighting, enforce_same=enforce_same))
         rdm = concat(rdms)
     else:
@@ -84,7 +93,7 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
             dataset = deepcopy(dataset)
             dataset.obs_descriptors['index'] = np.arange(dataset.n_obs)
             descriptor = 'index'
-        if method == 'crossnobis' or method == 'poisson_cv':
+        if name == 'crossnobis' or name == 'poisson_cv':
             if cv_descriptor is None:
                 if 'index' not in dataset.obs_descriptors.keys():
                     dataset.obs_descriptors['index'] = np.arange(dataset.n_obs)
@@ -105,19 +114,19 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
             )
             cv_desc_int = indices.astype(np.int64)
             crossval = 1
-        if method == 'euclidean':
+        if name == 'euclidean':
             method_idx = 1
-        elif method == 'correlation':
+        elif name == 'correlation':
             method_idx = 2
-        elif method in ['mahalanobis', 'crossnobis']:
+        elif name in ['mahalanobis', 'crossnobis']:
             if np.all(np.isfinite(dataset.measurements)):
                 method_idx = 5 # mahalanobis without nan handling
             else:
                 method_idx = 3 # mahalanobis with nan handling
-        elif method in ['poisson', 'poisson_cv']:
+        elif name in ['poisson', 'poisson_cv']:
             method_idx = 4
         else:
-            raise ValueError(f'Unknown method: {method}')
+            raise ValueError(f'Unknown method: {name}')
         if weighting == 'equal':
             weight_idx = 0
         else:
@@ -127,12 +136,14 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
             raise NotImplementedError(
                 'As "noise", pass None or a single '
                 'n_channel x n_channel precision matrix.')
+        # the priors only affect the Poisson measures
+        poisson = measure if isinstance(measure, (Poisson, PoissonCV)) else Poisson()
         rdm = calc(
             ensure_double(dataset.measurements),
             cond_indices_int,
             cv_desc_int, len(unique_cond),
             method_idx, noise,
-            prior_lambda, prior_weight,
+            poisson.prior_lambda, poisson.prior_weight,
             weight_idx, crossval)
         self_sim = rdm[:len(unique_cond)]
         rdm = rdm[len(unique_cond):]
@@ -140,8 +151,11 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset, method='euclidean',
         rdm = np.array(rdm)
         self_sim = np.array(self_sim)
         rdm = row_idx @ self_sim + col_idx @ self_sim - 2 * rdm
-        rdm = _build_rdms(rdm, dataset, method, descriptor, unique_cond,
+        rdm = _build_rdms(rdm, dataset, name, descriptor, unique_cond,
                           cv_descriptor, noise)
+        if isinstance(measure, (Poisson, PoissonCV)):
+            rdm.descriptors.update(prior_lambda=measure.prior_lambda,
+                                   prior_weight=measure.prior_weight)
     return rdm
 
 

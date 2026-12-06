@@ -17,6 +17,10 @@ from .calc import calc_rdm_mahalanobis
 from .calc import calc_rdm_crossnobis
 from .calc import calc_rdm_correlation
 from .calc_unbalanced import calc_rdm_unbalanced
+from .measures import DissimilarityMeasure
+from .measures import Minkowski
+from .measures import Poisson
+from .measures import PoissonCV
 from .compare import compare
 from .compare import compare_correlation
 from .compare import compare_cosine

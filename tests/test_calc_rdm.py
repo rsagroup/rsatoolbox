@@ -302,17 +302,75 @@ class TestCalcRDM(unittest.TestCase):
             (e, e^2)      e(e - 1)
 
         The default priors would give different distances, so the test also checks
-        that the priors passed to calc_rdm are used.
+        that the priors passed to calc_rdm are used. The RDMs keep 'poisson' as
+        their measure and the priors as descriptors.
         """
         from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.rdm import calc_rdm, Poisson
         e = np.e
         ds = Dataset(np.array([
             [1., 1],
             [2 * e - 1, 2 * e - 1],
             [2 * e**2 - 1, 2 * e**2 - 1]]))
-        rdm = calc_rdm(ds, method='poisson', prior_lambda=1, prior_weight=1)
+        rdm = calc_rdm(ds, method=Poisson(prior_lambda=1, prior_weight=1))
         assert_array_almost_equal(rdm.dissimilarities, [[e - 1, 2 * (e**2 - 1), e * (e - 1)]])
+        self.assertEqual(rdm.dissimilarity_measure, 'poisson')
+        self.assertEqual(rdm.descriptors, {'prior_lambda': 1, 'prior_weight': 1})
+
+    def test_calc_method_name_uses_default_parameters(self):
+        """Passing the name of a measure that has parameters gives the same RDM
+        as passing its object with the default parameters"""
+        from rsatoolbox.rdm import calc_rdm, Minkowski, Poisson, PoissonCV
+        for name, measure in [('minkowski', Minkowski()),
+                              ('poisson', Poisson()),
+                              ('poisson_cv', PoissonCV())]:
+            with self.subTest(method=name):
+                by_name = calc_rdm(
+                    self.test_data, method=name, descriptor='conds', cv_descriptor='fold')
+                by_object = calc_rdm(
+                    self.test_data, method=measure, descriptor='conds', cv_descriptor='fold')
+                assert_array_equal(by_name.dissimilarities, by_object.dissimilarities)
+
+    def test_calc_poisson_cv_priors(self):
+        """PoissonCV passes its priors on: the RDM equals that of
+        calc_rdm_poisson_cv with the same priors"""
+        from rsatoolbox.rdm import calc_rdm, PoissonCV
+        from rsatoolbox.rdm.calc import calc_rdm_poisson_cv
+        rdm = calc_rdm(
+            self.test_data,
+            method=PoissonCV(prior_lambda=2, prior_weight=0.5),
+            descriptor='conds',
+            cv_descriptor='fold',
+        )
+        direct = calc_rdm_poisson_cv(
+            self.test_data,
+            descriptor='conds',
+            prior_lambda=2,
+            prior_weight=0.5,
+            cv_descriptor='fold',
+        )
+        assert_array_almost_equal(rdm.dissimilarities, direct.dissimilarities)
+
+    def test_calc_poisson_deprecated_priors(self):
+        """The priors as separate arguments still work, with a DeprecationWarning,
+        and give the same RDM as Poisson or PoissonCV with those priors"""
+        from rsatoolbox.rdm import calc_rdm, Poisson, PoissonCV
+        for name, measure in [('poisson', Poisson(prior_lambda=2, prior_weight=0.5)),
+                              ('poisson_cv', PoissonCV(prior_lambda=2, prior_weight=0.5))]:
+            with self.subTest(method=name):
+                with self.assertWarns(DeprecationWarning):
+                    old = calc_rdm(self.test_data, method=name, descriptor='conds',
+                                   cv_descriptor='fold', prior_lambda=2, prior_weight=0.5)
+                new = calc_rdm(self.test_data, method=measure, descriptor='conds',
+                               cv_descriptor='fold')
+                assert_array_almost_equal(old.dissimilarities, new.dissimilarities)
+
+    def test_calc_poisson_priors_given_twice(self):
+        """Priors given both in the Poisson object and as separate arguments
+        raise a ValueError"""
+        from rsatoolbox.rdm import calc_rdm, Poisson
+        with self.assertRaises(ValueError):
+            calc_rdm(self.test_data, method=Poisson(), prior_lambda=2)
 
     def test_calc_crossnobis_sorting(self):
         """check that sorting the data does not change results
@@ -425,17 +483,20 @@ class TestCalcRDM(unittest.TestCase):
         (1, 2), (3, 0) and (2, -2). The test computes the distances for degree 1,
         for the default (degree 2 with the root, i.e. the Euclidean distance) and
         for degree 3 without the root, and compares them with the sums of the
-        absolute differences raised to that degree.
+        absolute differences raised to that degree. The RDMs keep 'minkowski' as
+        their measure and the parameters as descriptors.
         """
         from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.rdm import calc_rdm, Minkowski
         ds = Dataset(np.array([[0., 0], [1, 2], [3, 0]]))
-        degree_1 = calc_rdm(ds, method='minkowski', degree=1)
+        degree_1 = calc_rdm(ds, method=Minkowski(degree=1))
         default = calc_rdm(ds, method='minkowski')
-        degree_3_no_root = calc_rdm(ds, method='minkowski', degree=3, root=False)
+        degree_3_no_root = calc_rdm(ds, method=Minkowski(degree=3, root=False))
         assert_array_almost_equal(degree_1.dissimilarities, [[3, 3, 4]])
         assert_array_almost_equal(default.dissimilarities, [[np.sqrt(5), 3, np.sqrt(8)]])
         assert_array_almost_equal(degree_3_no_root.dissimilarities, [[9, 27, 16]])
+        self.assertEqual(degree_3_no_root.dissimilarity_measure, 'minkowski')
+        self.assertEqual(degree_3_no_root.descriptors, {'degree': 3, 'root': False})
 
 
 class TestCalcRDMMovie(unittest.TestCase):
@@ -561,6 +622,19 @@ class TestCalcRDMMovie(unittest.TestCase):
             noise=noise,
         )
         assert rdm.n_cond == 5
+
+    def test_calc_rdm_movie_poisson_object(self):
+        """A Poisson object is passed on to the RDM of every time point; the movie
+        keeps 'poisson' as its measure and the priors as descriptors"""
+        from rsatoolbox.rdm import calc_rdm_movie, Poisson
+        rdm = calc_rdm_movie(
+            self.test_data_time_balanced,
+            method=Poisson(prior_lambda=2, prior_weight=0.5),
+            descriptor='conds',
+        )
+        self.assertEqual(rdm.dissimilarity_measure, 'poisson')
+        self.assertEqual(rdm.descriptors['prior_lambda'], 2)
+        self.assertEqual(rdm.descriptors['prior_weight'], 0.5)
 
     def test_calc_rdm_movie_binned(self):
         time = self.test_data_time.time_descriptors['time']
