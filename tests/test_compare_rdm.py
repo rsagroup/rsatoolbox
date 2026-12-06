@@ -315,6 +315,18 @@ class TestCompareRDMNaN(unittest.TestCase):
         res = _cosine_cov_weighted(vector1, vector2, nan_idx=nan_idx)
         assert_array_almost_equal(res, res_slow)
 
+    def test_cosine_cov_weighted_slow_requires_v(self):
+        """The explicit-V path requires V
+
+        This path is for a V supplied by the caller. For the default V,
+        _cosine_cov_weighted uses the faster equivalent computation instead.
+        """
+        from rsatoolbox.rdm.compare import _cosine_cov_weighted_slow
+        from rsatoolbox.rdm.compare import _parse_input_rdms
+        vector1, vector2, nan_idx = _parse_input_rdms(self.test_rdm1, self.test_rdm2)
+        with self.assertRaises(TypeError):
+            _cosine_cov_weighted_slow(vector1, vector2, nan_idx=nan_idx)
+
     def test_compare_correlation(self):
         from rsatoolbox.rdm.compare import compare_correlation
         result = compare_correlation(self.test_rdm1, self.test_rdm1)

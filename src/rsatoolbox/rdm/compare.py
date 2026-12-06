@@ -388,7 +388,7 @@ def _all_combinations(vectors1, vectors2, func, *args, **kwargs):
     return value
 
 
-def _cosine_cov_weighted_slow(vector1, vector2, v=None, nan_idx=None):
+def _cosine_cov_weighted_slow(vector1, vector2, v, nan_idx=None):
     """computes the cosine similarities between two sets of vectors
     after whitening by their covariance.
 
@@ -397,8 +397,12 @@ def _cosine_cov_weighted_slow(vector1, vector2, v=None, nan_idx=None):
             first vectors (2D)
         vector1 (numpy.ndarray):
             second vectors (2D)
-        sigma_k (Matrix):
-            optional, covariance between pattern estimates
+        v (numpy.ndarray or scipy.sparse.spmatrix):
+            variance-covariance matrix of the dissimilarity estimates, for the
+            full RDM vectors (before NaN entries were removed), as computed
+            by get_v. Required: this path is for a V supplied by the caller;
+            without one, _cosine_cov_weighted uses the faster equivalent
+            computation for the default V.
         nan_idx (numpy.ndarray):
             vector of non-nan entries from input parsing
 
@@ -407,12 +411,6 @@ def _cosine_cov_weighted_slow(vector1, vector2, v=None, nan_idx=None):
             cosine of the angle between vectors
 
     """
-    if v is None:
-        warnings.warn('Covariance matrix not provided!\n' +
-                      'This point should not be reached,' +
-                      ' as this function is only called when v is provided')
-        n_cond = _get_n_from_length(vector1.shape[1])
-        v = get_v(n_cond)
     if nan_idx is not None:
         v = v[nan_idx][:, nan_idx]
     # compute V^-1 vector1/2 for all vectors by solving Vx = vector1/2
