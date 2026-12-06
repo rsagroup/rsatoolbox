@@ -5,6 +5,7 @@ Comparison methods for comparing two RDMs objects
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Union
+import warnings
 import numpy as np
 import scipy.stats
 from scipy import linalg
@@ -685,7 +686,7 @@ def _count_rank_tie(ranks):
 
 
 def get_v(
-        n_cond: int,
+        n_cond: Optional[int] = None,
         sigma_k: Optional[np.ndarray] = None,
         rdm: Optional[RDMs] = None,
         rdm_mask: Optional[np.ndarray] = None,
@@ -693,18 +694,39 @@ def get_v(
     """Estimates V, the variance-covariance matrix of the dissimilarity estimates.
 
     Args:
-        n_cond(int): number of experimental conditions defining the RDM entries
+        n_cond(int): number of experimental conditions defining the RDM entries.
+            Optional when rdm is given: then it is taken from the RDM.
         sigma_k(np.array): covariance matrix between experimental conditions.
             Leave blank to default to identity matrix,
             or provide a 1-D vector to create diagonal matrix with specified diagonal.
-        rdm: if given, incorporates the estimated distances between patterns into the V estimate
+        rdm: if given, incorporates the estimated distances between patterns into the V estimate.
+            Must record n_fold, the number of independent measurements per condition,
+            in rdm.descriptors (crossvalidated RDMs such as crossnobis do).
+            If it holds several RDMs, only the first is used.
         rdm_mask(np.array): binary mask to apply to rdm before computing V
             (e.g., if the user wishes to incorporate certain distances
             but not others into the estimation of V)
 
     Returns:
         v(sparse matrix): the estimated variance-covariance matrix of the dissimilarity estimates
+
+    Raises:
+        ValueError: if neither n_cond nor rdm is given, or if rdm does not record n_fold
     """
+    if n_cond is None:
+        if rdm is None:
+            raise ValueError('Pass n_cond, or an RDMs object')
+        n_cond = rdm.n_cond
+    if rdm is not None:
+        if 'n_fold' not in rdm.descriptors:
+            raise ValueError(
+                'If passing an RDMs object, it needs the descriptor n_fold: '
+                'the number of independent measurements per condition')
+        if rdm.n_rdm > 1:
+            warnings.warn(
+                f'You passed an RDMs object with {rdm.n_rdm} RDMs; get_v only uses the '
+                'first one. Typically you want one V per data RDM: call get_v for each RDM '
+                'separately (e.g. `get_v(rdm=rdms[i])`).')
 
     # First compute signal-independent component of V
     # calculate Xi
