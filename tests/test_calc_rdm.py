@@ -283,6 +283,37 @@ class TestCalcRDM(unittest.TestCase):
         )
         assert rdm.n_cond == 6
 
+    def test_calc_poisson_priors(self):
+        """Poisson distances with explicit priors, for three two-channel patterns
+
+        With prior_lambda = 1 and prior_weight = 1, the priors turn the measurements
+        into simple values (the same in both channels):
+
+            measurement   after priors
+            1             1
+            2e - 1        e
+            2e^2 - 1      e^2
+
+        which gives these distances:
+
+            pair          distance
+            (1, e)        e - 1
+            (1, e^2)      2(e^2 - 1)
+            (e, e^2)      e(e - 1)
+
+        The default priors would give different distances, so the test also checks
+        that the priors passed to calc_rdm are used.
+        """
+        from rsatoolbox.data import Dataset
+        from rsatoolbox.rdm import calc_rdm
+        e = np.e
+        ds = Dataset(np.array([
+            [1., 1],
+            [2 * e - 1, 2 * e - 1],
+            [2 * e**2 - 1, 2 * e**2 - 1]]))
+        rdm = calc_rdm(ds, method='poisson', prior_lambda=1, prior_weight=1)
+        assert_array_almost_equal(rdm.dissimilarities, [[e - 1, 2 * (e**2 - 1), e * (e - 1)]])
+
     def test_calc_crossnobis_sorting(self):
         """check that sorting the data does not change results
         This catches errors due to mix ups of indices.
