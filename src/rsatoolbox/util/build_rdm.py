@@ -5,6 +5,7 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
 from copy import deepcopy
+from dataclasses import asdict
 import numpy as np
 from rsatoolbox.rdm.rdms import RDMs
 from rsatoolbox.data import average_dataset_by
@@ -12,20 +13,27 @@ from rsatoolbox.data import average_dataset_by
 if TYPE_CHECKING:
     from rsatoolbox.data.base import DatasetBase
     from numpy.typing import NDArray
+    from rsatoolbox.rdm.measures import DissimilarityMeasure
 
 
 def _build_rdms(
             utv: NDArray,
             ds: DatasetBase,
-            method: str,
+            measure: DissimilarityMeasure,
             obs_desc_name: str | None,
             obs_desc_vals: Optional[NDArray] = None,
             cv: Optional[str] = None,
-            noise: Optional[NDArray] = None
+            noise: Optional[NDArray] = None,
+            label: Optional[str] = None,
         ) -> RDMs:
+    """RDMs object for one RDM, given as its upper-triangular vector utv
+
+    The RDMs are labelled with measure.label, or with label if given, and get
+    the parameters of the measure as descriptors.
+    """
     rdms = RDMs(
         dissimilarities=np.array([utv]),
-        dissimilarity_measure=method,
+        dissimilarity_measure=measure.label if label is None else label,
         rdm_descriptors=deepcopy(ds.descriptors)
     )
     if (obs_desc_vals is None) and (obs_desc_name is not None):
@@ -52,6 +60,7 @@ def _build_rdms(
     if cv is not None:
         rdms.descriptors['cv_descriptor'] = cv
         rdms.descriptors['n_fold'] = len(np.unique(ds.obs_descriptors[cv]))
+    rdms.descriptors.update(asdict(measure))
     return rdms
 
 

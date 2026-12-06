@@ -1,24 +1,63 @@
-"""Dissimilarity measures with parameters
+"""Dissimilarity measures
 
-Pass one of these objects as the method of calc_rdm to set the parameters of
-the measure, e.g. calc_rdm(dataset, method=Minkowski(degree=1)). Passing the
-name of the measure instead, e.g. method='minkowski', uses the default
-parameters.
+Each dissimilarity measure that calc_rdm supports has a class here. Pass one
+of these objects as the method of calc_rdm to set the parameters of the
+measure, e.g. calc_rdm(dataset, method=Minkowski(degree=1)). Passing the name
+of the measure instead, e.g. method='minkowski', uses the default parameters.
 """
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import ClassVar, Optional, Tuple, Union
+from typing import ClassVar, Optional, Union
 import warnings
 
 
 @dataclass(frozen=True)
 class DissimilarityMeasure:
-    """Base class for dissimilarity measures that have parameters
+    """Base class for dissimilarity measures
 
-    Subclasses define the name of the measure, which is also the method name
-    calc_rdm accepts for it, and the parameters as dataclass fields.
+    Subclasses define the name of the measure, which is the method name
+    calc_rdm accepts for it; the label that RDMs computed with it carry as
+    their dissimilarity_measure; and their parameters, if any, as dataclass
+    fields.
     """
     name: ClassVar[str]
+    label: ClassVar[str]
+
+
+@dataclass(frozen=True)
+class Euclidean(DissimilarityMeasure):
+    """Squared Euclidean distance, divided by the number of channels"""
+    name: ClassVar[str] = 'euclidean'
+    label: ClassVar[str] = 'squared euclidean'
+
+
+@dataclass(frozen=True)
+class Correlation(DissimilarityMeasure):
+    """Correlation distance: 1 minus the Pearson correlation of two patterns"""
+    name: ClassVar[str] = 'correlation'
+    label: ClassVar[str] = 'correlation'
+
+
+@dataclass(frozen=True)
+class Mahalanobis(DissimilarityMeasure):
+    """Squared Mahalanobis distance, divided by the number of channels
+
+    The noise precision matrix is calc_rdm's noise argument; without it, the
+    distance is the squared Euclidean distance.
+    """
+    name: ClassVar[str] = 'mahalanobis'
+    label: ClassVar[str] = 'squared mahalanobis'
+
+
+@dataclass(frozen=True)
+class Crossnobis(DissimilarityMeasure):
+    """Crossvalidated squared Mahalanobis distance, divided by the number of channels
+
+    The folds are given by calc_rdm's cv_descriptor, the noise precision matrix
+    by its noise argument.
+    """
+    name: ClassVar[str] = 'crossnobis'
+    label: ClassVar[str] = 'crossnobis'
 
 
 @dataclass(frozen=True)
@@ -32,6 +71,7 @@ class Minkowski(DissimilarityMeasure):
         root (bool): whether to take the root of the sum
     """
     name: ClassVar[str] = 'minkowski'
+    label: ClassVar[str] = 'minkowski'
     degree: float = 2
     root: bool = True
 
@@ -48,6 +88,7 @@ class Poisson(DissimilarityMeasure):
         prior_weight (float): weight of the prior relative to one observation
     """
     name: ClassVar[str] = 'poisson'
+    label: ClassVar[str] = 'poisson'
     prior_lambda: float = 1.0
     prior_weight: float = 0.1
 
@@ -64,27 +105,27 @@ class PoissonCV(DissimilarityMeasure):
         prior_weight (float): weight of the prior relative to one observation
     """
     name: ClassVar[str] = 'poisson_cv'
+    label: ClassVar[str] = 'poisson_cv'
     prior_lambda: float = 1.0
     prior_weight: float = 0.1
 
 
-_MEASURES = {measure.name: measure for measure in (Minkowski, Poisson, PoissonCV)}
+_MEASURES = {
+    measure.name: measure
+    for measure in (Euclidean, Correlation, Mahalanobis, Crossnobis, Minkowski, Poisson, PoissonCV)
+}
 
 
 def _resolve_method(
         method: Union[str, DissimilarityMeasure],
         prior_lambda: Optional[float] = None,
         prior_weight: Optional[float] = None,
-        ) -> Tuple[str, Optional[DissimilarityMeasure]]:
-    """Name and parameters of the measure that calc_rdm's method argument asks for
+        ) -> DissimilarityMeasure:
+    """The measure that calc_rdm's method argument asks for
 
-    A measure name that has parameters gives its object with the defaults.
-    prior_lambda and prior_weight are the deprecated way to set the priors of
-    the Poisson measures.
-
-    Returns:
-        the name of the measure, and its DissimilarityMeasure if it has
-        parameters (otherwise None)
+    A name gives the measure with its default parameters. prior_lambda and
+    prior_weight are the deprecated way to set the priors of the Poisson
+    measures.
     """
     priors_given = (prior_lambda is not None) or (prior_weight is not None)
     if isinstance(method, DissimilarityMeasure):
@@ -92,7 +133,7 @@ def _resolve_method(
             raise ValueError(
                 'Set prior_lambda and prior_weight in the Poisson or PoissonCV '
                 'object passed as method, not as separate arguments.')
-        return method.name, method
+        return method
     if priors_given:
         warnings.warn(
             'prior_lambda and prior_weight are deprecated; pass '
@@ -100,12 +141,12 @@ def _resolve_method(
             'instead.', DeprecationWarning, stacklevel=3)
     measure_class = _MEASURES.get(method)
     if measure_class is None:
-        return method, None
+        raise ValueError(f'Unknown method: {method}')
     if measure_class in (Poisson, PoissonCV):
         priors = {}
         if prior_lambda is not None:
             priors['prior_lambda'] = prior_lambda
         if prior_weight is not None:
             priors['prior_weight'] = prior_weight
-        return method, measure_class(**priors)
-    return method, measure_class()
+        return measure_class(**priors)
+    return measure_class()

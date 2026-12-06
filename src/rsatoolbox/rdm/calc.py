@@ -16,7 +16,8 @@ from rsatoolbox.data import average_dataset_by
 from rsatoolbox.util.rdm_utils import _extract_triu_
 from rsatoolbox.util.build_rdm import _build_rdms
 from rsatoolbox.util.matrix import pairwise_contrast
-from rsatoolbox.rdm.measures import DissimilarityMeasure, Minkowski, Poisson, PoissonCV
+from rsatoolbox.rdm.measures import DissimilarityMeasure, Euclidean, Correlation
+from rsatoolbox.rdm.measures import Mahalanobis, Crossnobis, Minkowski, Poisson, PoissonCV
 from rsatoolbox.rdm.measures import _resolve_method
 
 if TYPE_CHECKING:
@@ -71,7 +72,7 @@ def calc_rdm(
         rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
 
     """
-    name, measure = _resolve_method(method, prior_lambda, prior_weight)
+    measure = _resolve_method(method, prior_lambda, prior_weight)
     if isinstance(dataset, Iterable):
         rdms: List[RDMs] = []
         for i_dat, ds_i in enumerate(dataset):
@@ -79,37 +80,33 @@ def calc_rdm(
                 noise_i = noise[i_dat]
             else:
                 noise_i = noise
-            rdms.append(_calc_rdm_single(ds_i, name, measure, descriptor, noise_i,
+            rdms.append(_calc_rdm_single(ds_i, measure, descriptor, noise_i,
                                          cv_descriptor, remove_mean))
         if descriptor is None:
             return concat(rdms)
         else:
             return from_partials(rdms, descriptor=descriptor)
     else:
-        return _calc_rdm_single(dataset, name, measure, descriptor, noise,
+        return _calc_rdm_single(dataset, measure, descriptor, noise,
                                 cv_descriptor, remove_mean)
 
 
 def _calc_rdm_single(
         dataset: DatasetBase,
-        method: str,
-        measure: Optional[DissimilarityMeasure],
+        measure: DissimilarityMeasure,
         descriptor: Optional[str],
         noise: Optional[NDArray],
         cv_descriptor: Optional[str],
         remove_mean: bool) -> RDMs:
     """Create RDMs object for a single Dataset
-
-    method is the name of the measure; measure holds its parameters, for the
-    measures that have them (see _resolve_method).
     """
-    if method == 'euclidean':
+    if isinstance(measure, Euclidean):
         rdm = calc_rdm_euclidean(dataset, descriptor, remove_mean)
-    elif method == 'correlation':
+    elif isinstance(measure, Correlation):
         rdm = calc_rdm_correlation(dataset, descriptor)
-    elif method == 'mahalanobis':
+    elif isinstance(measure, Mahalanobis):
         rdm = calc_rdm_mahalanobis(dataset, descriptor, noise, remove_mean)
-    elif method == 'crossnobis':
+    elif isinstance(measure, Crossnobis):
         rdm = calc_rdm_crossnobis(
             dataset,
             descriptor,
@@ -133,7 +130,7 @@ def _calc_rdm_single(
         rdm = calc_rdm_minkowski(dataset, descriptor, measure.degree,
                                  measure.root, remove_mean)
     else:
-        raise NotImplementedError
+        raise ValueError(f'calc_rdm does not support {type(measure).__name__}')
     if descriptor is not None:
         rdm.sort_by(reindex=True, **{descriptor: 'alpha'})
     return rdm
@@ -175,23 +172,22 @@ def calc_rdm_movie(
     Returns:
         rsatoolbox.rdm.rdms.RDMs: RDMs object with RDM movie
     """
-    name, measure = _resolve_method(method, prior_lambda, prior_weight)
-    method = name if measure is None else measure
+    measure = _resolve_method(method, prior_lambda, prior_weight)
     if isinstance(dataset, Iterable):
         rdms = []
         for i_dat, ds_i in enumerate(dataset):
             if noise is None:
                 rdms.append(calc_rdm_movie(
-                    ds_i, method=method,
+                    ds_i, method=measure,
                     descriptor=descriptor))
             elif isinstance(noise, np.ndarray) and noise.ndim == 2:
                 rdms.append(calc_rdm_movie(
-                    ds_i, method=method,
+                    ds_i, method=measure,
                     descriptor=descriptor,
                     noise=noise))
             elif isinstance(noise, Iterable):
                 rdms.append(calc_rdm_movie(
-                    ds_i, method=method,
+                    ds_i, method=measure,
                     descriptor=descriptor,
                     noise=noise[i_dat]))
         rdm = concat(rdms)
@@ -209,18 +205,18 @@ def calc_rdm_movie(
             dat_single = dat.time_as_observations(time_descriptor)
             if unbalanced:
                 rdms.append(calc_rdm_unbalanced(
-                    dat_single, method=method,
+                    dat_single, method=measure,
                     descriptor=descriptor, noise=noise,
                     cv_descriptor=cv_descriptor))
             else:
                 rdms.append(calc_rdm(
-                    dat_single, method=method,
+                    dat_single, method=measure,
                     descriptor=descriptor, noise=noise,
                     cv_descriptor=cv_descriptor))
 
         rdm = concat(rdms)
         rdm.rdm_descriptors[time_descriptor] = time
-    rdm.dissimilarity_measure = name
+    rdm.dissimilarity_measure = measure.name
     return rdm
 
 
@@ -246,7 +242,7 @@ def calc_rdm_euclidean(
     rdm = sum_sq_measurements + sum_sq_measurements.T \
         - 2 * np.dot(measurements, measurements.T)
     rdm = _extract_triu_(rdm) / measurements.shape[1]
-    return _build_rdms(rdm, dataset, 'squared euclidean', descriptor, desc)
+    return _build_rdms(rdm, dataset, Euclidean(), descriptor, desc)
 
 
 def calc_rdm_minkowski(
@@ -282,9 +278,7 @@ def calc_rdm_minkowski(
     rdm = np.sum(np.abs(deltas) ** degree, axis=1)
     if root:
         rdm = rdm ** (1 / degree)
-    rdms = _build_rdms(rdm, dataset, 'minkowski', descriptor, desc)
-    rdms.descriptors.update(degree=degree, root=root)
-    return rdms
+    return _build_rdms(rdm, dataset, Minkowski(degree, root), descriptor, desc)
 
 
 def calc_rdm_correlation(dataset, descriptor=None):
@@ -307,7 +301,7 @@ def calc_rdm_correlation(dataset, descriptor=None):
     ma, desc = _parse_input(dataset, descriptor, remove_mean=True)
     ma /= np.sqrt(np.einsum('ij,ij->i', ma, ma))[:, None]
     rdm = 1 - np.einsum('ik,jk', ma, ma)
-    return _build_rdms(rdm, dataset, 'correlation', descriptor, desc)
+    return _build_rdms(rdm, dataset, Correlation(), descriptor, desc)
 
 
 def calc_rdm_mahalanobis(dataset, descriptor=None, noise=None, remove_mean: bool = False):
@@ -345,7 +339,7 @@ def calc_rdm_mahalanobis(dataset, descriptor=None, noise=None, remove_mean: bool
     return _build_rdms(
         rdm,
         dataset,
-        'squared mahalanobis',
+        Mahalanobis(),
         descriptor,
         desc,
         noise=noise
@@ -449,7 +443,7 @@ def calc_rdm_crossnobis(dataset, descriptor, noise=None,
     return _build_rdms(
         rdm,
         datasetCopy,
-        'crossnobis',
+        Crossnobis(),
         descriptor,
         noise=noise,
         cv=cv_descriptor
@@ -487,9 +481,7 @@ def calc_rdm_poisson(dataset, descriptor=None, prior_lambda=1.0,
     rdm = np.expand_dims(np.diag(kernel), 0) + \
         np.expand_dims(np.diag(kernel), 1) - kernel - kernel.T
     rdm = _extract_triu_(rdm) / measurements.shape[1]
-    rdms = _build_rdms(rdm, dataset, 'poisson', descriptor, desc)
-    rdms.descriptors.update(prior_lambda=prior_lambda, prior_weight=prior_weight)
-    return rdms
+    return _build_rdms(rdm, dataset, Poisson(prior_lambda, prior_weight), descriptor, desc)
 
 
 def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
@@ -546,9 +538,7 @@ def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
         rdm = np.expand_dims(np.diag(kernel), 0) + \
             np.expand_dims(np.diag(kernel), 1) - kernel - kernel.T
         rdm = _extract_triu_(rdm) / measurements_train.shape[1]
-    rdms = _build_rdms(rdm, dataset, 'poisson_cv', descriptor)
-    rdms.descriptors.update(prior_lambda=prior_lambda, prior_weight=prior_weight)
-    return rdms
+    return _build_rdms(rdm, dataset, PoissonCV(prior_lambda, prior_weight), descriptor)
 
 
 def _calc_rdm_crossnobis_single(meas1, meas2, noise) -> NDArray:

@@ -318,10 +318,15 @@ class TestCalcRDM(unittest.TestCase):
         self.assertEqual(rdm.descriptors, {'prior_lambda': 1, 'prior_weight': 1})
 
     def test_calc_method_name_uses_default_parameters(self):
-        """Passing the name of a measure that has parameters gives the same RDM
-        as passing its object with the default parameters"""
-        from rsatoolbox.rdm import calc_rdm, Minkowski, Poisson, PoissonCV
-        for name, measure in [('minkowski', Minkowski()),
+        """Passing the name of a measure gives the same RDM as passing its object
+        with the default parameters"""
+        from rsatoolbox.rdm import calc_rdm, Euclidean, Correlation, Mahalanobis
+        from rsatoolbox.rdm import Crossnobis, Minkowski, Poisson, PoissonCV
+        for name, measure in [('euclidean', Euclidean()),
+                              ('correlation', Correlation()),
+                              ('mahalanobis', Mahalanobis()),
+                              ('crossnobis', Crossnobis()),
+                              ('minkowski', Minkowski()),
                               ('poisson', Poisson()),
                               ('poisson_cv', PoissonCV())]:
             with self.subTest(method=name):
@@ -364,6 +369,12 @@ class TestCalcRDM(unittest.TestCase):
                 new = calc_rdm(self.test_data, method=measure, descriptor='conds',
                                cv_descriptor='fold')
                 assert_array_almost_equal(old.dissimilarities, new.dissimilarities)
+
+    def test_calc_unknown_method(self):
+        """An unknown method name raises a ValueError"""
+        from rsatoolbox.rdm import calc_rdm
+        with self.assertRaises(ValueError):
+            calc_rdm(self.test_data, method='manhattan')
 
     def test_calc_poisson_priors_given_twice(self):
         """Priors given both in the Poisson object and as separate arguments

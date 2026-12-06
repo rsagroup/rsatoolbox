@@ -61,8 +61,8 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset,
         rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
 
     """
-    name, measure = _resolve_method(method, prior_lambda, prior_weight)
-    method = name if measure is None else measure
+    measure = _resolve_method(method, prior_lambda, prior_weight)
+    name = measure.name
     if isinstance(dataset, Iterable):
         rdms = []
         if progress_bar:
@@ -70,19 +70,19 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset,
         for i_dat, dat in enumerate(dataset):
             if noise is None:
                 rdms.append(calc_rdm_unbalanced(
-                    dat, method=method, descriptor=descriptor,
+                    dat, method=measure, descriptor=descriptor,
                     cv_descriptor=cv_descriptor,
                     weighting=weighting, enforce_same=enforce_same))
             elif is_precision_matrix(noise):
                 rdms.append(calc_rdm_unbalanced(
-                    dat, method=method,
+                    dat, method=measure,
                     descriptor=descriptor,
                     noise=noise,
                     cv_descriptor=cv_descriptor,
                     weighting=weighting, enforce_same=enforce_same))
             elif isinstance(noise, Iterable):
                 rdms.append(calc_rdm_unbalanced(
-                    dat, method=method,
+                    dat, method=measure,
                     descriptor=descriptor,
                     noise=noise[i_dat],
                     cv_descriptor=cv_descriptor,
@@ -151,11 +151,8 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset,
         rdm = np.array(rdm)
         self_sim = np.array(self_sim)
         rdm = row_idx @ self_sim + col_idx @ self_sim - 2 * rdm
-        rdm = _build_rdms(rdm, dataset, name, descriptor, unique_cond,
-                          cv_descriptor, noise)
-        if isinstance(measure, (Poisson, PoissonCV)):
-            rdm.descriptors.update(prior_lambda=measure.prior_lambda,
-                                   prior_weight=measure.prior_weight)
+        rdm = _build_rdms(rdm, dataset, measure, descriptor, unique_cond,
+                          cv_descriptor, noise, label=name)
     return rdm
 
 
