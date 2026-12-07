@@ -451,6 +451,11 @@ def sigmak_from_measurements(dataset, obs_descriptor, cv_descriptor, noise=None)
     Mahalanobis or crossnobis distance). Assumes that sigma_k is constant across partitions, implementing
     equation 36 from Diedrichsen et al. (2016), "On the distribution of cross-validated Mahalanobis distances."
 
+    The conditions are sorted by label, as in the RDMs from calc_rdm, so the result fits those RDMs as
+    they are. If you select or reorder the RDMs' patterns afterwards (e.g. with subset_pattern or
+    sort_by), this sigma_k no longer matches them: estimate it from the matching subset of the dataset
+    instead (e.g. with subset_obs).
+
     Args:
         dataset(data.Dataset):
             rsatoolbox Dataset object
@@ -465,7 +470,7 @@ def sigmak_from_measurements(dataset, obs_descriptor, cv_descriptor, noise=None)
 
     Returns:
         numpy.ndarray: sigma_k: noise covariance matrix over conditions
-            n_conditions x n_conditions
+            n_conditions x n_conditions, with the conditions sorted by label
 
     """
 
@@ -506,7 +511,9 @@ def sigmak_from_measurements(dataset, obs_descriptor, cv_descriptor, noise=None)
     sigma_k = np.nansum(sigma_ks, axis=0) / (pair_counts - 1) / n_channels
     # Any pairs that never occurred together should be set to zero
     sigma_k[np.isnan(sigma_k)] = 0.0
-    return sigma_k
+    # Sort the conditions by label, as calc_rdm sorts the conditions of its RDMs
+    order = np.argsort(conds, kind='stable')
+    return sigma_k[np.ix_(order, order)]
 
 
 def sigmak_identity(rdm: RDMs) -> ndarray:

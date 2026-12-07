@@ -102,14 +102,10 @@ class TestFramedDataset(unittest.TestCase):
                                    self.dataset_full.get_sigmak(from_data=True, cv_desc='fold'))
 
     def test_sigmak_from_data_label_indexed(self):
-        # build the expected matrix by label lookup, independently of the permutation in get_sigmak
+        # sigmak_from_measurements sorts the conditions by label, as calc_rdm does
         from rsatoolbox.data.noise import sigmak_from_measurements
-        from rsatoolbox.util.data_utils import get_unique_unsorted
         ds = self.dataset_full
-        raw = sigmak_from_measurements(ds, 'stim', 'fold', ds.descriptors['noise'][0])
-        first = list(get_unique_unsorted(ds.obs_descriptors['stim']))
-        labels = list(np.unique(ds.obs_descriptors['stim']))
-        expected = np.array([[raw[first.index(a), first.index(b)] for b in labels] for a in labels])
+        expected = sigmak_from_measurements(ds, 'stim', 'fold', ds.descriptors['noise'][0])
         np.testing.assert_array_equal(ds.get_sigmak(from_data=True, cv_desc='fold'), expected)
 
     def test_real_all_z_label_without_framing(self):

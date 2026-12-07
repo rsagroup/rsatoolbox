@@ -1055,10 +1055,6 @@ class FramedDataset(Dataset):
                                                self.descriptors['cond_descriptor'],
                                                cv_desc,
                                                self.descriptors['noise'][0])
-            # sigmak_from_measurements orders conditions by first appearance; reorder to calc_rdm's order
-            first_order = get_unique_unsorted(self.obs_descriptors[self.descriptors['cond_descriptor']])
-            perm = np.argsort(first_order, kind='stable')
-            sigma_k = sigma_k[np.ix_(perm, perm)]
         return sigma_k
 
     def get_framed_rdm_mask(self):
