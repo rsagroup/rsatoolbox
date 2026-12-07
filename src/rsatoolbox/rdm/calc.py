@@ -176,20 +176,24 @@ def calc_rdm_movie(
     if isinstance(dataset, Iterable):
         rdms = []
         for i_dat, ds_i in enumerate(dataset):
-            if noise is None:
-                rdms.append(calc_rdm_movie(
-                    ds_i, method=measure,
-                    descriptor=descriptor))
-            elif isinstance(noise, np.ndarray) and noise.ndim == 2:
-                rdms.append(calc_rdm_movie(
-                    ds_i, method=measure,
-                    descriptor=descriptor,
-                    noise=noise))
+            if isinstance(noise, np.ndarray) and noise.ndim == 2:
+                noise_i = noise
             elif isinstance(noise, Iterable):
-                rdms.append(calc_rdm_movie(
-                    ds_i, method=measure,
+                noise_i = noise[i_dat]
+            else:
+                noise_i = noise
+            rdms.append(
+                calc_rdm_movie(
+                    ds_i,
+                    method=measure,
                     descriptor=descriptor,
-                    noise=noise[i_dat]))
+                    noise=noise_i,
+                    cv_descriptor=cv_descriptor,
+                    time_descriptor=time_descriptor,
+                    bins=bins,
+                    unbalanced=unbalanced,
+                )
+            )
         rdm = concat(rdms)
     else:
         if bins is not None:
