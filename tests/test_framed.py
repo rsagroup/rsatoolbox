@@ -71,6 +71,32 @@ class TestFramed(TestCase):
         with self.assertRaisesRegex(ValueError, 'framing'):
             sigmak_identity(rdms)
 
+    def test_sigmak_from_measurements_framed(self):
+        """sigma_k estimated from framed data fits the framed RDM as it is
+
+        The frame patterns have no noise, so their rows and columns are zero,
+        and the conditions are in the RDM's order: the string labels 'all_c'
+        and 'all_z' sort between the stimuli.
+
+        Data as in test_sigmak.py: one channel, two folds, conditions measured
+        in the order c, a, d, b, each deviating from its mean by +s in one fold
+        and -s in the other, with s = 1, 2, 3, 4 for a, b, c, d; so
+        sigma_k = 2 s s', with s = 0 for the frames.
+        """
+        from rsatoolbox.data import Dataset, sigmak_from_measurements
+        from rsatoolbox.rdm import calc_rdm
+        s = np.array([3., 1., 4., 2.])  # c, a, d, b
+        ds = Dataset(np.concatenate([s, -s]).reshape(-1, 1),
+                     obs_descriptors={'stim': ['c', 'a', 'd', 'b'] * 2,
+                                      'fold': [0] * 4 + [1] * 4})
+        framed = ds.frame('stim')
+        rdm = calc_rdm(framed, method='crossnobis', descriptor='stim', cv_descriptor='fold')
+        sigma_k = sigmak_from_measurements(framed, 'stim', 'fold')
+        assert_array_equal(rdm.pattern_descriptors['stim'],
+                           ['a', 'all_c', 'all_z', 'b', 'c', 'd'])
+        s_rdm = np.array([1, 0, 0, 2, 3, 4])
+        assert_allclose(sigma_k, 2 * np.outer(s_rdm, s_rdm))
+
     def test_whitened_comparison_leaves_out_frame_pair(self):
         """The distance between the two frame patterns is left out
 
