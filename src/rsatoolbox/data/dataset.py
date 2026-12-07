@@ -11,6 +11,7 @@ from typing import List, Optional
 from warnings import warn
 from copy import deepcopy
 import numpy as np
+from numpy import ndarray
 from pandas import DataFrame
 from scipy.linalg import sqrtm
 from rsatoolbox.data.ops import merge_datasets
@@ -363,6 +364,87 @@ class Dataset(DatasetBase):
             df[dname] = dval
         return df
 
+    def frame(self, descriptor: str, include_all_zeros: bool = True,
+              all_c_scale: Optional[float] = 1.0, noise: Optional[ndarray] = None,
+              labels: Optional[tuple] = None) -> Dataset:
+        """Returns a copy with the frame patterns of framed RSA added
+
+        Framed RSA adds two patterns to the conditions: the all-zero pattern,
+        and the all-c pattern, with every channel equal to a value c. The
+        distances to these patterns make the RDM sensitive to the mean
+        response to each condition (Taylor, Schütt & Kriegeskorte, bioRxiv,
+        doi:10.1101/2025.07.10.664257).
+
+        One all-zero and one all-c observation are appended for each
+        combination of the other obs descriptors that occurs in the data (e.g.
+        one per crossvalidation fold). The obs descriptor 'framing' marks each
+        observation as 'original', 'all_z' or 'all_c', and
+        descriptors['frame_descriptor'] records the condition descriptor.
+
+        The frame patterns get their own condition labels. For integer labels,
+        these are the two largest int64 values (all-zero, then all-c), so that
+        they sort last and are the same in every dataset; the condition
+        descriptor is converted to int64. For string labels, they are 'all_z'
+        and 'all_c'.
+
+        Args:
+            descriptor (str): the obs descriptor that defines the conditions,
+                e.g. the stimulus; integer or string labels
+            include_all_zeros (bool): whether to add the all-zero pattern
+                (default: True)
+            all_c_scale (float or None): the size of the all-c pattern: the
+                ratio of its norm to the mean norm of the observations; None
+                leaves it out (default: 1.0)
+            noise (ndarray): n_channel x n_channel noise precision matrix, as
+                for calc_rdm; the norms for all_c_scale are then measured after
+                whitening (default: identity)
+            labels (tuple): own condition labels for the all-zero and all-c
+                patterns, of the same type as the other labels and not used by
+                them. Use the same labels for datasets whose RDMs you combine.
+
+        Returns:
+            Dataset: the framed dataset
+
+        Raises:
+            ValueError: if the dataset already has a 'framing' obs descriptor,
+                if the condition labels aren't one integer or string per
+                observation, or if the frame labels clash with them
+        """
+        if 'framing' in self.obs_descriptors:
+            raise ValueError("This dataset already has an obs descriptor 'framing'")
+        values, frame_labels = _frame_labels(
+            np.asarray(self.obs_descriptors[descriptor]), labels)
+        if noise is None:
+            noise = np.eye(self.n_channel)
+        combos = _framing_combinations(self.obs_descriptors, descriptor)
+        others = [key for key in self.obs_descriptors if key != descriptor]
+        kinds = ['all_z'] * include_all_zeros + ['all_c'] * (all_c_scale is not None)
+        frame_rows = {'all_z': np.zeros((len(combos), self.n_channel))}
+        if all_c_scale is not None:
+            c = _all_c_value(self.measurements, noise, all_c_scale)
+            frame_rows['all_c'] = np.full((len(combos), self.n_channel), c)
+        obs_descriptors = {}
+        for key, original in self.obs_descriptors.items():
+            original = values if key == descriptor else np.asarray(original)
+            parts = [original]
+            for kind in kinds:
+                if key == descriptor:
+                    parts.append(np.full(len(combos), frame_labels[kind]))
+                else:
+                    i_key = others.index(key)
+                    parts.append(np.array([combo[i_key] for combo in combos],
+                                          dtype=original.dtype))
+            obs_descriptors[key] = np.concatenate(parts)
+        obs_descriptors['framing'] = np.array(
+            ['original'] * self.n_obs + [kind for kind in kinds for _ in combos])
+        descriptors = deepcopy(self.descriptors)
+        descriptors['frame_descriptor'] = descriptor
+        return Dataset(
+            measurements=np.vstack([self.measurements] + [frame_rows[k] for k in kinds]),
+            descriptors=descriptors,
+            obs_descriptors=obs_descriptors,
+            channel_descriptors=deepcopy(self.channel_descriptors))
+
 
 class TemporalDataset(Dataset):
     """
@@ -711,6 +793,17 @@ class TemporalDataset(Dataset):
         order = np.argsort(desc)
         self.measurements = self.measurements[order]
         self.obs_descriptors = subset_descriptor(self.obs_descriptors, order)
+
+    def frame(self, descriptor: str, include_all_zeros: bool = True,
+              all_c_scale: Optional[float] = 1.0, noise: Optional[ndarray] = None,
+              labels: Optional[tuple] = None) -> Dataset:
+        """Not supported for data over time
+
+        Raises:
+            NotImplementedError: always
+        """
+        raise NotImplementedError(
+            'frame() is not supported for TemporalDataset; convert to a Dataset first')
 
     def time_as_channels(self) -> Dataset:
         """Converts this to a standard Dataset "long format",
@@ -1077,6 +1170,32 @@ class FramedDataset(Dataset):
         if self.descriptors['include_all_c']:
             framed_inds.append(cond_order.index('all_c'))
         return framed_inds, len(cond_order)
+
+
+def _frame_labels(values: ndarray, labels: Optional[tuple]) -> tuple[ndarray, dict]:
+    """The condition labels and the labels of the frame patterns (see Dataset.frame)
+
+    Returns the condition labels (integers as int64) and a dict with the labels
+    for 'all_z' and 'all_c'.
+    """
+    if values.ndim != 1 or values.dtype.kind not in 'iuU':
+        raise ValueError('The condition descriptor must hold one integer or string label '
+                         f'per observation, not an array of {values.dtype} with shape '
+                         f'{values.shape}')
+    is_str = values.dtype.kind == 'U'
+    if not is_str:
+        values = values.astype(np.int64)
+    if labels is None:
+        top = np.iinfo(np.int64).max
+        labels = ('all_z', 'all_c') if is_str else (top - 1, top)
+    elif not all(isinstance(label, str) if is_str
+                 else isinstance(label, (int, np.integer)) and not isinstance(label, bool)
+                 for label in labels):
+        raise ValueError(f'The frame labels {labels} must be of the same type as the '
+                         'condition labels')
+    if np.isin(np.array(labels), values).any():
+        raise ValueError(f'The frame labels {labels} are already used as condition labels')
+    return values, dict(zip(['all_z', 'all_c'], labels))
 
 
 def _framing_combinations(obs_descriptors, cond_descriptor):
