@@ -44,7 +44,7 @@ def _build_rdms(
         orig_obs_desc_vals = np.asarray(ds.obs_descriptors[obs_desc_name])
         for dname, dvals in ds.obs_descriptors.items():
             dvals = np.asarray(dvals)
-            avg_dvals = np.full_like(obs_desc_vals, np.nan, dtype=dvals.dtype)
+            avg_dvals = np.empty_like(obs_desc_vals, dtype=dvals.dtype)
             for i, v in enumerate(obs_desc_vals):
                 subset = dvals[orig_obs_desc_vals == v]
                 if len(set(subset)) > 1:
