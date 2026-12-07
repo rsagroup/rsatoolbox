@@ -87,11 +87,13 @@ def fit_select(model, data, method='cosine', pattern_idx=None,
         sigma_k(matrix): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
+            Can't be combined with pattern_idx.
 
     Returns:
         theta(int): parameter vector
 
     """
+    _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
     evaluations = np.zeros(model.n_rdm)
     for i_rdm in range(model.n_rdm):
         pred = model.predict_rdm(i_rdm)
@@ -121,6 +123,7 @@ def fit_optimize(model, data, method='cosine', pattern_idx=None,
         sigma_k(matrix): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
+            Can't be combined with pattern_idx.
         normalize(bool): whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
@@ -131,6 +134,7 @@ def fit_optimize(model, data, method='cosine', pattern_idx=None,
         numpy.ndarray: theta, parameter vector for the model
 
     """
+    _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
     def _loss_opt(theta):
         return _loss(theta, model, data, method=method,
                      pattern_idx=pattern_idx,
@@ -177,6 +181,7 @@ def fit_optimize_positive(
         sigma_k(matrix): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
+            Can't be combined with pattern_idx.
         normalize(bool): whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
@@ -187,6 +192,7 @@ def fit_optimize_positive(
         numpy.ndarray: theta, parameter vector for the model
 
     """
+    _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
     def _loss_opt(theta):
         return _loss(theta ** 2, model, data, method=method,
                      pattern_idx=pattern_idx,
@@ -242,11 +248,13 @@ def fit_interpolate(model, data, method='cosine', pattern_idx=None,
         sigma_k(matrix): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
+            Can't be combined with pattern_idx.
 
     Returns:
         numpy.ndarray: theta, parameter vector for the model
 
     """
+    _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
     results = []
     for i_pair in range(model.n_rdm - 1):
         def loss_opt(w):
@@ -296,6 +304,7 @@ def fit_regress(model, data, method='cosine', pattern_idx=None,
         sigma_k(matrix): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
+            Can't be combined with pattern_idx.
         normalize(bool): whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
@@ -306,6 +315,7 @@ def fit_regress(model, data, method='cosine', pattern_idx=None,
         numpy.ndarray: theta, parameter vector for the model
 
     """
+    _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
     if not (pattern_idx is None or pattern_descriptor is None):
         pred = model.rdm_obj.subsample_pattern(pattern_descriptor, pattern_idx)
     else:
@@ -375,6 +385,7 @@ def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
         sigma_k(matrix): pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
+            Can't be combined with pattern_idx.
         normalize(bool): whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
@@ -385,6 +396,7 @@ def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
         numpy.ndarray: theta, parameter vector for the model
 
     """
+    _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
     if not (pattern_idx is None or pattern_descriptor is None):
         pred = model.rdm_obj.subsample_pattern(pattern_descriptor, pattern_idx)
     else:
@@ -416,6 +428,20 @@ def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
     if norm == 0:
         return theta.flatten()
     return theta.flatten() / np.sqrt(np.sum(theta ** 2))
+
+
+def _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor):
+    """Raises an error if sigma_k is combined with a selection of patterns
+
+    sigma_k has a row and column per pattern of the model, so it would not
+    follow the selected patterns.
+    """
+    if sigma_k is not None and pattern_idx is not None and pattern_descriptor is not None:
+        raise ValueError(
+            "sigma_k can't be combined with a selection of patterns (pattern_idx), "
+            "as in crossvalidation or a pattern bootstrap: sigma_k has a row and "
+            "column per pattern and would not follow the selection. Leave out "
+            "sigma_k, or select the patterns of the data before fitting.")
 
 
 def _loss(theta, model, data, method='cosine', sigma_k=None,

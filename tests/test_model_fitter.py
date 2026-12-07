@@ -55,3 +55,22 @@ class TestFitter(TestCase):
         with warnings.catch_warnings():
             warnings.simplefilter('error')
             fit_optimize(model, data, method='corr_cov', sigma_k=np.eye(6))
+
+    def test_sigma_k_with_pattern_selection(self):
+        """sigma_k has a row and column per pattern and can't follow a selection of
+        patterns (as in crossvalidation or a pattern bootstrap), so the fitters refuse
+        the combination"""
+        from rsatoolbox.rdm import RDMs
+        from rsatoolbox.model import ModelWeighted
+        from rsatoolbox.model.fitter import (
+            fit_select, fit_optimize, fit_optimize_positive,
+            fit_interpolate, fit_regress, fit_regress_nn)
+        rng = np.random.default_rng(0)
+        model = ModelWeighted('m', RDMs(rng.random((2, 15))))
+        data = RDMs(rng.random((1, 15))).subsample_pattern('index', [0, 1, 2, 3])
+        for fitter in [fit_select, fit_optimize, fit_optimize_positive,
+                       fit_interpolate, fit_regress, fit_regress_nn]:
+            with self.subTest(fitter.__name__):
+                with self.assertRaisesRegex(ValueError, 'sigma_k'):
+                    fitter(model, data, method='corr_cov', sigma_k=np.eye(6),
+                           pattern_idx=[0, 1, 2, 3], pattern_descriptor='index')
