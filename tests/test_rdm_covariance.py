@@ -167,6 +167,33 @@ class TestGetV(TestCase):
             get_v(3, rdm=zeroed).toarray(),
         )
 
+    def test_invalid_rdm_mask(self):
+        """rdm_mask must be a symmetric n_cond x n_cond matrix of zeros and ones
+
+        Anything else raises: e.g. an asymmetric mask would make V asymmetric.
+        """
+        from rsatoolbox.rdm import RDMs, get_v
+        rdm = RDMs(
+            np.array([[1., 2, 3]]),
+            dissimilarity_measure='crossnobis',
+            descriptors={'n_fold': 3},
+        )
+        invalid = {
+            'vector': np.ones(3),
+            'wrong size': np.ones((4, 4)),
+            'not 0 or 1': np.full((3, 3), 0.5),
+            'asymmetric': np.triu(np.ones((3, 3))),
+        }
+        for name, mask in invalid.items():
+            with self.subTest(name), self.assertRaises(ValueError):
+                get_v(3, rdm=rdm, rdm_mask=mask)
+
+    def test_rdm_mask_without_rdm(self):
+        """rdm_mask applies to the RDM's distances, so it raises without an RDM"""
+        from rsatoolbox.rdm import get_v
+        with self.assertRaises(ValueError):
+            get_v(3, rdm_mask=np.ones((3, 3)))
+
     def test_matches_simulated_covariance(self):
         """Run a simulation that measures how RDM estimates covary, and check that V matches it
 

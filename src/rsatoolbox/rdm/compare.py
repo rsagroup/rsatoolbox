@@ -683,15 +683,20 @@ def get_v(
             Must record n_fold, the number of independent measurements per condition,
             in rdm.descriptors (crossvalidated RDMs such as crossnobis do).
             If it holds several RDMs, only the first is used.
-        rdm_mask(np.array): binary mask to apply to rdm before computing V
-            (e.g., if the user wishes to incorporate certain distances
-            but not others into the estimation of V)
+        rdm_mask(np.array): n_cond x n_cond symmetric mask of the distances of
+            rdm to use in V: 1 to use a distance, 0 to ignore it (treat it as
+            zero). E.g. rdm.get_framing_mask() for framed RDMs. Requires rdm.
 
     Returns:
         v(sparse matrix): the estimated variance-covariance matrix of the dissimilarity estimates
 
     Raises:
-        ValueError: if neither n_cond nor rdm is given, or if rdm does not record n_fold
+        ValueError: if any of these holds:
+
+            - neither n_cond nor rdm is given
+            - rdm does not record n_fold
+            - rdm_mask is given without rdm
+            - rdm_mask is not a symmetric n_cond x n_cond matrix of zeros and ones
     """
     if n_cond is None:
         if rdm is None:
@@ -707,6 +712,18 @@ def get_v(
                 f'You passed an RDMs object with {rdm.n_rdm} RDMs; get_v only uses the '
                 'first one. Typically you want one V per data RDM: call get_v for each RDM '
                 'separately (e.g. `get_v(rdm=rdms[i])`).')
+    if rdm_mask is not None:
+        if rdm is None:
+            raise ValueError('rdm_mask selects distances of an RDM: pass the RDM too (rdm=)')
+        rdm_mask = np.asarray(rdm_mask)
+        if rdm_mask.shape != (n_cond, n_cond):
+            raise ValueError(
+                f'rdm_mask must be an n_cond x n_cond matrix ({n_cond} x {n_cond}), '
+                f'not of shape {rdm_mask.shape}')
+        if not np.isin(rdm_mask, [0, 1]).all():
+            raise ValueError('rdm_mask must contain only zeros and ones')
+        if not np.array_equal(rdm_mask, rdm_mask.T):
+            raise ValueError('rdm_mask must be symmetric')
 
     # First compute signal-independent component of V
     # calculate Xi
