@@ -92,6 +92,7 @@ as in the RDMs from ``calc_rdm``. If you select or reorder the conditions of the
 
 The error of a distance estimate also grows with the true distance.
 Passing an RDM to ``get_v`` (``rdm=``) adds this signal-dependent part to :math:`V`, using the RDM as the estimate of the true distances.
+Pass a single data RDM, such as the RDM of the held-out data you compare against the models. If you want to include several data RDMs, compute a :math:`V` for each.
 This requires the number of independent measurements per condition, which cross-validated RDMs record as ``n_fold`` in their descriptors.
 Passing ``sigma_k`` to ``compare`` directly leaves the signal-dependent part out.
 
