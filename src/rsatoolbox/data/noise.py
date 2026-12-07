@@ -534,21 +534,8 @@ def sigmak_identity(rdm: RDMs) -> ndarray:
 
     Returns:
         ndarray: n_cond x n_cond sigma_k
-
-    Raises:
-        ValueError: if the RDMs come from framed data but have lost their
-            'framing' pattern descriptor
     """
     if 'framing' in rdm.pattern_descriptors:
         noisy = np.asarray(rdm.pattern_descriptors['framing']) == 'original'
         return np.diag(noisy.astype(float))
-    if 'frame_descriptor' in rdm.rdm_descriptors:
-        # Framed data whose 'framing' descriptor was lost (calc_rdm drops other
-        # pattern descriptors when it combines the RDMs of a list of datasets).
-        # The identity would then silently treat the frame patterns as noisy.
-        raise ValueError(
-            "These RDMs come from framed data, but have no 'framing' pattern "
-            "descriptor to tell which patterns are frames. It is lost when "
-            "calc_rdm combines the RDMs of a list of datasets; compute the RDMs "
-            "one dataset at a time and combine them with concat instead.")
     return np.eye(rdm.n_cond)

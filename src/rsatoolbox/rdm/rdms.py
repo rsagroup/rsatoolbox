@@ -211,10 +211,7 @@ class RDMs:
         if 'framing' not in self.pattern_descriptors:
             raise ValueError(
                 "These RDMs have no 'framing' pattern descriptor. Compute them from a "
-                "framed dataset (Dataset.frame). If they are, note that calc_rdm drops "
-                "this descriptor when it combines the RDMs of a list of datasets: "
-                "compute the RDMs one dataset at a time and combine them with concat "
-                "instead.")
+                "framed dataset (Dataset.frame).")
         is_frame = np.asarray(self.pattern_descriptors['framing']) != 'original'
         return (is_frame[:, None] | is_frame[None, :]).astype(float)
 

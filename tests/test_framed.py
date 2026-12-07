@@ -55,21 +55,18 @@ class TestFramed(TestCase):
         rdms = RDMs(dissimilarities=np.arange(6, dtype=float).reshape(1, 6))
         assert_array_equal(sigmak_identity(rdms), np.eye(4))
 
-    def test_sigmak_identity_framing_lost(self):
-        """RDMs of framed data that lost the framing pattern descriptor
-
-        This happens e.g. when calc_rdm combines the RDMs of a list of
-        datasets. The frame patterns can't be found, so an identity matrix
-        would silently treat them as noisy.
-        """
-        from rsatoolbox.rdm import RDMs
-        from rsatoolbox.data import sigmak_identity
-        rdms = RDMs(
-            dissimilarities=np.arange(6, dtype=float).reshape(1, 6),
-            rdm_descriptors={'frame_descriptor': ['stim']}
-        )
-        with self.assertRaisesRegex(ValueError, 'framing'):
-            sigmak_identity(rdms)
+    def test_framing_kept_for_list_of_datasets(self):
+        """calc_rdm on a list of framed datasets keeps the framing pattern descriptor,
+        and the frame patterns of the datasets line up"""
+        from rsatoolbox.data import Dataset
+        from rsatoolbox.rdm import calc_rdm
+        rng = np.random.default_rng(0)
+        framed = []
+        for _ in range(2):
+            dataset = Dataset(rng.random((6, 2)), obs_descriptors={'stim': [0, 1, 2] * 2})
+            framed.append(dataset.frame('stim'))
+        rdms = calc_rdm(framed, descriptor='stim')
+        assert_array_equal(rdms.pattern_descriptors['framing'], ['original'] * 3 + ['all_z', 'all_c'])
 
     def test_sigmak_from_measurements_framed(self):
         """sigma_k estimated from framed data fits the framed RDM as it is
