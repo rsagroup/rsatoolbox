@@ -45,3 +45,19 @@ class TestCompareWhitened(TestCase):
         for method in ['corr_cov', 'cosine_cov']:
             with self.assertRaises(ValueError):
                 compare(rdms, rdms, method=method, sigma_k=np.eye(4), v=get_v(4))
+
+    def test_arrays_and_rdms_agree(self):
+        """Plain arrays of dissimilarity vectors give the same result as RDMs
+
+        compare also accepts numpy arrays (one row per RDM) instead of RDMs
+        objects. Checked with the default noise model and with a given V.
+        """
+        from rsatoolbox.rdm import RDMs, compare, get_v
+        rng = np.random.default_rng(0)
+        vectors1 = rng.random((2, 6))
+        vectors2 = rng.random((3, 6))
+        for v in [None, get_v(4)]:
+            for method in ['corr_cov', 'cosine_cov']:
+                assert_array_almost_equal(
+                    compare(vectors1, vectors2, method=method, v=v),
+                    compare(RDMs(vectors1), RDMs(vectors2), method=method, v=v))
