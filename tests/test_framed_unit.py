@@ -70,3 +70,30 @@ class TestFramedUnit(TestCase):
         )
         with self.assertRaisesRegex(ValueError, 'framing'):
             sigmak_identity(rdms)
+
+    def test_whitened_comparison_leaves_out_frame_pair(self):
+        """The distance between the two frame patterns is left out
+
+        It has no noise, so its row of V would be zero. The result equals
+        that of the same RDMs with this distance set to NaN by hand.
+        """
+        from rsatoolbox.rdm import RDMs, compare
+        framing = {'framing': ['original', 'original', 'all_z', 'all_c']}
+        rdm1 = RDMs(np.array([[1., 2., 3., 4., 5., 6.]]), pattern_descriptors=framing)
+        rdm2 = RDMs(np.array([[2., 1., 4., 3., 6., 9.]]), pattern_descriptors=framing)
+        by_hand1 = RDMs(np.array([[1., 2., 3., 4., 5., np.nan]]))
+        by_hand2 = RDMs(np.array([[2., 1., 4., 3., 6., np.nan]]))
+        v = np.eye(6)
+        for method in ['cosine_cov', 'corr_cov']:
+            assert_array_equal(compare(rdm1, rdm2, method, v=v),
+                               compare(by_hand1, by_hand2, method, v=v))
+
+    def test_unwhitened_comparison_keeps_frame_pair(self):
+        """Comparisons without V use the distance between the frame patterns"""
+        from rsatoolbox.rdm import RDMs, compare
+        framing = {'framing': ['original', 'original', 'all_z', 'all_c']}
+        rdm1 = RDMs(np.array([[1., 2., 3., 4., 5., 6.]]), pattern_descriptors=framing)
+        rdm2 = RDMs(np.array([[2., 1., 4., 3., 6., 9.]]), pattern_descriptors=framing)
+        plain1 = RDMs(np.array([[1., 2., 3., 4., 5., 6.]]))
+        plain2 = RDMs(np.array([[2., 1., 4., 3., 6., 9.]]))
+        assert_array_equal(compare(rdm1, rdm2, 'cosine'), compare(plain1, plain2, 'cosine'))

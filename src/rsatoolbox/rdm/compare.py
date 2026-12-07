@@ -170,7 +170,8 @@ def compare_cosine_cov_weighted(
             cosine similarities between the two RDMs
 
     """
-    vector1, vector2, nan_idx = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, nan_idx = _parse_input_rdms(
+        rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
     sim = _cosine_cov_weighted(vector1, vector2, v, nan_idx)
     return sim
 
@@ -194,7 +195,8 @@ def compare_correlation_cov_weighted(
             correlations between the two RDMs
 
     """
-    vector1, vector2, nan_idx = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, nan_idx = _parse_input_rdms(
+        rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
     # compute by subtracting the mean and then calculating cosine similarity
     vector1 = vector1 - np.mean(vector1, 1, keepdims=True)
     vector2 = vector2 - np.mean(vector2, 1, keepdims=True)
@@ -736,7 +738,7 @@ def get_v(
     return V
 
 
-def _parse_input_rdms(rdm1, rdm2):
+def _parse_input_rdms(rdm1, rdm2, exclude: Optional[ndarray] = None):
     """Gets the vector representation of input RDMs, raises an error if
     the two RDMs objects have different dimensions
 
@@ -745,6 +747,8 @@ def _parse_input_rdms(rdm1, rdm2):
             first set of RDMs
         rdm2 (rsatoolbox.rdm.RDMs):
             second set of RDMs
+        exclude (numpy.ndarray):
+            optional boolean vector of entries to leave out, like NaNs
 
     """
     if not isinstance(rdm1, np.ndarray):
@@ -768,9 +772,28 @@ def _parse_input_rdms(rdm1, rdm2):
     if not np.all(nan_mask == ~np.isnan(vector2).any(axis=0)):
         # Only raise error when rdm1 and rdm2 conflict
         raise ValueError('rdm1 and rdm2 have different nan positions')
+    if exclude is not None:
+        nan_mask = nan_mask & ~exclude
     vector1_no_nan = vector1[:, nan_mask].reshape(vector1.shape[0], -1)
     vector2_no_nan = vector2[:, nan_mask].reshape(vector2.shape[0], -1)
     return vector1_no_nan, vector2_no_nan, nan_mask
+
+
+def _frame_pair(rdm: RDMs | ndarray) -> ndarray:
+    """Marks the distance between the two frame patterns (all-zero and all-c)
+
+    That distance has no noise, so the whitened comparisons leave it out. All
+    False for arrays and for RDMs of data that were not framed (see
+    Dataset.frame).
+    """
+    if isinstance(rdm, np.ndarray):
+        return np.zeros(rdm.shape[-1], bool)
+    if 'framing' not in rdm.pattern_descriptors:
+        return np.zeros(rdm.dissimilarities.shape[1], bool)
+    is_frame = np.asarray(rdm.pattern_descriptors['framing']) != 'original'
+    pair = np.outer(is_frame, is_frame)
+    np.fill_diagonal(pair, False)
+    return squareform(pair, checks=False)
 
 
 def _sq_bures_metric_first_way(A, B):
