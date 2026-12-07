@@ -6,11 +6,16 @@ either the residuals (temporal based precision matrix) or of the measurements
 (instance based precision matrix)
 """
 
+from __future__ import annotations
 from collections.abc import Iterable
+from typing import TYPE_CHECKING
 import numpy as np
+from numpy import ndarray
 from rsatoolbox.data.computations import average_dataset_by
 from rsatoolbox.util.data_utils import get_unique_inverse
 from scipy.linalg import sqrtm
+if TYPE_CHECKING:
+    from rsatoolbox.rdm import RDMs
 
 
 def _check_demean(matrix):
@@ -502,3 +507,41 @@ def sigmak_from_measurements(dataset, obs_descriptor, cv_descriptor, noise=None)
     # Any pairs that never occurred together should be set to zero
     sigma_k[np.isnan(sigma_k)] = 0.0
     return sigma_k
+
+
+def sigmak_identity(rdm: RDMs) -> ndarray:
+    """sigma_k for equal, independent noise in every condition
+
+    The identity matrix over the RDM's conditions: each condition is equally
+    noisy, and the noise of different conditions is independent.
+
+    For RDMs of framed data (see Dataset.frame), the rows and columns of the
+    frame patterns (all-zero and all-c) are zero instead, since these patterns
+    have no noise.
+
+    The conditions are in the RDM's order, so the result fits that RDM, also
+    after selecting or reordering its patterns. Pass it to get_v(sigma_k=...).
+
+    Args:
+        rdm (RDMs): the RDMs whose conditions sigma_k describes
+
+    Returns:
+        ndarray: n_cond x n_cond sigma_k
+
+    Raises:
+        ValueError: if the RDMs come from framed data but have lost their
+            'framing' pattern descriptor
+    """
+    if 'framing' in rdm.pattern_descriptors:
+        noisy = np.asarray(rdm.pattern_descriptors['framing']) == 'original'
+        return np.diag(noisy.astype(float))
+    if 'frame_descriptor' in rdm.rdm_descriptors:
+        # Framed data whose 'framing' descriptor was lost (calc_rdm drops other
+        # pattern descriptors when it combines the RDMs of a list of datasets).
+        # The identity would then silently treat the frame patterns as noisy.
+        raise ValueError(
+            "These RDMs come from framed data, but have no 'framing' pattern "
+            "descriptor to tell which patterns are frames. It is lost when "
+            "calc_rdm combines the RDMs of a list of datasets; compute the RDMs "
+            "one dataset at a time and combine them with concat instead.")
+    return np.eye(rdm.n_cond)
