@@ -69,6 +69,8 @@ def compare(
         v (numpy.ndarray or scipy.sparse.spmatrix):
             Variance-covariance matrix of the dissimilarity estimates, calculated using get_v.
             Used only for methods 'corr_cov' and 'cosine_cov'.
+            For RDMs of framed data (see Dataset.frame), these methods leave out
+            the distance between the two frame patterns, which has no noise.
 
         sigma_k (numpy.ndarray):
             Noise covariance between the conditions, from which V is computed
@@ -158,13 +160,22 @@ def compare_cosine_cov_weighted(
         rdm2: RDMs,
         v: Optional[Union[NDArray, sparse.spmatrix]] = None
         ) -> NDArray:
-    """Calculates the cosine similarities between two RDMs objects
+    """Calculates the cosine similarities between two RDMs objects after whitening
+    with the covariance of the entries
+
+    For RDMs of framed data (see Dataset.frame), the distance between the two
+    frame patterns is left out, since it has no noise.
 
     Args:
         rdm1 (rsatoolbox.rdm.RDMs):
             first set of RDMs
         rdm2 (rsatoolbox.rdm.RDMs):
             second set of RDMs
+        v (numpy.ndarray or scipy.sparse.spmatrix):
+            Variance-covariance matrix of the dissimilarity estimates, calculated
+            using get_v. Without it, the V of independent, equally noisy
+            conditions is used.
+
     Returns:
         numpy.ndarray: dist:
             cosine similarities between the two RDMs
@@ -184,11 +195,18 @@ def compare_correlation_cov_weighted(
     """Calculates the correlations between two RDMs objects after whitening
     with the covariance of the entries
 
+    For RDMs of framed data (see Dataset.frame), the distance between the two
+    frame patterns is left out, since it has no noise.
+
     Args:
         rdm1 (rsatoolbox.rdm.RDMs):
             first set of RDMs
         rdm2 (rsatoolbox.rdm.RDMs):
             second set of RDMs
+        v (numpy.ndarray or scipy.sparse.spmatrix):
+            Variance-covariance matrix of the dissimilarity estimates, calculated
+            using get_v. Without it, the V of independent, equally noisy
+            conditions is used.
 
     Returns:
         numpy.ndarray: dist:
