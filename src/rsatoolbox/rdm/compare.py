@@ -329,16 +329,16 @@ def compare_neg_riemannian_distance(
     n_cond = _get_n_from_length(vector1.shape[1])
     if sigma_k is None:
         sigma_k = np.eye(n_cond)
-    P = np.block([-1 * np.ones((n_cond - 1, 1)), np.eye(n_cond - 1)])
-    sigma_k_hat = P @ sigma_k @ P.T
+    P = np.block([-1*np.ones((n_cond - 1, 1)), np.eye(n_cond - 1)])
+    sigma_k_hat = P@sigma_k@P.T
     # construct RDM to 2nd-moment (G) transformation
-    pairs = pairwise_contrast(np.arange(n_cond - 1))
+    pairs = pairwise_contrast(np.arange(n_cond-1))
     pairs[pairs == -1] = 1
     T = np.block([
-        [np.eye(n_cond - 1), np.zeros((n_cond - 1, vector1.shape[1] - n_cond + 1))],
+        [np.eye(n_cond - 1), np.zeros((n_cond-1, vector1.shape[1] - n_cond + 1))],
         [0.5 * pairs, np.diag(-0.5 * np.ones(vector1.shape[1] - n_cond + 1))]])
-    vec_G1 = vector1 @ np.transpose(T)
-    vec_G2 = vector2 @ np.transpose(T)
+    vec_G1 = vector1@np.transpose(T)
+    vec_G2 = vector2@np.transpose(T)
 
     sim = _all_combinations(vec_G1, vec_G2, _riemannian_distance, sigma_k_hat)
     return sim
@@ -602,13 +602,12 @@ def _riemannian_distance(vec_G1, vec_G2, sigma_k):
                 negative riemannian distance
     """
     n_cond = _get_n_from_length(len(vec_G1))
-    G1 = np.diag(vec_G1[0:(n_cond - 1)]) + squareform(vec_G1[(n_cond - 1):len(vec_G1)])
-    G2 = np.diag(vec_G2[0:(n_cond - 1)]) + squareform(vec_G2[(n_cond - 1):len(vec_G2)])
+    G1 = np.diag(vec_G1[0:(n_cond-1)])+squareform(vec_G1[(n_cond-1):len(vec_G1)])
+    G2 = np.diag(vec_G2[0:(n_cond-1)])+squareform(vec_G2[(n_cond-1):len(vec_G2)])
 
     def fun(theta):
         return np.sqrt((np.log(linalg.eigvalsh(
-            np.exp(theta[0]) * G1 + np.exp(theta[1]) * sigma_k, G2)) ** 2).sum())
-
+            np.exp(theta[0]) * G1 + np.exp(theta[1]) * sigma_k, G2))**2).sum())
     theta = minimize(fun, (0, 0), method='Nelder-Mead')
     neg_riem = -1 * theta.fun
     return neg_riem
@@ -653,8 +652,8 @@ def _tau_a(vector1, vector2):
                       (vector2[1:] != vector2[:-1]), True]
     cnt = np.diff(np.nonzero(obs)[0]).astype('int64', copy=False)
     ntie = (cnt * (cnt - 1) // 2).sum()  # joint ties
-    xtie, _, _ = _count_rank_tie(vector1)  # ties in x, stats
-    ytie, _, _ = _count_rank_tie(vector2)  # ties in y, stats
+    xtie, _, _ = _count_rank_tie(vector1)     # ties in x, stats
+    ytie, _, _ = _count_rank_tie(vector2)     # ties in y, stats
     tot = (size * (size - 1)) // 2
     # Note that tot = con + dis + (xtie - ntie) + (ytie - ntie) + ntie
     #               = con + dis + xtie + ytie - ntie
@@ -680,7 +679,7 @@ def _count_rank_tie(ranks):
     cnt = cnt[cnt > 1]
     return ((cnt * (cnt - 1) // 2).sum(),
             (cnt * (cnt - 1.) * (cnt - 2)).sum(),
-            (cnt * (cnt - 1.) * (2 * cnt + 5)).sum())
+            (cnt * (cnt - 1.) * (2*cnt + 5)).sum())
 
 
 def get_v(
