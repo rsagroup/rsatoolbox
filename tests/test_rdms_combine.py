@@ -2,7 +2,7 @@
 """
 # pylint: disable=import-outside-toplevel, no-self-use
 from unittest import TestCase
-from numpy import array, nan, isnan, mean, abs as _abs, diff
+from numpy import array, nan, isnan, mean, abs as _abs, diff, allclose, vstack
 from numpy.testing import assert_almost_equal, assert_array_equal
 from scipy.stats import pearsonr
 
@@ -92,6 +92,67 @@ class RdmsCombineTests(TestCase):
         rel_diff = _abs(diff(common_pair)/mean(common_pair))
         self.assertLess(rel_diff[0], 0.01)
 
+    def test_rescale_min_distance(self):
+        """Distances in radii with min_distance 0.4 give the same result
+        as distances in diameters with the default of 0.2
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import rescale
+        diameters = array([
+            [0.1, 0.5, nan, 0.9, nan, nan],
+            [nan, nan, nan, 0.8, 0.15, 1.0],
+        ])
+        in_diameters = rescale(RDMs(dissimilarities=diameters))
+        in_radii = rescale(RDMs(dissimilarities=diameters * 2),
+                           min_distance=0.4)
+        assert_almost_equal(in_radii.dissimilarities,
+                            in_diameters.dissimilarities)
+        assert_almost_equal(
+            in_radii.rdm_descriptors['rescalingWeights'],
+            in_diameters.rdm_descriptors['rescalingWeights'] * 4
+        )
+        ## without adjusting min_distance, the floor applies differently
+        unadjusted = rescale(RDMs(dissimilarities=diameters * 2))
+        self.assertFalse(allclose(
+            unadjusted.rdm_descriptors['rescalingWeights'],
+            in_diameters.rdm_descriptors['rescalingWeights'] * 4,
+            equal_nan=True
+        ))
+
+    def test_rescale_max_iter(self):
+        """rescale stops after max_iter iterations and warns that it
+        did not converge
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import rescale
+        partial_rdms = RDMs(
+            dissimilarities=array([
+                [  1,   2, nan,   3, nan, nan],
+                [nan, nan, nan,   4,   5, nan],
+            ])
+        )
+        with self.assertWarnsRegex(UserWarning, 'without converging'):
+            rescaled_rdms = rescale(partial_rdms, method='simple', max_iter=1)
+        common_pair = rescaled_rdms.dissimilarities[:, 3]
+        rel_diff = _abs(diff(common_pair)/mean(common_pair))
+        self.assertGreater(rel_diff[0], 0.1)
+
+    def test_rescale_converges_without_warning(self):
+        """With the default max_iter, rescale converges and does not warn
+        """
+        import warnings
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import rescale
+        partial_rdms = RDMs(
+            dissimilarities=array([
+                [  1,   2, nan,   3, nan, nan],
+                [nan, nan, nan,   4,   5, nan],
+            ])
+        )
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', UserWarning)
+            rescale(partial_rdms, method='simple')
+
     def test_mean_no_weights(self):
         """RDMs.mean() returns an RDMs with the nan omitted mean of the rdms
         """
@@ -115,7 +176,8 @@ class RdmsCombineTests(TestCase):
             dissimilarities=array([
                 [  1,   2, nan,   3, nan, nan],
                 [  2,   1, nan,   4,   5,   6],
-            ])
+            ]),
+            descriptors={'subj': 1}
         )
         weights = array([
             [  1,   1, nan,   1, nan, nan],
@@ -127,11 +189,54 @@ class RdmsCombineTests(TestCase):
             decimal=3
         )
         partial_rdms.rdm_descriptors['theWeights'] = weights
+        mean_rdm = partial_rdms.mean(weights='theWeights')
         assert_almost_equal(
-            partial_rdms.mean(weights='theWeights').dissimilarities,
+            mean_rdm.dissimilarities,
             array([[1.6667, 1.3333, nan, 3.6667, 5.0000, 6.0000]]),
             decimal=3
         )
+        self.assertEqual(mean_rdm.descriptors, {'subj': 1})
+
+    def test_weighted_mean_ignores_weights_of_missing_values(self):
+        """Weights where the dissimilarity is missing do not count
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        partial_rdms = RDMs(
+            dissimilarities=array([
+                [  1,   2, nan,   3, nan, nan],
+                [  2,   1, nan,   4,   5,   6],
+            ])
+        )
+        weights = array([
+            [  1,   1,   1,   1,   1,   1],
+            [  2,   2,   2,   2,   2,   2],
+        ])
+        assert_almost_equal(
+            partial_rdms.mean(weights=weights).dissimilarities,
+            array([[1.6667, 1.3333, nan, 3.6667, 5.0000, 6.0000]]),
+            decimal=3
+        )
+
+    def test_rescale_ignores_all_zero_rdm(self):
+        """An RDM with all dissimilarities zero can not be scaled; it
+        does not change the average of the others
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import rescale
+        partial = array([
+            [  1,   2, nan,   3, nan, nan],
+            [nan, nan, nan,   4,   5,   6],
+        ])
+        zeros = array([[0, 0, nan, 0, nan, nan]])
+        for method in ('evidence', 'setsize', 'simple'):
+            expected = rescale(RDMs(partial), method=method,
+                               threshold=1e-20).mean(
+                weights='rescalingWeights')
+            actual = rescale(RDMs(vstack([partial, zeros])), method=method,
+                             threshold=1e-20).mean(
+                weights='rescalingWeights')
+            assert_almost_equal(actual.dissimilarities,
+                                expected.dissimilarities)
 
     def test_from_partials_based_on_list_of_rdms_objects(self):
         """In this case the complete list of conditions is determined
