@@ -4,10 +4,12 @@
 Comparison methods for comparing two RDMs objects
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING, Optional, Union
+import warnings
 import numpy as np
 import scipy.stats
 from scipy import linalg
+from scipy import sparse
 from scipy.optimize import minimize
 from scipy.stats._stats import _kendall_dis
 from scipy.spatial.distance import squareform
@@ -19,11 +21,17 @@ from rsatoolbox.util.matrix import row_col_indicator_g, row_col_indicator_g_spar
 from rsatoolbox.util.rdm_utils import batch_to_matrices
 if TYPE_CHECKING:
     from numpy.typing import NDArray
-    from numpy import float64
+    from numpy import float64, ndarray
+    from scipy.sparse import spmatrix
     from rsatoolbox.rdm.rdms import RDMs
 
 
-def compare(rdm1: RDMs, rdm2: RDMs, method='cosine', sigma_k: Optional[NDArray] = None) -> NDArray:
+def compare(
+        rdm1: RDMs,
+        rdm2: RDMs,
+        method='cosine',
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None,
+        sigma_k: Optional[NDArray] = None) -> NDArray:
     """Calculates the similarity between two RDMs objects using a chosen method
 
     Args:
@@ -58,9 +66,16 @@ def compare(rdm1: RDMs, rdm2: RDMs, method='cosine', sigma_k: Optional[NDArray] 
 
             'bures_metric' = distances based on bures similarity, which is a metric
 
-        sigma_k (numpy.ndarray):
-            covariance matrix of the pattern estimates.
+        v (numpy.ndarray or scipy.sparse.spmatrix):
+            Variance-covariance matrix of the dissimilarity estimates, calculated using get_v.
             Used only for methods 'corr_cov' and 'cosine_cov'.
+            For RDMs of framed data (see Dataset.frame), these methods leave out
+            the distance between the two frame patterns, which has no noise.
+
+        sigma_k (numpy.ndarray):
+            Noise covariance between the conditions, from which V is computed
+            with get_v. Used only for methods 'corr_cov' and 'cosine_cov';
+            pass either sigma_k or v, not both.
 
     Returns:
         numpy.ndarray: dist:
@@ -79,9 +94,17 @@ def compare(rdm1: RDMs, rdm2: RDMs, method='cosine', sigma_k: Optional[NDArray] 
     elif method == 'rho-a':
         sim = compare_rho_a(rdm1, rdm2)
     elif method == 'corr_cov':
-        sim = compare_correlation_cov_weighted(rdm1, rdm2, sigma_k=sigma_k)
+        if sigma_k is not None:
+            if v is not None:
+                raise ValueError('Pass either sigma_k or v, not both')
+            v = get_v(rdm1.n_cond, sigma_k=sigma_k)
+        sim = compare_correlation_cov_weighted(rdm1, rdm2, v=v)
     elif method == 'cosine_cov':
-        sim = compare_cosine_cov_weighted(rdm1, rdm2, sigma_k=sigma_k)
+        if sigma_k is not None:
+            if v is not None:
+                raise ValueError('Pass either sigma_k or v, not both')
+            v = get_v(rdm1.n_cond, sigma_k=sigma_k)
+        sim = compare_cosine_cov_weighted(rdm1, rdm2, v=v)
     elif method == 'neg_riem_dist':
         sim = compare_neg_riemannian_distance(rdm1, rdm2, sigma_k=sigma_k)
     elif method == 'bures':
@@ -133,47 +156,69 @@ def compare_correlation(rdm1: RDMs, rdm2: RDMs) -> NDArray:
 
 
 def compare_cosine_cov_weighted(
-        rdm1: RDMs, rdm2: RDMs, sigma_k: Optional[NDArray] = None
+        rdm1: RDMs,
+        rdm2: RDMs,
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None
         ) -> NDArray:
-    """Calculates the cosine similarities between two RDMs objects
+    """Calculates the cosine similarities between two RDMs objects after whitening
+    with the covariance of the entries
+
+    For RDMs of framed data (see Dataset.frame), the distance between the two
+    frame patterns is left out, since it has no noise.
 
     Args:
         rdm1 (rsatoolbox.rdm.RDMs):
             first set of RDMs
         rdm2 (rsatoolbox.rdm.RDMs):
             second set of RDMs
+        v (numpy.ndarray or scipy.sparse.spmatrix):
+            Variance-covariance matrix of the dissimilarity estimates, calculated
+            using get_v. Without it, the V of independent, equally noisy
+            conditions is used.
+
     Returns:
         numpy.ndarray: dist:
             cosine similarities between the two RDMs
 
     """
-    vector1, vector2, nan_idx = _parse_input_rdms(rdm1, rdm2)
-    sim = _cosine_cov_weighted(vector1, vector2, sigma_k, nan_idx)
+    vector1, vector2, nan_idx = _parse_input_rdms(
+        rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
+    sim = _cosine_cov_weighted(vector1, vector2, v, nan_idx)
     return sim
 
 
 def compare_correlation_cov_weighted(
-        rdm1: RDMs, rdm2: RDMs, sigma_k: Optional[NDArray] = None
+        rdm1: RDMs,
+        rdm2: RDMs,
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None
         ) -> NDArray:
     """Calculates the correlations between two RDMs objects after whitening
     with the covariance of the entries
+
+    For RDMs of framed data (see Dataset.frame), the distance between the two
+    frame patterns is left out, since it has no noise.
 
     Args:
         rdm1 (rsatoolbox.rdm.RDMs):
             first set of RDMs
         rdm2 (rsatoolbox.rdm.RDMs):
             second set of RDMs
+        v (numpy.ndarray or scipy.sparse.spmatrix):
+            Variance-covariance matrix of the dissimilarity estimates, calculated
+            using get_v. Without it, the V of independent, equally noisy
+            conditions is used.
 
     Returns:
         numpy.ndarray: dist:
             correlations between the two RDMs
 
     """
-    vector1, vector2, nan_idx = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, nan_idx = _parse_input_rdms(
+        rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
     # compute by subtracting the mean and then calculating cosine similarity
     vector1 = vector1 - np.mean(vector1, 1, keepdims=True)
     vector2 = vector2 - np.mean(vector2, 1, keepdims=True)
-    sim = _cosine_cov_weighted(vector1, vector2, sigma_k, nan_idx)
+    sim = _cosine_cov_weighted(vector1, vector2, v, nan_idx)
     return sim
 
 
@@ -369,7 +414,7 @@ def _all_combinations(vectors1, vectors2, func, *args, **kwargs):
     return value
 
 
-def _cosine_cov_weighted_slow(vector1, vector2, sigma_k=None, nan_idx=None):
+def _cosine_cov_weighted_slow(vector1, vector2, v, nan_idx=None):
     """computes the cosine similarities between two sets of vectors
     after whitening by their covariance.
 
@@ -378,8 +423,12 @@ def _cosine_cov_weighted_slow(vector1, vector2, sigma_k=None, nan_idx=None):
             first vectors (2D)
         vector1 (numpy.ndarray):
             second vectors (2D)
-        sigma_k (Matrix):
-            optional, covariance between pattern estimates
+        v (numpy.ndarray or scipy.sparse.spmatrix):
+            variance-covariance matrix of the dissimilarity estimates, for the
+            full RDM vectors (before NaN entries were removed), as computed
+            by get_v. Required: this path is for a V supplied by the caller;
+            without one, _cosine_cov_weighted uses the faster equivalent
+            computation for the default V.
         nan_idx (numpy.ndarray):
             vector of non-nan entries from input parsing
 
@@ -389,12 +438,7 @@ def _cosine_cov_weighted_slow(vector1, vector2, sigma_k=None, nan_idx=None):
 
     """
     if nan_idx is not None:
-        n_cond = _get_n_from_reduced_vectors(nan_idx.reshape(1, -1))
-        v = _get_v(n_cond, sigma_k)
         v = v[nan_idx][:, nan_idx]
-    else:
-        n_cond = _get_n_from_reduced_vectors(vector1)
-        v = _get_v(n_cond, sigma_k)
     # compute V^-1 vector1/2 for all vectors by solving Vx = vector1/2
     vector1_m = np.array([scipy.sparse.linalg.cg(v, vector1[i], atol=0)[0]
                           for i in range(vector1.shape[0])])
@@ -411,7 +455,11 @@ def _cosine_cov_weighted_slow(vector1, vector2, sigma_k=None, nan_idx=None):
     return cos
 
 
-def _cosine_cov_weighted(vector1, vector2, sigma_k=None, nan_idx=None):
+def _cosine_cov_weighted(
+        vector1,
+        vector2,
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None,
+        nan_idx=None):
     """computes the cosine angles between two sets of vectors
     weighted by the covariance
     If no covariance is given this is computed using the linear CKA,
@@ -423,28 +471,27 @@ def _cosine_cov_weighted(vector1, vector2, sigma_k=None, nan_idx=None):
             first vectors (2D)
         vector1 (numpy.ndarray):
             second vectors (2D)
-        sigma_k (Matrix):
-            optional, covariance between pattern estimates
+        v (numpy.ndarray or scipy.sparse.spmatrix):
+            variance-covariance matrix between dissimilarity estimates
 
     Returns:
         cos (float):
             cosine angle between vectors
 
     """
-    if (sigma_k is not None) and (sigma_k.ndim >= 2):
-        cos = _cosine_cov_weighted_slow(
-            vector1, vector2, sigma_k=sigma_k, nan_idx=nan_idx)
+    if v is not None:
+        cos = _cosine_cov_weighted_slow(vector1, vector2, v=v, nan_idx=nan_idx)
     else:
         if nan_idx is None:
             nan_idx = np.ones(vector1[0].shape, bool)
         # Compute the extended version of RDM vectors in whitened space
-        vector1_m = _cov_weighting(vector1, nan_idx, sigma_k)
-        vector2_m = _cov_weighting(vector2, nan_idx, sigma_k)
+        vector1_m = _cov_weighting(vector1, nan_idx)
+        vector2_m = _cov_weighting(vector2, nan_idx)
         cos = _cosine(vector1_m, vector2_m)
     return cos
 
 
-def _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=None):
+def _cov_weighting(vector, nan_idx, use_sparse=None):
     """Transforms an array of RDM vectors in to representation
     in which the elements are isotropic. This is a stretched-out
     second moment matrix, with the diagonal elements appended.
@@ -481,22 +528,6 @@ def _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=None):
         mm = np.sum(vector_w * 2, axis=1, keepdims=True) / (n_cond * n_cond)
         # subtract the column and row means and add overall mean
         vector_w = vector_w - m @ sumI.T + mm
-        if sigma_k is not None:
-            if sigma_k.ndim == 1:
-                sigma_k_sqrt = np.sqrt(sigma_k)
-                vector_w /= rowI @ sigma_k_sqrt
-                vector_w /= colI @ sigma_k_sqrt
-            elif sigma_k.ndim == 2:
-                l_sigma_k = np.linalg.inv(np.linalg.cholesky(sigma_k))
-                Gs = np.empty((vector.shape[0], n_cond, n_cond))
-                for i_vec in range(vector.shape[0]):
-                    G = scipy.spatial.distance.squareform(
-                        vector_w[i_vec, :n_dist])
-                    np.fill_diagonal(G, vector_w[i_vec, n_dist:])
-                    Gs[i_vec] = G
-                # These two are the slow lines for this whitening
-                Gs = np.einsum('ij,mjk,lk->mil', l_sigma_k, Gs, l_sigma_k)
-                vector_w = rowI @ Gs @ colI.T  # np.einsum('ij,mjk,ik->mi', rowI, Gs, colI)
     else:
         nan_idx_ext = np.concatenate((nan_idx, np.ones(n_cond, bool)))
         sumI = sumI[np.where(nan_idx_ext)[0]]
@@ -517,13 +548,6 @@ def _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=None):
             vector_w = vector_w - (
                 vector_w
                 @ sumI @ np.linalg.inv(sumI.T @ (diag * sumI)) @ (diag * sumI).T)
-        if sigma_k is not None:
-            if sigma_k.ndim == 1:
-                sigma_k_sqrt = np.sqrt(sigma_k)
-                vector_w /= rowI[nan_idx_ext] @ sigma_k_sqrt
-                vector_w /= colI[nan_idx_ext] @ sigma_k_sqrt
-            elif sigma_k.ndim == 2:
-                raise ValueError('cannot handle sigma_k and nans')
     # Weight the off-diagnoal terms double
     vector_w[:, :n_dist] = vector_w[:, :n_dist] * np.sqrt(2)
     return vector_w
@@ -659,8 +683,67 @@ def _count_rank_tie(ranks):
             (cnt * (cnt - 1.) * (2*cnt + 5)).sum())
 
 
-def _get_v(n_cond, sigma_k):
-    """ get the rdm covariance from sigma_k """
+def get_v(
+        n_cond: Optional[int] = None,
+        sigma_k: Optional[ndarray] = None,
+        rdm: Optional[RDMs] = None,
+        rdm_mask: Optional[ndarray] = None,
+) -> spmatrix:
+    """Estimates V, the variance-covariance matrix of the dissimilarity estimates.
+
+    Args:
+        n_cond(int): number of experimental conditions defining the RDM entries.
+            Optional when rdm is given: then it is taken from the RDM.
+        sigma_k(np.array): covariance matrix between experimental conditions.
+            Leave blank to default to identity matrix,
+            or provide a 1-D vector to create diagonal matrix with specified diagonal.
+        rdm: if given, incorporates the estimated distances between patterns into the V estimate.
+            Must record n_fold, the number of independent measurements per condition,
+            in rdm.descriptors (crossvalidated RDMs such as crossnobis do).
+            If it holds several RDMs, only the first is used.
+        rdm_mask(np.array): n_cond x n_cond symmetric mask of the distances of
+            rdm to use in V: 1 to use a distance, 0 to ignore it (treat it as
+            zero). E.g. rdm.get_framing_mask() for framed RDMs. Requires rdm.
+
+    Returns:
+        v(sparse matrix): the estimated variance-covariance matrix of the dissimilarity estimates
+
+    Raises:
+        ValueError: if any of these holds:
+
+            - neither n_cond nor rdm is given
+            - rdm does not record n_fold
+            - rdm_mask is given without rdm
+            - rdm_mask is not a symmetric n_cond x n_cond matrix of zeros and ones
+    """
+    if n_cond is None:
+        if rdm is None:
+            raise ValueError('Pass n_cond, or an RDMs object')
+        n_cond = rdm.n_cond
+    if rdm is not None:
+        if 'n_fold' not in rdm.descriptors:
+            raise ValueError(
+                'If passing an RDMs object, it needs the descriptor n_fold: '
+                'the number of independent measurements per condition')
+        if rdm.n_rdm > 1:
+            warnings.warn(
+                f'You passed an RDMs object with {rdm.n_rdm} RDMs; get_v only uses the '
+                'first one. Typically you want one V per data RDM: call get_v for each RDM '
+                'separately (e.g. `get_v(rdm=rdms[i])`).')
+    if rdm_mask is not None:
+        if rdm is None:
+            raise ValueError('rdm_mask selects distances of an RDM: pass the RDM too (rdm=)')
+        rdm_mask = np.asarray(rdm_mask)
+        if rdm_mask.shape != (n_cond, n_cond):
+            raise ValueError(
+                f'rdm_mask must be an n_cond x n_cond matrix ({n_cond} x {n_cond}), '
+                f'not of shape {rdm_mask.shape}')
+        if not np.isin(rdm_mask, [0, 1]).all():
+            raise ValueError('rdm_mask must contain only zeros and ones')
+        if not np.array_equal(rdm_mask, rdm_mask.T):
+            raise ValueError('rdm_mask must be symmetric')
+
+    # First compute signal-independent component of V
     # calculate Xi
     c_mat = pairwise_contrast_sparse(np.arange(n_cond))
     if sigma_k is None:
@@ -671,12 +754,26 @@ def _get_v(n_cond, sigma_k):
     else:
         sigma_k = scipy.sparse.csr_matrix(sigma_k)
         xi = c_mat @ sigma_k @ c_mat.transpose()
-    # calculate V
-    v = xi.multiply(xi).tocsc()
-    return v
+    # if no RDM provided, return the signal-independent component
+    if rdm is None:
+        v = xi.multiply(xi).tocsc()
+        return v
+
+    # If RDM provided, compute full V
+    n_fold = rdm.descriptors["n_fold"]
+    if rdm.dissimilarity_measure == 'crossnobis':
+        n_fold -= 1  # adjust for crossnobis bias correction
+    D = rdm.get_matrices()[0]
+    if rdm_mask is not None:  # apply mask if given
+        D = D * (rdm_mask.astype(int))
+    v_noise = xi.multiply(xi).tocsc() / n_fold
+    v_signal = -xi.multiply(c_mat @ D @ c_mat.transpose()).tocsc()
+
+    V = v_signal + v_noise
+    return V
 
 
-def _parse_input_rdms(rdm1, rdm2):
+def _parse_input_rdms(rdm1, rdm2, exclude: Optional[ndarray] = None):
     """Gets the vector representation of input RDMs, raises an error if
     the two RDMs objects have different dimensions
 
@@ -685,6 +782,8 @@ def _parse_input_rdms(rdm1, rdm2):
             first set of RDMs
         rdm2 (rsatoolbox.rdm.RDMs):
             second set of RDMs
+        exclude (numpy.ndarray):
+            optional boolean vector of entries to leave out, like NaNs
 
     """
     if not isinstance(rdm1, np.ndarray):
@@ -708,9 +807,28 @@ def _parse_input_rdms(rdm1, rdm2):
     if not np.all(nan_mask == ~np.isnan(vector2).any(axis=0)):
         # Only raise error when rdm1 and rdm2 conflict
         raise ValueError('rdm1 and rdm2 have different nan positions')
+    if exclude is not None:
+        nan_mask = nan_mask & ~exclude
     vector1_no_nan = vector1[:, nan_mask].reshape(vector1.shape[0], -1)
     vector2_no_nan = vector2[:, nan_mask].reshape(vector2.shape[0], -1)
     return vector1_no_nan, vector2_no_nan, nan_mask
+
+
+def _frame_pair(rdm: RDMs | ndarray) -> ndarray:
+    """Marks the distance between the two frame patterns (all-zero and all-c)
+
+    That distance has no noise, so the whitened comparisons leave it out. All
+    False for arrays and for RDMs of data that were not framed (see
+    Dataset.frame).
+    """
+    if isinstance(rdm, np.ndarray):
+        return np.zeros(rdm.shape[-1], bool)
+    if 'framing' not in rdm.pattern_descriptors:
+        return np.zeros(rdm.dissimilarities.shape[1], bool)
+    is_frame = np.asarray(rdm.pattern_descriptors['framing']) != 'original'
+    pair = np.outer(is_frame, is_frame)
+    np.fill_diagonal(pair, False)
+    return squareform(pair, checks=False)
 
 
 def _sq_bures_metric_first_way(A, B):

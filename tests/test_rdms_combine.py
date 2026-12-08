@@ -310,3 +310,32 @@ class RdmsCombineTests(TestCase):
                 [nan, nan, nan,   1,   2,   3],
             ])
         )
+
+    def test_from_partials_keeps_other_pattern_descriptors(self):
+        """Other pattern descriptors are carried over, pattern by pattern
+
+        category has one value per condition across both RDMs, so it is kept.
+        session has different values for the shared conditions b and c, so it is
+        dropped, as calc_rdm drops descriptors that vary within a condition.
+        """
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.combine import from_partials
+        rdms1 = RDMs(
+            dissimilarities=array([[1, 2, 3]]),
+            pattern_descriptors=dict(
+                conds=['a', 'b', 'c'],
+                category=['x', 'x', 'y'],
+                session=[1, 1, 1],
+            ),
+        )
+        rdms2 = RDMs(
+            dissimilarities=array([[4, 5, 6]]),
+            pattern_descriptors=dict(
+                conds=['b', 'c', 'd'],
+                category=['x', 'y', 'y'],
+                session=[2, 2, 2],
+            ),
+        )
+        rdms = from_partials([rdms1, rdms2])
+        assert_array_equal(rdms.pattern_descriptors['category'], ['x', 'x', 'y', 'y'])
+        self.assertNotIn('session', rdms.pattern_descriptors)

@@ -54,9 +54,11 @@ class TestCompareRDM(unittest.TestCase):
 
     def test_compare_cosine_cov(self):
         from rsatoolbox.rdm.compare import compare_cosine_cov_weighted
-        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm1, sigma_k=np.eye(6))
+        from rsatoolbox.rdm.compare import get_v
+        v = get_v(self.test_rdm1.n_cond, sigma_k=np.eye(6))
+        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm1, v=v)
         assert_array_almost_equal(result, 1)
-        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, sigma_k=np.eye(6))
+        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
         assert np.all(result < 1)
 
     def test_compare_cosine_loop(self):
@@ -92,9 +94,11 @@ class TestCompareRDM(unittest.TestCase):
 
     def test_compare_correlation_cov_sk(self):
         from rsatoolbox.rdm.compare import compare_correlation_cov_weighted
-        result = compare_correlation_cov_weighted(self.test_rdm1, self.test_rdm1, sigma_k=np.eye(6))
+        from rsatoolbox.rdm.compare import get_v
+        v = get_v(self.test_rdm1.n_cond, sigma_k=np.eye(6))
+        result = compare_correlation_cov_weighted(self.test_rdm1, self.test_rdm1, v=v)
         assert_array_almost_equal(result, 1)
-        result = compare_correlation_cov_weighted(self.test_rdm1, self.test_rdm2, sigma_k=np.eye(6))
+        result = compare_correlation_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
         assert np.all(result < 1)
 
     def test_compare_neg_riemannian_distance(self):
@@ -281,27 +285,47 @@ class TestCompareRDMNaN(unittest.TestCase):
 
     def test_compare_cosine_cov(self):
         from rsatoolbox.rdm.compare import compare_cosine_cov_weighted
-        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm1, sigma_k=np.eye(6))
+        from rsatoolbox.rdm.compare import get_v
+        v = get_v(self.test_rdm1.n_cond, sigma_k=np.eye(6))
+        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm1, v=v)
         assert_array_almost_equal(result, 1)
-        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, sigma_k=np.eye(6))
+        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
         assert np.all(result < 1)
 
-    def test_compare_cosine_cov_sk(self):
+    def test_compare_cosine_cov_default_v(self):
+        """Without v, the result equals that with the default V from get_v
+        (identity sigma_k), also when the RDMs contain NaNs"""
         from rsatoolbox.rdm.compare import compare_cosine_cov_weighted
-        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, sigma_k=None)
-        result_1D = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, sigma_k=np.ones(6))
-        result_2D = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, sigma_k=np.eye(6))
-        assert_array_almost_equal(result, result_1D)
-        assert_array_almost_equal(result, result_2D)
+        from rsatoolbox.rdm.compare import get_v
+        v = get_v(self.test_rdm1.n_cond)
+        result = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=None)
+        result_v = compare_cosine_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
+        assert_array_almost_equal(result, result_v)
 
     def test_cosine_cov_consistency(self):
+        """The fast path (no V) and the explicit-V path give the same result
+        on NaN-reduced vectors"""
         from rsatoolbox.rdm.compare import _cosine_cov_weighted
         from rsatoolbox.rdm.compare import _cosine_cov_weighted_slow
         from rsatoolbox.rdm.compare import _parse_input_rdms
+        from rsatoolbox.rdm.compare import get_v
         vector1, vector2, nan_idx = _parse_input_rdms(self.test_rdm1, self.test_rdm2)
-        res_slow = _cosine_cov_weighted_slow(vector1, vector2, nan_idx=nan_idx)
+        v = get_v(self.test_rdm1.n_cond)
+        res_slow = _cosine_cov_weighted_slow(vector1, vector2, v=v, nan_idx=nan_idx)
         res = _cosine_cov_weighted(vector1, vector2, nan_idx=nan_idx)
         assert_array_almost_equal(res, res_slow)
+
+    def test_cosine_cov_weighted_slow_requires_v(self):
+        """The explicit-V path requires V
+
+        This path is for a V supplied by the caller. For the default V,
+        _cosine_cov_weighted uses the faster equivalent computation instead.
+        """
+        from rsatoolbox.rdm.compare import _cosine_cov_weighted_slow
+        from rsatoolbox.rdm.compare import _parse_input_rdms
+        vector1, vector2, nan_idx = _parse_input_rdms(self.test_rdm1, self.test_rdm2)
+        with self.assertRaises(TypeError):
+            _cosine_cov_weighted_slow(vector1, vector2, nan_idx=nan_idx)
 
     def test_compare_correlation(self):
         from rsatoolbox.rdm.compare import compare_correlation
@@ -319,9 +343,11 @@ class TestCompareRDMNaN(unittest.TestCase):
 
     def test_compare_correlation_cov_sk(self):
         from rsatoolbox.rdm.compare import compare_correlation_cov_weighted
-        result = compare_correlation_cov_weighted(self.test_rdm1, self.test_rdm1, sigma_k=np.eye(6))
+        from rsatoolbox.rdm.compare import get_v
+        v = get_v(self.test_rdm1.n_cond, sigma_k=np.eye(6))
+        result = compare_correlation_cov_weighted(self.test_rdm1, self.test_rdm1, v=v)
         assert_array_almost_equal(result, 1)
-        result = compare_correlation_cov_weighted(self.test_rdm1, self.test_rdm2, sigma_k=np.eye(6))
+        result = compare_correlation_cov_weighted(self.test_rdm1, self.test_rdm2, v=v)
         assert np.all(result < 1)
 
     def test_compare_spearman(self):
@@ -442,8 +468,8 @@ class TestCompareCov(unittest.TestCase):
         from rsatoolbox.rdm.compare import _cov_weighting
         vector = self.test_rdm1.get_vectors()
         nan_idx = ~np.isnan(vector).any(axis=0)
-        a = _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=True)
-        b = _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=False)
+        a = _cov_weighting(vector, nan_idx, use_sparse=True)
+        b = _cov_weighting(vector, nan_idx, use_sparse=False)
         assert_array_almost_equal(a, b)
 
     def test_cov_weighting_sparse_nan(self):
@@ -452,6 +478,6 @@ class TestCompareCov(unittest.TestCase):
         vector[0, 3] = np.nan
         nan_idx = ~np.isnan(vector).any(axis=0)
         vector = vector[:, nan_idx]
-        b = _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=False)
-        a = _cov_weighting(vector, nan_idx, sigma_k=None, use_sparse=True)
+        b = _cov_weighting(vector, nan_idx, use_sparse=False)
+        a = _cov_weighting(vector, nan_idx, use_sparse=True)
         assert_array_almost_equal(a, b)

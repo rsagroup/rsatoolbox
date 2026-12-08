@@ -79,6 +79,8 @@ def from_partials(
 
     Any object-level descriptors will be turned into rdm_descriptors
     if they do not match across objects.
+    Other pattern descriptors are kept if every pattern has exactly one
+    value for them across the RDMs; otherwise they are dropped.
 
     Args:
         list_of_rdms (list): List of RDMs objects
@@ -119,12 +121,25 @@ def from_partials(
             rdm[np.ix_(pidx, pidx)] = squareform(utv, checks=False)
             vectors[rdm_id, :] = squareform(rdm, checks=False)
             rdm_id += 1
+    pattern_descriptors = {descriptor: all_patterns}
+    names = set().union(*(rdms.pattern_descriptors for rdms in list_of_rdms))
+    for name in names - {descriptor, 'index'}:
+        values = {}
+        consistent = True
+        for rdms in list_of_rdms:
+            if name in rdms.pattern_descriptors:
+                for label, value in zip(pdescs(rdms, descriptor), rdms.pattern_descriptors[name]):
+                    if label in values and values[label] != value:
+                        consistent = False
+                    values[label] = value
+        if consistent and all(p in values for p in all_patterns):
+            pattern_descriptors[name] = [values[p] for p in all_patterns]
     return rsatoolbox.rdm.RDMs(
         dissimilarities=vectors,
         dissimilarity_measure=measure,
         descriptors=descriptors,
         rdm_descriptors=rdm_descriptors,
-        pattern_descriptors=dict([(descriptor, all_patterns)])
+        pattern_descriptors=pattern_descriptors
     )
 
 

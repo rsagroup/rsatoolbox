@@ -150,7 +150,15 @@ Under the assumption of poisson noise this is clearly a sensible dissimilarity. 
 which weighs differences between large firing rates less strongly than difference between small firing rates.
 
 One issue with this formulation is that zero firing rates cannot be allowed. To avoid this problem rsatoolbox adds a prior to the estimation of the firing rate.
-The parameters of this prior can be passed as `prior_lambda` and `prior_weight`. The first parameter specifies the prior mean, which is 1 by default and the second specifies the weight relative to an observation, which is 0.1 by default.
+The parameters of this prior are set by passing a ``Poisson`` object as the method: ``prior_lambda`` specifies the prior mean, which is 1 by default, and ``prior_weight`` specifies the weight relative to an observation, which is 0.1 by default.
+``method='poisson'`` uses these defaults. The resulting RDMs keep the priors as descriptors.
+
+.. sourcecode:: python
+
+    from rsatoolbox.rdm import calc_rdm, Poisson
+    rdm = calc_rdm(data, method=Poisson(prior_lambda=1, prior_weight=0.5), descriptor='conds')
+
+Passing ``prior_lambda`` and ``prior_weight`` to ``calc_rdm`` directly is deprecated.
 
 .. _PoissonCVDist:
 
@@ -167,3 +175,24 @@ Given :math:`M` multiple measurements for each pattern the cross-validated poiss
     \end{align}
 
 This inherits the same advantages of cross-validation as the crossnobis dissimilarity defined above.
+Its priors are set in the same way, with a ``PoissonCV`` object as the method (``method='poisson_cv'`` uses the defaults).
+
+.. _MinkowskiDist:
+
+Minkowski Distance
+------------------
+
+The Minkowski distance generalizes the Euclidean distance to other exponents :math:`p`:
+
+.. math::
+    d_{i,j} = \left(\sum_{k=1}^P |\bar{d}_{ik}-\bar{d}_{jk}|^p\right)^{1/p}
+
+:math:`p=1` gives the city-block distance and :math:`p=2` the (non-squared) Euclidean distance.
+Unlike the Euclidean distance above, it is not normalized by the number of channels.
+The exponent and whether to take the root are set with a ``Minkowski`` object as the method; ``method='minkowski'`` uses the defaults (``degree=2``, ``root=True``).
+The resulting RDMs keep these parameters as descriptors.
+
+.. sourcecode:: python
+
+    from rsatoolbox.rdm import calc_rdm, Minkowski
+    rdm = calc_rdm(data, method=Minkowski(degree=1), descriptor='conds')

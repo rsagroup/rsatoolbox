@@ -49,6 +49,49 @@ The dataset objects can also be saved to hdf5 files using their method ``save`` 
     data_loaded = rsatoolbox.data.load_dataset('test.hdf5')
 
 
+.. _FramedDatasets:
+
+Framed data sets
+----------------
+
+An RDM captures how response patterns relate to each other, but not their offset:
+shifting all patterns by the same amount leaves it unchanged.
+Framed RSA (Taylor_2025_) adds two reference patterns as extra conditions:
+the all-zero pattern **0**, and the all-c pattern **c**, in which every channel has the same value c.
+Distances to **0** reflect how strongly a condition drives the channels,
+and distances to **c** whether it mostly raises or lowers their activity.
+
+To frame a dataset, call :meth:`~rsatoolbox.data.dataset.Dataset.frame` with the descriptor that defines the conditions:
+
+.. code-block:: python
+
+    import numpy, rsatoolbox
+    stimulus = [0, 1, 2, 3, 4, 0, 1, 2, 3, 4]
+    run = [0, 0, 0, 0, 0, 1, 1, 1, 1, 1]
+    data = rsatoolbox.data.Dataset(
+        numpy.random.rand(10, 6),
+        obs_descriptors={'stimulus': stimulus, 'run': run})
+    framed = data.frame('stimulus')
+
+This returns a new dataset with **0** and **c** added once for each combination of the other descriptors, here once per run,
+so they enter cross-validated distances like any other condition.
+With integer condition labels, **0** and **c** get the two largest possible integers as labels;
+with string labels, ``'all_z'`` and ``'all_c'``. The ``labels`` argument sets your own.
+A new descriptor, ``framing``, marks each observation as ``'original'``, ``'all_z'`` or ``'all_c'``.
+
+By default, **c** lies about as far from **0** as a typical observation; ``all_c_scale`` changes this.
+For Mahalanobis or crossnobis distances, pass ``frame`` the same noise precision matrix as ``calc_rdm``,
+so that this distance is measured the same way.
+To leave out **0** or **c**, pass ``include_all_zeros=False`` or ``all_c_scale=None``.
+
+Computed with a Euclidean, Mahalanobis or crossnobis distance, the RDM of a framed dataset holds the usual distances
+between conditions plus those to **0** and **c**.
+Comparing framed RDMs with the whitened measures is covered in :ref:`WhitenedNoiseModel`,
+and the :doc:`framed RSA demo <demo_framed_rsa>` walks through a complete analysis.
+
+.. _Taylor_2025: https://doi.org/10.1101/2025.07.10.664257
+
+
 .. _TemporalDatasets:
 
 Temporal data sets

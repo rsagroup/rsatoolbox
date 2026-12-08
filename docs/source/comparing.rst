@@ -71,6 +71,46 @@ equivalent formulation for faster computation in the background.
 
 These comparison measures can be accessed using ``method='corr_cov'`` and ``method=='cosine_cov'`` or using ``rsatoolbox.rdm.compare_correlation_cov_weighted`` and ``rsatoolbox.rdm.compare_cosine_cov_weighted``.
 
+.. _WhitenedNoiseModel:
+
+Noise model for whitened comparisons
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+By default, :math:`V` assumes that all conditions are measured with equal and independent noise.
+You can supply your own noise model as :math:`\Sigma_K`, the covariance of the measurement noise between conditions,
+or as :math:`V` itself, computed from it with :func:`~rsatoolbox.rdm.compare.get_v`:
+
+.. code-block:: python
+
+    sim = rsatoolbox.rdm.compare(rdm1, rdm2, method='corr_cov', sigma_k=sigma_k)
+    v = rsatoolbox.rdm.get_v(sigma_k=sigma_k, rdm=rdm1)
+    sim = rsatoolbox.rdm.compare(rdm1, rdm2, method='corr_cov', v=v)
+
+:math:`\Sigma_K` can be assumed or estimated.
+:func:`~rsatoolbox.data.noise.sigmak_identity` returns the default assumption for a given RDM, in the order of its conditions.
+:func:`~rsatoolbox.data.noise.sigmak_from_measurements` estimates :math:`\Sigma_K` from a dataset, with the conditions sorted by label
+as in the RDMs from ``calc_rdm``. If you select or reorder the conditions of the RDMs afterwards, estimate it from the matching subset of the data.
+
+The error of a distance estimate also grows with the true distance.
+Passing an RDM to ``get_v`` (``rdm=``) adds this signal-dependent part to :math:`V`, using the RDM as the estimate of the true distances.
+Pass a single data RDM, such as the RDM of the held-out data you compare against the models. If you want to include several data RDMs, compute a :math:`V` for each.
+This requires the number of independent measurements per condition, which cross-validated RDMs record as ``n_fold`` in their descriptors.
+Passing ``sigma_k`` to ``compare`` directly leaves the signal-dependent part out.
+
+For framed RDMs (see :ref:`FramedDatasets`), the reference patterns **0** and **c** are constructed rather than measured, so they have no noise.
+``sigmak_identity`` sets their rows and columns of :math:`\Sigma_K` to zero, and ``sigmak_from_measurements`` estimates zero noise for them.
+Pass the RDM to ``get_v`` as well: without the signal-dependent part, **0** and **c** would have identical rows in :math:`V`, and :math:`V` could not be inverted.
+The distance between **0** and **c** follows from the choice of c and has no error at all, so the whitened comparisons leave it out.
+
+.. code-block:: python
+
+    rdm = rsatoolbox.rdm.calc_rdm(framed, method='crossnobis', descriptor='stimulus', cv_descriptor='run')
+    sigma_k = rsatoolbox.data.sigmak_identity(rdm)
+    v = rsatoolbox.rdm.get_v(sigma_k=sigma_k, rdm=rdm)
+    sim = rsatoolbox.rdm.compare(rdm, other_rdm, method='corr_cov', v=v)
+
+``get_v`` can also restrict the signal-dependent part to selected distances with ``rdm_mask``;
+:meth:`~rsatoolbox.rdm.rdms.RDMs.get_framing_mask` selects the distances to **0** and **c**.
+
 Kendall's tau
 -------------
 Kendals :math:`\tau_a` is implemented for backward comparisons. It implements a rank correlation, which does not favor with tied ranks.

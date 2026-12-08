@@ -17,6 +17,14 @@ from .calc import calc_rdm_mahalanobis
 from .calc import calc_rdm_crossnobis
 from .calc import calc_rdm_correlation
 from .calc_unbalanced import calc_rdm_unbalanced
+from .measures import DissimilarityMeasure
+from .measures import Euclidean
+from .measures import Correlation
+from .measures import Mahalanobis
+from .measures import Crossnobis
+from .measures import Minkowski
+from .measures import Poisson
+from .measures import PoissonCV
 from .compare import compare
 from .compare import compare_correlation
 from .compare import compare_cosine
@@ -26,3 +34,4 @@ from .compare import compare_rho_a
 from .compare import compare_correlation_cov_weighted
 from .compare import compare_cosine_cov_weighted
 from .compare import compare_neg_riemannian_distance
+from .compare import get_v
