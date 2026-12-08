@@ -33,6 +33,8 @@ References
 
 * Norman-Haignere SV, Kanwisher NG, McDermott JH (2015). Distinct cortical pathways for music and speech revealed by hypothesis free voxel decomposition. Neuron.
 
+* Taylor, J., Schütt, H.H., and Kriegeskorte, N. (2025). Framed RSA: Representational comparisons that honor both geometry and population-mean response preferences. bioRxiv.
+
 * Walther, A., Nili, H., Ejaz, N., Alink, A., Kriegeskorte, N., and Diedrichsen, J. (2016). Reliability of dissimilarity measures for multi-voxel pattern analysis. Neuroimage 137, 188–200.
 
 * Yokoi, A., and Diedrichsen, J. (2019). Neural Organization of Hierarchical Motor Sequence Representations in the Human Neocortex. Neuron.

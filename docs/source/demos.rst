@@ -12,6 +12,7 @@ Basics
 * :doc:`/demo_dissimilarities`
 * :doc:`/demo_rdm_vis`
 * :doc:`/demo_annotated_rdm_plot`
+* :doc:`/demo_paper`
 
 By Neuroimaging Modality
 ************************
@@ -30,6 +31,7 @@ Miscellaneous
 
 * :doc:`/rescale_partials`
 * :doc:`/demo_unbalanced`
+* :doc:`/demo_framed_rsa`
 * :doc:`/demo_flexible_models`
 * :doc:`/demo_riemannian`
 * :doc:`/demo_sim_crossval`

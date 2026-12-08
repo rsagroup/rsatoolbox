@@ -2,6 +2,7 @@
 """
 from __future__ import annotations
 from copy import deepcopy
+import warnings
 from typing import TYPE_CHECKING, List, Optional, Tuple, Dict
 import numpy as np
 from numpy import sqrt, nan, inf, ndarray
@@ -78,6 +79,8 @@ def from_partials(
 
     Any object-level descriptors will be turned into rdm_descriptors
     if they do not match across objects.
+    Other pattern descriptors are kept if every pattern has exactly one
+    value for them across the RDMs; otherwise they are dropped.
 
     Args:
         list_of_rdms (list): List of RDMs objects
@@ -118,33 +121,67 @@ def from_partials(
             rdm[np.ix_(pidx, pidx)] = squareform(utv, checks=False)
             vectors[rdm_id, :] = squareform(rdm, checks=False)
             rdm_id += 1
+    pattern_descriptors = {descriptor: all_patterns}
+    names = set().union(*(rdms.pattern_descriptors for rdms in list_of_rdms))
+    for name in names - {descriptor, 'index'}:
+        values = {}
+        consistent = True
+        for rdms in list_of_rdms:
+            if name in rdms.pattern_descriptors:
+                for label, value in zip(pdescs(rdms, descriptor), rdms.pattern_descriptors[name]):
+                    if label in values and values[label] != value:
+                        consistent = False
+                    values[label] = value
+        if consistent and all(p in values for p in all_patterns):
+            pattern_descriptors[name] = [values[p] for p in all_patterns]
     return rsatoolbox.rdm.RDMs(
         dissimilarities=vectors,
         dissimilarity_measure=measure,
         descriptors=descriptors,
         rdm_descriptors=rdm_descriptors,
-        pattern_descriptors=dict([(descriptor, all_patterns)])
+        pattern_descriptors=pattern_descriptors
     )
 
 
-def rescale(rdms, method: str = 'evidence', threshold=1e-8):
+def rescale(rdms, method: str = 'evidence', threshold=1e-8,
+            max_iter: int = 1000, min_distance: float = 0.2):
     """Bring RDMs closer together
 
     Iteratively scales RDMs based on pairs in-common.
     Also adds an RDM descriptor with the weights used.
 
+    Note: when many pairs are not covered by any RDM and the RDMs are
+    noisy, converging can let the scales of the individual RDMs drift
+    apart and give a worse average. If the RDMs are already on
+    comparable scales, as with the trials of a multiple-arrangement
+    task, stopping early (``max_iter=5``) is then more accurate. With
+    RDMs on arbitrary scales, keep the default. See :ref:`rescale_partials`.
+
     Args:
-        method (str, optional): One of 'evidence', 'setsize' or
-            'simple'. Defaults to 'evidence'.
+        method (str, optional): How to weight each RDM's dissimilarities
+            when averaging. One of 'evidence', 'setsize' or 'simple'.
+            Defaults to 'evidence'. 'evidence' is meant for Multiple
+            Arrangements trials: it weights each dissimilarity by its
+            square, which assumes the RDMs share a scale. For other
+            partial RDMs, use 'simple' or 'setsize'.
+            See :ref:`rescale_partials`.
         threshold (float): Stop iterating when the sum of squares
             difference between iterations is smaller than this value.
-            A smaller value means more iterations, but the algorithm
-            may not always converge.
+            A smaller value means more iterations.
+        max_iter (int): Stop after this many iterations, even if not
+            converged (a warning is issued). Defaults to 1000, which
+            normally means running to convergence.
+        min_distance (float): For method 'evidence': dissimilarities
+            smaller than this are weighted as if they were this large.
+            Defaults to 0.2, for distances in arena diameters, as in the
+            2017 MATLAB implementation. Use 0.4 for distances computed from
+            Meadows positions, which are in arena radii.
 
     Returns:
         RDMs: RDMs object with the aligned RDMs
     """
-    aligned, weights = _rescale(rdms.dissimilarities, method, threshold)
+    aligned, weights = _rescale(rdms.dissimilarities, method, threshold,
+                                max_iter, min_distance)
     rdm_descriptors = deepcopy(rdms.rdm_descriptors)
     if weights is not None:
         rdm_descriptors['rescalingWeights'] = weights
@@ -172,6 +209,9 @@ def _mean(vectors: ndarray, weights: Optional[ndarray] = None) -> ndarray:
     if weights is None:
         weights = np.ones(vectors.shape)
         weights[np.isnan(vectors)] = np.nan
+    # a weight counts only where there is a value, e.g. not for an all-zero
+    # RDM, which becomes NaN when rescaled
+    weights = np.where(np.isnan(vectors), np.nan, weights)
     weighted_sum = np.nansum(vectors * weights, axis=0)
     return weighted_sum / np.nansum(weights, axis=0)
 
@@ -201,7 +241,9 @@ def _scale(vectors: ndarray) -> ndarray:
     return vectors / sqrt(_ss(vectors))
 
 
-def _rescale(dissim: ndarray, method: str, threshold=1e-8) -> Tuple[ndarray, ndarray]:
+def _rescale(dissim: ndarray, method: str, threshold=1e-8,
+             max_iter: int = 1000,
+             min_distance: float = 0.2) -> Tuple[ndarray, ndarray]:
     """Rescale RDM vectors
 
     See :meth:`rsatoolbox.rdm.combine.rescale`
@@ -209,6 +251,9 @@ def _rescale(dissim: ndarray, method: str, threshold=1e-8) -> Tuple[ndarray, nda
     Args:
         dissim (ndarray): dissimilarity vectors, shape = (rdms, conds)
         method (str): one of 'evidence', 'setsize' or 'simple'.
+        threshold (float): convergence criterion, see rescale
+        max_iter (int): maximum number of iterations, see rescale
+        min_distance (float): floor for 'evidence' weights, see rescale
 
     Returns:
         (ndarray, ndarray): Tuple of the aligned dissimilarity vectors
@@ -216,7 +261,7 @@ def _rescale(dissim: ndarray, method: str, threshold=1e-8) -> Tuple[ndarray, nda
     """
     n_rdms, n_conds = dissim.shape
     if method == 'evidence':
-        weights = (dissim ** 2).clip(0.2 ** 2)
+        weights = (dissim ** 2).clip(min_distance ** 2)
     elif method == 'setsize':
         setsize = np.isfinite(dissim).sum(axis=1)
         weights = np.tile(1 / setsize, [n_conds, 1]).T
@@ -226,11 +271,22 @@ def _rescale(dissim: ndarray, method: str, threshold=1e-8) -> Tuple[ndarray, nda
 
     current_estimate = _scale(_mean(dissim))
     prev_estimate = np.full([n_conds, ], -inf)
-    while _ss(current_estimate - prev_estimate) > threshold:
+    aligned = dissim
+    n_iter = 0
+    while (_ss(current_estimate - prev_estimate) > threshold
+           and n_iter < max_iter):
+        n_iter += 1
         prev_estimate = current_estimate.copy()
         tiled_estimate = np.tile(current_estimate, [n_rdms, 1])
         tiled_estimate[np.isnan(dissim)] = nan
         aligned = _scale(dissim) * sqrt(_ss(tiled_estimate))
         current_estimate = _scale(_mean(aligned, weights))
 
+    if _ss(current_estimate - prev_estimate) > threshold:
+        warnings.warn(
+            f'rescale stopped after {n_iter} iterations without converging. '
+            'Slow convergence usually means little overlap between the RDMs; '
+            'see the documentation of rescale on when to stop early.',
+            stacklevel=3
+        )
     return aligned, weights

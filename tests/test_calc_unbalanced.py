@@ -294,6 +294,41 @@ class TestCalcUnbalancedRDM(unittest.TestCase):
         self.assertEqual(closest_pair_index, 0)
         self.assertEqual(furthest_pair_index, 2)
 
+    def test_calc_poisson_object(self):
+        """Priors set with a Poisson object give the same RDM as the deprecated
+        separate arguments, and are kept as descriptors"""
+        from rsatoolbox.rdm import calc_rdm_unbalanced, Poisson
+        with self.assertWarns(DeprecationWarning):
+            old = calc_rdm_unbalanced(self.test_data, descriptor='conds', method='poisson',
+                                      prior_lambda=2, prior_weight=0.5)
+        new = calc_rdm_unbalanced(self.test_data, descriptor='conds',
+                                  method=Poisson(prior_lambda=2, prior_weight=0.5))
+        assert_array_almost_equal(old.dissimilarities, new.dissimilarities)
+        self.assertEqual(new.dissimilarity_measure, 'poisson')
+        self.assertEqual(new.descriptors['prior_lambda'], 2)
+        self.assertEqual(new.descriptors['prior_weight'], 0.5)
+
+    def test_calc_cv_descriptor_recorded(self):
+        """With crossvalidation, the RDMs record the name of the crossvalidation
+        descriptor and the number of folds; without, they record neither"""
+        from rsatoolbox.rdm import calc_rdm_unbalanced
+        crossvalidated = calc_rdm_unbalanced(
+            self.test_data, method='crossnobis', descriptor='conds', cv_descriptor='fold')
+        self.assertEqual(crossvalidated.descriptors['cv_descriptor'], 'fold')
+        self.assertEqual(crossvalidated.descriptors['n_fold'], 2)
+        plain = calc_rdm_unbalanced(self.test_data, method='euclidean', descriptor='conds')
+        self.assertNotIn('cv_descriptor', plain.descriptors)
+        self.assertNotIn('n_fold', plain.descriptors)
+
+    def test_calc_labels(self):
+        """The RDMs are labelled with the name of the method"""
+        from rsatoolbox.rdm import calc_rdm_unbalanced
+        for method in ALL_METHODS:
+            with self.subTest(method=method):
+                rdm = calc_rdm_unbalanced(self.test_data, method=method, descriptor='conds',
+                                          cv_descriptor='fold', noise=np.eye(5))
+                self.assertEqual(rdm.dissimilarity_measure, method)
+
     def test_calc_poisson_cv(self):
         rdm = rsr.calc_rdm_unbalanced(
             self.test_data,

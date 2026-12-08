@@ -11,6 +11,7 @@ Submodules
    rsatoolbox.rdm.calc_unbalanced
    rsatoolbox.rdm.combine
    rsatoolbox.rdm.compare
+   rsatoolbox.rdm.measures
    rsatoolbox.rdm.rdms
    rsatoolbox.rdm.transform
    rsatoolbox.rdm.pairs

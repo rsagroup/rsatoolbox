@@ -11,6 +11,7 @@ import warnings
 from copy import deepcopy
 from collections.abc import Iterable
 import numpy as np
+from numpy import ndarray
 from rsatoolbox.io.pandas import rdms_to_df
 from rsatoolbox.rdm.combine import _mean
 from rsatoolbox.util.rdm_utils import batch_to_vectors
@@ -191,6 +192,28 @@ class RDMs:
         """
         matrices, _, _ = batch_to_matrices(self.dissimilarities)
         return matrices
+
+    def get_framing_mask(self) -> ndarray:
+        """Mask of the distances that involve a frame pattern
+
+        For RDMs computed from framed data (see Dataset.frame), returns an
+        n_cond x n_cond matrix with 1 in the rows and columns of the frame
+        patterns (all-zero and all-c) and 0 elsewhere. Pass it to
+        get_v(rdm_mask=...) to compute the signal-dependent part of V from
+        these distances only.
+
+        Returns:
+            ndarray: n_cond x n_cond mask
+
+        Raises:
+            ValueError: if the RDMs have no 'framing' pattern descriptor
+        """
+        if 'framing' not in self.pattern_descriptors:
+            raise ValueError(
+                "These RDMs have no 'framing' pattern descriptor. Compute them from a "
+                "framed dataset (Dataset.frame).")
+        is_frame = np.asarray(self.pattern_descriptors['framing']) != 'original'
+        return (is_frame[:, None] | is_frame[None, :]).astype(float)
 
     def copy(self) -> RDMs:
         """Return a copy of this object, with all properties
@@ -500,14 +523,11 @@ class RDMs:
             `rsatoolbox.rdm.rdms.RDMs`: New RDMs object with one vector
         """
         if str(weights) in self.rdm_descriptors:
-            new_descriptors = {(k, v) for (k, v) in self.descriptors.items() if k != weights}
             weights = self.rdm_descriptors[weights]
-        else:
-            new_descriptors = deepcopy(self.descriptors)
         return RDMs(
             dissimilarities=np.array([_mean(self.dissimilarities, weights)]),
             dissimilarity_measure=self.dissimilarity_measure,
-            descriptors=new_descriptors,
+            descriptors=deepcopy(self.descriptors),
             pattern_descriptors=deepcopy(self.pattern_descriptors),
         )
 

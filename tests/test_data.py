@@ -729,6 +729,23 @@ class TestOESplit(unittest.TestCase):
             self.even_data.channel_descriptors['rois'],
             self.even_split.channel_descriptors['rois'])
 
+    def test_odd_even_split_empty_half(self):
+        """When all observations fall into one half, the other half is an empty
+        Dataset with the same channels and descriptors"""
+        from rsatoolbox.data import Dataset
+        dataset = Dataset(
+            measurements=np.ones((2, 3)),
+            descriptors={'subj': 0},
+            obs_descriptors={'conds': np.array(['1', '1'])},
+            channel_descriptors={'rois': np.array(['A', 'B', 'C'])},
+        )
+        odd_split, even_split = dataset.odd_even_split('conds')
+        self.assertEqual(odd_split.n_obs, 2)
+        self.assertIsInstance(even_split, Dataset)
+        self.assertEqual(even_split.measurements.shape, (0, 3))
+        self.assertEqual(even_split.descriptors, {'subj': 0})
+        assert_array_equal(even_split.channel_descriptors['rois'], ['A', 'B', 'C'])
+
     def test_odd_even_split_nested(self):
         measurements = self.rng.random((16, 10))
         des = {'session': 0, 'subj': 0}
