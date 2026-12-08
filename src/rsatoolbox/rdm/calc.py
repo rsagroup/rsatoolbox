@@ -126,23 +126,20 @@ def _calc_rdm_single(
             cv_descriptor=cv_descriptor,
             prior_lambda=measure.prior_lambda,
             prior_weight=measure.prior_weight)
-    elif method == 'dotproduct':
-        rdm = calc_rdm_dotproduct(dataset, descriptor)
-    elif method == 'mean_profile':
-        rdm = calc_rdm_mean_profile(dataset, descriptor)
-    elif method == 'norm_profile':
-        rdm = calc_rdm_norm_profile(dataset, descriptor)
+    # elif method == 'dotproduct':
+    #     rdm = calc_rdm_dotproduct(dataset, descriptor)
+    # elif method == 'mean_profile':
+    #     rdm = calc_rdm_mean_profile(dataset, descriptor)
+    # elif method == 'norm_profile':
+    #     rdm = calc_rdm_norm_profile(dataset, descriptor)
     elif isinstance(measure, Minkowski):
         rdm = calc_rdm_minkowski(dataset, descriptor, measure.degree,
                                  measure.root, remove_mean)
     else:
         raise ValueError(f'calc_rdm does not support {type(measure).__name__}')
-    if (descriptor is not None) and (method not in ['mean_profile', 'norm_profile']):
+    #  and (method not in ['mean_profile', 'norm_profile'])
+    if descriptor is not None:
         rdm.sort_by(reindex=True, **{descriptor: 'alpha'})
-    elif descriptor is not None:
-        desc = np.unique(np.array(dataset.obs_descriptors[descriptor]))
-        inds = desc.argsort()
-        rdm = rdm[inds]
     return rdm
 
 

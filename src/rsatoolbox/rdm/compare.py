@@ -6,20 +6,15 @@ Comparison methods for comparing two RDMs objects
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Union
 import warnings
-import itertools as it
 import numpy as np
-import os
-import pickle
 import scipy.stats
 from scipy import linalg
 from scipy import sparse
 from scipy.optimize import minimize
 from scipy.stats._stats import _kendall_dis
 from scipy.spatial.distance import squareform
-from statistics import mode
 from rsatoolbox.util.matrix import pairwise_contrast_sparse
 from rsatoolbox.util.matrix import pairwise_contrast
-from rsatoolbox.util.rdm_utils import _get_n_from_reduced_vectors
 from rsatoolbox.util.rdm_utils import _get_n_from_length
 from rsatoolbox.util.matrix import row_col_indicator_g, row_col_indicator_g_sparse
 from rsatoolbox.util.rdm_utils import batch_to_matrices
@@ -217,8 +212,6 @@ def compare_correlation_cov_weighted(
             correlations between the two RDMs
 
     """
-    # sigma_k[frozen_inds, :] = 0
-    # sigma_k[:, frozen_inds] = 0
     vector1, vector2, nan_idx = _parse_input_rdms(
         rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
     # compute by subtracting the mean and then calculating cosine similarity
@@ -461,46 +454,11 @@ def _cosine_cov_weighted_slow(vector1, vector2, v, nan_idx=None):
     return cos
 
 
-def _correct_covariance_for_frozen_patterns(v, n_cond, frozen_inds):
-    '''Rules:
-        1. If a shared pattern is frozen, set covariance to zero
-        2. If one pattern in a pair is frozen, set variance to half.
-        3. If both patterns frozen, set variance to zero.
-    '''
-    frozen_inds = set(frozen_inds)
-    if len(frozen_inds) == 0:
-        return v
-
-    # Fetch cached value if it exists.
-    fname = "_".join(str(num) for num in sorted(frozen_inds)) + f"_{n_cond}conds" + "_cov_matrix.pkl"
-    if os.path.exists(fname):
-        with open(fname, 'rb') as f:
-            v = pickle.load(f)
-        return v
-
-    for (i, (x1, y1)), (j, (x2, y2)) in it.product(enumerate(it.combinations(range(n_cond), 2)),
-                                                   enumerate(it.combinations(range(n_cond), 2))):
-        if len(np.unique([x1, y1, x2, y2])) == 4:  # if no shared patterns, skip
-            continue
-
-        if len(np.unique([x1, y1, x2, y2])) == 2:  # if the same pair:
-            num_frozen = np.sum([num in frozen_inds for num in [x1, y1]])
-            if num_frozen == 2:
-                v[i, j] = 0
-            elif num_frozen == 1:
-                v[i, j] /= 2
-
-        if len(np.unique([x1, y1, x2, y2])) == 3:  # if one shared pattern
-            # Check if the shared pattern is frozen, and if so, set the entry to zero.
-            rep_ind = mode([x1, y1, x2, y2])
-            if rep_ind in frozen_inds:
-                v[i, j] = 0
-    with open(fname, 'wb') as f:
-        pickle.dump(v, f, pickle.HIGHEST_PROTOCOL)
-    return v
-
-
-def _cosine_cov_weighted(vector1, vector2, sigma_k=None, nan_idx=None):
+def _cosine_cov_weighted(
+        vector1: NDArray,
+        vector2: NDArray,
+        v: Optional[Union[NDArray, sparse.spmatrix]] = None,
+        nan_idx=None) -> NDArray:
     """computes the cosine angles between two sets of vectors
     weighted by the covariance
     If no covariance is given this is computed using the linear CKA,
@@ -510,7 +468,7 @@ def _cosine_cov_weighted(vector1, vector2, sigma_k=None, nan_idx=None):
     Args:
         vector1 (numpy.ndarray):
             first vectors (2D)
-        vector1 (numpy.ndarray):
+        vector2 (numpy.ndarray):
             second vectors (2D)
         v (numpy.ndarray or scipy.sparse.spmatrix):
             variance-covariance matrix between dissimilarity estimates
