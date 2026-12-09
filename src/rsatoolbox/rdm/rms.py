@@ -477,8 +477,7 @@ class RMs(ABC):
         Args:
             weights (str or ndarray, optional): One of:
                 None: No weighting applied
-                str: Use the weights contained in the per-matrix descriptor
-                    with this name
+                str: Use the weights contained in the per-matrix descriptor with this name
                 ndarray: Weights array of the shape of the values
 
         Returns:
