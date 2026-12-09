@@ -6,7 +6,7 @@ Definition of RSA RDMs class and subclasses
 @author: baihan
 """
 from __future__ import annotations
-from typing import Dict, Optional, Union, List, overload, IO
+from typing import TYPE_CHECKING, Dict, Optional, Union, List, overload, IO
 import warnings
 from copy import deepcopy
 from collections.abc import Iterable
@@ -28,6 +28,12 @@ from rsatoolbox.rdm.combine import _merged_rdm_descriptors
 from rsatoolbox.io.hdf5 import read_dict_hdf5, write_dict_hdf5
 from rsatoolbox.io.pkl import read_dict_pkl, write_dict_pkl
 from rsatoolbox.util.file_io import remove_file
+if TYPE_CHECKING:
+    from rsatoolbox.rdm.rkms import RKMs
+
+# the dissimilarity measures that are squared distances, from which kernel
+# matrices can be computed (RDMs.to_rkms)
+_SQUARED_DISTANCES = ('squared euclidean', 'squared mahalanobis', 'crossnobis')
 
 
 class RDMs:
@@ -509,6 +515,50 @@ class RDMs:
                 raise ValueError(f"Unknown sorting method: {method}")
         if reindex:
             self.pattern_descriptors["index"] = list(range(self.n_cond))
+
+    def to_rkms(self) -> RKMs:
+        """The kernel matrices of framed RDMs of squared distances
+
+        For RDMs computed from data framed with the all-zero pattern (see
+        Dataset.frame), the inner products between the patterns follow from
+        their squared distances to the all-zero pattern:
+        k_ij = (d_i0 + d_j0 - d_ij) / 2. The kernel matrices are on the scale
+        of the distances: calc_rdm's 'euclidean' divides by the number of
+        channels, so these inner products are divided by it too.
+
+        Returns:
+            RKMs: one kernel matrix per RDM, over all patterns except the
+                all-zero pattern
+
+        Raises:
+            ValueError: if the RDMs aren't squared distances, or don't have
+                exactly one all-zero frame pattern
+        """
+        from rsatoolbox.rdm.rkms import RKMs
+        if self.dissimilarity_measure not in _SQUARED_DISTANCES:
+            raise ValueError(
+                f"Kernel matrices follow from squared distances {_SQUARED_DISTANCES}, "
+                f"not from '{self.dissimilarity_measure}'")
+        if 'framing' not in self.pattern_descriptors:
+            raise ValueError(
+                "These RDMs have no 'framing' pattern descriptor. Compute them from a "
+                "dataset framed with the all-zero pattern (Dataset.frame).")
+        is_zero = np.asarray(self.pattern_descriptors['framing']) == 'all_z'
+        if np.sum(is_zero) != 1:
+            raise ValueError(
+                f"Kernel matrices need exactly one all-zero pattern, these RDMs have "
+                f"{np.sum(is_zero)}")
+        distances = self.get_matrices()
+        to_zero = distances[:, is_zero.nonzero()[0][0], :]
+        kernels = (to_zero[:, :, None] + to_zero[:, None, :] - distances) / 2
+        keep = (~is_zero).nonzero()[0]
+        return RKMs(
+            values=kernels[(slice(None),) + np.ix_(keep, keep)],
+            kernel_measure='inner product',
+            descriptors=deepcopy(self.descriptors),
+            rkm_descriptors=deepcopy(self.rdm_descriptors),
+            pattern_descriptors=extract_dict(deepcopy(self.pattern_descriptors), keep),
+        )
 
     def mean(self, weights=None):
         """Average rdm of all rdms contained
