@@ -1,6 +1,7 @@
 from unittest import TestCase
 from unittest.mock import Mock
 from numpy.testing import assert_array_equal
+from scipy.spatial.distance import squareform
 import numpy
 
 
@@ -10,8 +11,7 @@ class TestRdmPlot(TestCase):
         from rsatoolbox.vis.rdm_plot import MultiRdmPlot, Symmetry
         rdms = Mock()
         rdms.n_cond = 3
-        rdms.n_rdm = 10
-        rdms.dissimilarities.shape = (10, 3)
+        rdms.n_mat = 10
         rdms.get_matrices.return_value = numpy.zeros([10, 3, 3])
         conf = MultiRdmPlot.from_show_rdm_args(
             rdms,
@@ -44,12 +44,11 @@ class TestRdmPlot(TestCase):
         from rsatoolbox.vis.rdm_plot import MultiRdmPlot, Symmetry
         rdms = Mock()
         rdms.n_cond = 3
-        rdms.n_rdm = 10
+        rdms.n_mat = 10
         rdms.get_matrices.return_value = numpy.zeros([10, 3, 3])
         mask_rdm = Mock()
-        mask_rdm.dissimilarities = numpy.array([[0, 1, 0, 1, 0, 1]])
+        mask_rdm.get_matrices.return_value = squareform([0, 1, 0, 1, 0, 1])[None]
         rdms.subset.return_value = mask_rdm
-        rdms.dissimilarities = numpy.zeros([10, 6])
         conf = MultiRdmPlot.from_show_rdm_args(
             rdms,
             pattern_descriptor = None,
@@ -81,12 +80,12 @@ class TestRdmPlot(TestCase):
         from rsatoolbox.vis.rdm_plot import SingleRdmPlot, Symmetry
         rdms = Mock()
         rdms.n_cond = 3
-        rdms.n_rdm = 1
+        rdms.n_mat = 1
+        rdms.includes_diagonal = False
         rdms.get_matrices.return_value = numpy.zeros([1, 3, 3])
-        rdms.rdm_descriptors = dict()
+        rdms.mat_descriptors = dict()
         mask_rdm = Mock()
-        mask_rdm.dissimilarities = numpy.array([[0, 1, 0, 1, 0, 1]])
-        rdms.dissimilarities = numpy.zeros([10, 6])
+        mask_rdm.get_matrices.return_value = squareform([0, 1, 0, 1, 0, 1])[None]
         conf = SingleRdmPlot.from_show_rdm_panel_args(
             rdms = rdms,
             cmap = 'bone',
@@ -109,12 +108,12 @@ class TestRdmPlot(TestCase):
         from rsatoolbox.vis.rdm_plot import SingleRdmPlot, Symmetry
         rdms = Mock()
         rdms.n_cond = 3
-        rdms.n_rdm = 1
+        rdms.n_mat = 1
+        rdms.includes_diagonal = False
         rdms.get_matrices.return_value = numpy.zeros([1, 3, 3])
-        rdms.rdm_descriptors = dict()
+        rdms.mat_descriptors = dict()
         mask_rdm = Mock()
-        mask_rdm.dissimilarities = numpy.array([[0, 1, 0, 1, 0, 1]])
-        rdms.dissimilarities = numpy.zeros([10, 6])
+        mask_rdm.get_matrices.return_value = squareform([0, 1, 0, 1, 0, 1])[None]
         conf = SingleRdmPlot.from_show_rdm_panel_args(
             rdms = rdms,
             cmap = 'bone',

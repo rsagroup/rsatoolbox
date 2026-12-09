@@ -43,7 +43,7 @@ class RKMs(RMs):
     _mat_label = "kernel matrices"
 
     @property
-    def _includes_diagonal(self) -> bool:
+    def includes_diagonal(self) -> bool:
         """Kernel matrices store the upper triangle with the diagonal: the squared norms"""
         return True
 

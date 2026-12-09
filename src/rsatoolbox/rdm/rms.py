@@ -30,7 +30,7 @@ class RMs(ABC):
     """Representational matrices: the base class of RDMs and RKMs
 
     Not created directly: subclasses say whether the stored upper triangle
-    includes the diagonal (_includes_diagonal), and name their values, their
+    includes the diagonal (includes_diagonal), and name their values, their
     measure and their per-matrix descriptors. Their constructors take the
     arguments in the order of this one.
 
@@ -67,7 +67,7 @@ class RMs(ABC):
 
     @property
     @abstractmethod
-    def _includes_diagonal(self) -> bool:
+    def includes_diagonal(self) -> bool:
         """Whether the stored upper triangle includes the diagonal"""
 
     def __init__(
@@ -78,7 +78,7 @@ class RMs(ABC):
         mat_descriptors=None,
         pattern_descriptors=None,
     ):
-        self.values, self.n_mat, self.n_cond = _to_vectors(values, self._includes_diagonal)
+        self.values, self.n_mat, self.n_cond = _to_vectors(values, self.includes_diagonal)
         if descriptors is None:
             self.descriptors = {}
         else:
@@ -212,7 +212,7 @@ class RMs(ABC):
         Returns:
             numpy.ndarray: n_mat x n_cond x n_cond
         """
-        return _to_matrices(self.values, self._includes_diagonal)
+        return _to_matrices(self.values, self.includes_diagonal)
 
     def copy(self) -> Self:
         """Return a copy of this object, with all properties
@@ -246,7 +246,7 @@ class RMs(ABC):
         if not isinstance(value, Iterable):
             value = [value]
         selection = num_index(self.pattern_descriptors[by], value)
-        ix, iy = _triu_indices(self.n_cond, self._includes_diagonal)
+        ix, iy = _triu_indices(self.n_cond, self.includes_diagonal)
         pattern_in_value = np.array([p in value for p in self.pattern_descriptors[by]])
         selection_xy = pattern_in_value[ix] & pattern_in_value[iy]
         return type(self)(
@@ -414,7 +414,7 @@ class RMs(ABC):
         """
         matrices = self.get_matrices()
         matrices = matrices[(slice(None),) + np.ix_(new_order, new_order)]
-        self.values = _to_vectors(matrices, self._includes_diagonal)[0]
+        self.values = _to_vectors(matrices, self.includes_diagonal)[0]
         for dname, descriptors in self.pattern_descriptors.items():
             self.pattern_descriptors[dname] = [descriptors[idx] for idx in new_order]
 

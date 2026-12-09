@@ -56,7 +56,7 @@ class RDMs(RMs):
     _mat_label = "RDM(s)"
 
     @property
-    def _includes_diagonal(self) -> bool:
+    def includes_diagonal(self) -> bool:
         """RDMs store the upper triangle without the diagonal, which is zero"""
         return False
 
