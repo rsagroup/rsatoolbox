@@ -526,6 +526,9 @@ class RDMs:
         of the distances: calc_rdm's 'euclidean' divides by the number of
         channels, so these inner products are divided by it too.
 
+        The dissimilarity measure is kept in the descriptors, so that
+        RKMs.to_rdms labels the distances it gives back with it.
+
         Returns:
             RKMs: one kernel matrix per RDM, over all patterns except the
                 all-zero pattern
@@ -552,10 +555,12 @@ class RDMs:
         to_zero = distances[:, is_zero.nonzero()[0][0], :]
         kernels = (to_zero[:, :, None] + to_zero[:, None, :] - distances) / 2
         keep = (~is_zero).nonzero()[0]
+        descriptors = deepcopy(self.descriptors)
+        descriptors['dissimilarity_measure'] = self.dissimilarity_measure
         return RKMs(
             values=kernels[(slice(None),) + np.ix_(keep, keep)],
             kernel_measure='inner product',
-            descriptors=deepcopy(self.descriptors),
+            descriptors=descriptors,
             rkm_descriptors=deepcopy(self.rdm_descriptors),
             pattern_descriptors=extract_dict(deepcopy(self.pattern_descriptors), keep),
         )

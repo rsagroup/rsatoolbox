@@ -15,11 +15,13 @@ from numpy.testing import assert_allclose, assert_array_equal
 class TestRKMConversions(TestCase):
 
     def test_to_rdms(self):
-        """The squared distances follow from the kernel: d_ij = k_ii + k_jj - 2 k_ij
+        """The kernel matrix gives the squared Euclidean distances between the patterns
 
-        d_ab = 1 + 2 - 2 = 1, d_ac = 1 + 4 - 0 = 5 and d_bc = 2 + 4 - 4 = 2,
-        the squared lengths of a - b = (0, -1), a - c = (1, -2) and
-        b - c = (1, -1).
+        The squared distance between two patterns expands into inner products,
+        |a - b|^2 = a.a + b.b - 2 a.b, and the kernel matrix holds all of them:
+        the squared norms on its diagonal, the other inner products off it.
+        For a, b and c that gives a squared distance of 1 between a and b, 5
+        between a and c, and 2 between b and c.
         """
         from rsatoolbox.rdm import RKMs
         rkms = RKMs(
@@ -27,6 +29,7 @@ class TestRKMConversions(TestCase):
             pattern_descriptors={'conds': ['a', 'b', 'c']}
         )
         rdms = rkms.to_rdms()
+        self.assertEqual(rdms.dissimilarity_measure, 'squared euclidean')
         assert_allclose(rdms.get_vectors(), [[1, 5, 2]])
         assert_array_equal(rdms.pattern_descriptors['conds'], ['a', 'b', 'c'])
 
@@ -68,6 +71,23 @@ class TestRKMConversions(TestCase):
         rdms = calc_rdm(dataset.frame('conds'), descriptor='conds')
         without_zero = rdms.subset_pattern('framing', ['original', 'all_c'])
         assert_allclose(rdms.to_rkms().to_rdms().get_vectors(), without_zero.get_vectors())
+
+    def test_round_trip_keeps_the_measure(self):
+        """Distances given back by kernels made from RDMs keep their original label
+
+        Kernel matrices made from Mahalanobis distances give back Mahalanobis
+        distances, not Euclidean ones, so the RDMs are labelled as before.
+        """
+        from rsatoolbox.data import Dataset
+        from rsatoolbox.rdm import calc_rdm
+        dataset = Dataset(
+            np.random.default_rng(0).random((4, 3)),
+            obs_descriptors={'conds': [1, 2, 3, 4]}
+        )
+        rdms = calc_rdm(dataset.frame('conds'), descriptor='conds', method='mahalanobis')
+        round_trip = rdms.to_rkms().to_rdms()
+        self.assertEqual(round_trip.dissimilarity_measure, rdms.dissimilarity_measure)
+        self.assertEqual(round_trip.descriptors, rdms.descriptors)
 
     def test_to_rkms_needs_framing(self):
         """Without the all-zero pattern, the kernel matrix can't be recovered"""

@@ -433,11 +433,16 @@ class RKMs:
     def to_rdms(self) -> RDMs:
         """The squared distances between the patterns, as RDMs
 
-        Each squared distance follows from the kernel matrix:
-        d_ij = k_ii + k_jj - 2 k_ij. For inner products these are squared
-        Euclidean distances on the scale of the kernel, so for calc_rkm's
-        inner products they are not divided by the number of channels, unlike
-        calc_rdm's 'euclidean' distances.
+        The distances are those of the space the inner products were taken in:
+        squared Euclidean distances for kernels of the patterns themselves
+        (calc_rkm), and the original distances for kernels made from RDMs
+        (RDMs.to_rkms).
+
+        The RDMs are labelled with the dissimilarity measure the kernels were
+        made from, if they were made with RDMs.to_rkms, and as 'squared
+        euclidean' otherwise. The distances are on the scale of the kernel:
+        for calc_rkm's inner products they are not divided by the number of
+        channels, unlike calc_rdm's 'euclidean' distances.
 
         Returns:
             RDMs: one RDM per kernel matrix
@@ -446,10 +451,12 @@ class RKMs:
         matrices = self.get_matrices()
         norms = np.diagonal(matrices, axis1=1, axis2=2)
         distances = norms[:, :, None] + norms[:, None, :] - 2 * matrices
+        descriptors = deepcopy(self.descriptors)
+        measure = descriptors.pop('dissimilarity_measure', 'squared euclidean')
         return RDMs(
             dissimilarities=distances,
-            dissimilarity_measure='squared euclidean',
-            descriptors=deepcopy(self.descriptors),
+            dissimilarity_measure=measure,
+            descriptors=descriptors,
             rdm_descriptors=deepcopy(self.rkm_descriptors),
             pattern_descriptors=deepcopy(self.pattern_descriptors),
         )
