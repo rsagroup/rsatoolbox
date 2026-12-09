@@ -18,7 +18,7 @@ from rsatoolbox.rdm.build import _build_rdms, _build_rkms
 from rsatoolbox.util.matrix import pairwise_contrast
 from rsatoolbox.rdm.measures import DissimilarityMeasure, Euclidean, Correlation
 from rsatoolbox.rdm.measures import Mahalanobis, Crossnobis, Minkowski, Poisson, PoissonCV
-from rsatoolbox.rdm.measures import _resolve_method, _DotProduct
+from rsatoolbox.rdm.measures import _resolve_method
 from rsatoolbox.rdm.measures import KernelMeasure, InnerProduct, _resolve_kernel_method
 
 if TYPE_CHECKING:
@@ -390,29 +390,6 @@ def calc_rdm_mahalanobis(dataset, descriptor=None, noise=None, remove_mean: bool
         desc,
         noise=noise
     )
-
-
-def calc_rdm_dotproduct(
-        dataset: DatasetBase,
-        descriptor: Optional[str] = None,
-        remove_mean: bool = False):
-    """
-    Args:
-        dataset (rsatoolbox.data.DatasetBase):
-            The dataset the RDM is computed from
-        descriptor (String):
-            obs_descriptor used to define the rows/columns of the RDM
-            defaults to one row/column per row in the dataset
-        remove_mean (bool):
-            whether the mean of each pattern shall be removed
-            before calculating dotproducts.
-    Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
-    """
-    measurements, desc = _parse_input(dataset, descriptor, remove_mean)
-    rdm = measurements @ measurements.T
-    rdm = _extract_triu_(rdm)
-    return _build_rdms(rdm, dataset, _DotProduct(), descriptor, desc)
 
 
 def calc_rdm_mean_profile(

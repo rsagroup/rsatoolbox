@@ -113,16 +113,6 @@ class PoissonCV(DissimilarityMeasure):
     prior_weight: float = 0.1
 
 
-@dataclass(frozen=True)
-class _DotProduct(DissimilarityMeasure):
-    """Labels the output of calc_rdm_dotproduct; temporary, until RKMs replace it
-
-    Not registered in _MEASURES, so calc_rdm doesn't accept it.
-    """
-    name: ClassVar[str] = 'dotproduct'
-    label: ClassVar[str] = 'dotproduct'
-
-
 _MEASURES = {
     measure.name: measure
     for measure in (Euclidean, Correlation, Mahalanobis, Crossnobis, Minkowski, Poisson, PoissonCV)
