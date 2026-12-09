@@ -38,8 +38,8 @@ class TestRKMs(TestCase):
     def test_vector_length(self):
         """A vector must have the length of an upper triangle with its diagonal
 
-        For n conditions that is n * (n + 1) / 2: 1, 3, 6, 10, ... A vector of
-        length 4 doesn't fit any number of conditions.
+        For n conditions that is n * (n + 1) / 2: 1, 3, 6, 10 and so on. A
+        vector of length 4 doesn't fit any number of conditions.
         """
         from rsatoolbox.rdm.rkms import RKMs
         with self.assertRaisesRegex(ValueError, escape('n * (n + 1) / 2')):
