@@ -23,7 +23,7 @@ class TestRKMConversions(TestCase):
         For a, b and c that gives a squared distance of 1 between a and b, 5
         between a and c, and 2 between b and c.
         """
-        from rsatoolbox.rdm import RKMs
+        from rsatoolbox.rdm.rkms import RKMs
         rkms = RKMs(
             np.array([[1, 1, 0, 2, 2, 4]]),
             pattern_descriptors={'conds': ['a', 'b', 'c']}
@@ -41,8 +41,8 @@ class TestRKMConversions(TestCase):
         are divided by the number of channels, 2 here, so the kernel matrix is
         half the inner products. The all-zero pattern is left out.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rdm
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),
             obs_descriptors={'conds': ['a', 'b', 'c']}
@@ -62,8 +62,8 @@ class TestRKMConversions(TestCase):
         Only the all-zero pattern is lost, so the distances between the other
         patterns, including the all-c pattern, come back unchanged.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rdm
         dataset = Dataset(
             np.random.default_rng(0).random((4, 3)),
             obs_descriptors={'conds': [1, 2, 3, 4]}
@@ -78,8 +78,8 @@ class TestRKMConversions(TestCase):
         Kernel matrices made from Mahalanobis distances give back Mahalanobis
         distances, not Euclidean ones, so the RDMs are labelled as before.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rdm
         dataset = Dataset(
             np.random.default_rng(0).random((4, 3)),
             obs_descriptors={'conds': [1, 2, 3, 4]}
@@ -91,14 +91,14 @@ class TestRKMConversions(TestCase):
 
     def test_to_rkms_needs_framing(self):
         """Without the all-zero pattern, the kernel matrix can't be recovered"""
-        from rsatoolbox.rdm import RDMs
+        from rsatoolbox.rdm.rdms import RDMs
         rdms = RDMs(np.array([[1., 5., 2.]]), dissimilarity_measure='squared euclidean')
         with self.assertRaisesRegex(ValueError, 'framing'):
             rdms.to_rkms()
 
     def test_to_rkms_needs_squared_distances(self):
         """Kernel matrices only follow from squared distances, not e.g. correlation distances"""
-        from rsatoolbox.rdm import RDMs
+        from rsatoolbox.rdm.rdms import RDMs
         rdms = RDMs(
             np.array([[1., 5., 2.]]),
             dissimilarity_measure='correlation',

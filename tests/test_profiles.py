@@ -13,7 +13,7 @@ class TestProfiles(TestCase):
 
     def test_mean_profile(self):
         """The mean of each condition pattern across channels: 1/2, 1 and 1"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         from rsatoolbox.rdm.calc import calc_rdm_mean_profile
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),
@@ -24,7 +24,7 @@ class TestProfiles(TestCase):
 
     def test_norm_profile(self):
         """The length (L2 norm) of each condition pattern: 1, sqrt(2) and 2"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         from rsatoolbox.rdm.calc import calc_rdm_norm_profile
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),

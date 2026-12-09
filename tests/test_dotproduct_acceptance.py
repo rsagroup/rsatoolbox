@@ -16,7 +16,7 @@ class TestDotproductAcceptance(TestCase):
 
         a.b = 1*1 + 0*1 = 1, a.c = 1*0 + 0*2 = 0 and b.c = 1*0 + 1*2 = 2.
         """
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         from rsatoolbox.rdm.calc import calc_rdm_dotproduct
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),
@@ -31,7 +31,7 @@ class TestDotproductAcceptance(TestCase):
         a becomes (1/2, -1/2), b becomes (0, 0) and c becomes (-1, 1), so
         a.b = 0, a.c = -1/2 - 1/2 = -1 and b.c = 0.
         """
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         from rsatoolbox.rdm.calc import calc_rdm_dotproduct
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),

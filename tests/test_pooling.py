@@ -21,7 +21,8 @@ class TestPoolRdm(TestCase):
         The example uses 3 conditions and a sigma_k with unequal variances and
         correlated noise.
         """
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         from rsatoolbox.util.pooling import pool_rdm
         dissimilarities = np.random.default_rng(0).random((2, 3))
         sigma_k = np.array([[1, .3, 0], [.3, 2, .1], [0, .1, .5]])
@@ -43,7 +44,8 @@ class TestPoolRdm(TestCase):
         - the average is shifted so that its smallest dissimilarity is 0.01,
           which keeps the pooled dissimilarities positive.
         """
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         from rsatoolbox.util.pooling import pool_rdm
         dissimilarities = np.random.default_rng(0).random((2, 3))
         sigma_k = np.array([[1, .3, 0], [.3, 2, .1], [0, .1, .5]])

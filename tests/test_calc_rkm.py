@@ -16,8 +16,8 @@ class TestCalcRkm(TestCase):
         Off the diagonal, a.b = 1, a.c = 0 and b.c = 2. On the diagonal, each
         pattern's inner product with itself, its squared norm: 1, 2 and 4.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rkm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rkm
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),
             obs_descriptors={'conds': ['a', 'b', 'c']}
@@ -35,8 +35,9 @@ class TestCalcRkm(TestCase):
         a becomes (1/2, -1/2), b becomes (0, 0) and c becomes (-1, 1). So b has
         a zero row and column, a.c = -1, and the squared norms are 1/2, 0 and 2.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import InnerProduct, calc_rkm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rkm
+        from rsatoolbox.rdm.measures import InnerProduct
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),
             obs_descriptors={'conds': ['a', 'b', 'c']}
@@ -54,8 +55,8 @@ class TestCalcRkm(TestCase):
         a is measured twice, as (2, 0) and (0, 0), which average to (1, 0), so
         the kernel matrix is the same as in test_inner_products.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rkm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rkm
         dataset = Dataset(
             np.array([[2., 0.], [0., 0.], [1., 1.], [0., 2.]]),
             obs_descriptors={'conds': ['a', 'a', 'b', 'c']}
@@ -73,8 +74,8 @@ class TestCalcRkm(TestCase):
         The dataset lists c before a and b; the kernel matrix is in the order
         a, b, c.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rkm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rkm
         dataset = Dataset(
             np.array([[0., 2.], [1., 0.], [1., 1.]]),
             obs_descriptors={'conds': ['c', 'a', 'b']}
@@ -89,8 +90,9 @@ class TestCalcRkm(TestCase):
 
     def test_labels_and_parameters(self):
         """The result is labelled with the kernel measure and records its parameters"""
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import InnerProduct, calc_rkm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rkm
+        from rsatoolbox.rdm.measures import InnerProduct
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),
             obs_descriptors={'conds': ['a', 'b', 'c']}
@@ -101,8 +103,9 @@ class TestCalcRkm(TestCase):
 
     def test_method_by_name(self):
         """Naming the method gives the measure with its default parameters"""
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import InnerProduct, calc_rkm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rkm
+        from rsatoolbox.rdm.measures import InnerProduct
         dataset = Dataset(
             np.array([[1., 0.], [1., 1.], [0., 2.]]),
             obs_descriptors={'conds': ['a', 'b', 'c']}
@@ -114,8 +117,8 @@ class TestCalcRkm(TestCase):
 
     def test_unknown_method(self):
         """An unknown method name is an error"""
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rkm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rkm
         dataset = Dataset(np.array([[1., 0.], [1., 1.], [0., 2.]]))
         with self.assertRaisesRegex(ValueError, 'Unknown kernel method'):
             calc_rkm(dataset, method='euclidean')

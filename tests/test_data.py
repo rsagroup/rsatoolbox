@@ -628,7 +628,8 @@ class TestNoiseComputations(unittest.TestCase):
         Counting with n - 1 = 7 instead understates the correlation, and the covariance
         is shrunk all the way to zero.
         """
-        from rsatoolbox.data import Dataset, cov_from_unbalanced
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import cov_from_unbalanced
         agree = [[1, 1], [-1, -1]]
         disagree = [[1, -1], [-1, 1]]
         dataset = Dataset(
@@ -789,7 +790,7 @@ class TestOESplit(unittest.TestCase):
     def test_odd_even_split_empty_half(self):
         """When all observations fall into one half, the other half is an empty
         Dataset with the same channels and descriptors"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         dataset = Dataset(
             measurements=np.ones((2, 3)),
             descriptors={'subj': 0},

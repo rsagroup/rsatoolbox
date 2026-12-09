@@ -20,7 +20,7 @@ class TestRKMs(TestCase):
 
         Row by row: k_aa, k_ab, k_ac, then k_bb, k_bc, then k_cc.
         """
-        from rsatoolbox.rdm import RKMs
+        from rsatoolbox.rdm.rkms import RKMs
         rkms = RKMs(np.array([[
             [1, 1, 0],
             [1, 2, 2],
@@ -40,13 +40,13 @@ class TestRKMs(TestCase):
         For n conditions that is n * (n + 1) / 2: 1, 3, 6, 10, ... A vector of
         length 4 doesn't fit any number of conditions.
         """
-        from rsatoolbox.rdm import RKMs
+        from rsatoolbox.rdm.rkms import RKMs
         with self.assertRaisesRegex(ValueError, 'n \\* \\(n \\+ 1\\) / 2'):
             RKMs(np.zeros((1, 4)))
 
     def test_subset_pattern(self):
         """Keeping patterns a and c keeps their rows and columns, diagonal included"""
-        from rsatoolbox.rdm import RKMs
+        from rsatoolbox.rdm.rkms import RKMs
         rkms = RKMs(
             np.array([[1, 1, 0, 2, 2, 4]]),
             pattern_descriptors={'conds': ['a', 'b', 'c']}
@@ -65,7 +65,7 @@ class TestRKMs(TestCase):
         would repeat a's squared norm, which is trivial to predict, so it is
         NaN. The diagonal keeps the squared norms.
         """
-        from rsatoolbox.rdm import RKMs
+        from rsatoolbox.rdm.rkms import RKMs
         rkms = RKMs(
             np.array([[1, 1, 0, 2, 2, 4]]),
             pattern_descriptors={'conds': ['a', 'b', 'c']}
@@ -82,7 +82,7 @@ class TestRKMs(TestCase):
 
         The kernel matrix lists c, a, b; sorted, it is in the order a, b, c.
         """
-        from rsatoolbox.rdm import RKMs
+        from rsatoolbox.rdm.rkms import RKMs
         rkms = RKMs(
             np.array([[
                 [4, 0, 2],
@@ -101,7 +101,7 @@ class TestRKMs(TestCase):
 
     def test_subset_and_mean(self):
         """Kernel matrices are selected by their descriptors, and averaged entry by entry"""
-        from rsatoolbox.rdm import RKMs
+        from rsatoolbox.rdm.rkms import RKMs
         rkms = RKMs(
             np.array([[1, 1, 0, 2, 2, 4], [3, 1, 2, 2, 0, 0], [0, 0, 0, 0, 0, 0]]),
             rkm_descriptors={'subject': [1, 2, 3]}
@@ -112,7 +112,7 @@ class TestRKMs(TestCase):
 
     def test_save_load(self):
         """Saving and loading gives the same RKMs, in hdf5 and pickle files"""
-        from rsatoolbox.rdm import RKMs, load_rkm
+        from rsatoolbox.rdm.rkms import RKMs, load_rkm
         rkms = RKMs(
             np.array([[1., 1., 0., 2., 2., 4.]]),
             kernel_measure='inner product',

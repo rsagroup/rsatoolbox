@@ -15,7 +15,8 @@ class TestSigmaK(TestCase):
         Each condition deviates from its mean by +s in one fold and -s in the
         other, with s = 1, 2, 3, 4 for a, b, c, d, so sigma_k = 2 s s'.
         """
-        from rsatoolbox.data import Dataset, sigmak_from_measurements
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import sigmak_from_measurements
         s = np.array([3., 1., 4., 2.])  # c, a, d, b
         ds = Dataset(np.concatenate([s, -s]).reshape(-1, 1),
                      obs_descriptors={'stim': ['c', 'a', 'd', 'b'] * 2,
@@ -25,7 +26,8 @@ class TestSigmaK(TestCase):
 
     def test_order_integer_labels(self):
         """As test_order_string_labels, with labels 2, 0, 3, 1"""
-        from rsatoolbox.data import Dataset, sigmak_from_measurements
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import sigmak_from_measurements
         s = np.array([3., 1., 4., 2.])  # 2, 0, 3, 1
         ds = Dataset(np.concatenate([s, -s]).reshape(-1, 1),
                      obs_descriptors={'stim': [2, 0, 3, 1] * 2,

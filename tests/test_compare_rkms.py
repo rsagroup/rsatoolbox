@@ -13,7 +13,8 @@ class TestCompareRKMs(TestCase):
         diagonal, (1, 0, 0) and (0, 0, 1) as vectors, have a cosine similarity
         of 0, while their off-diagonal entries are equal.
         """
-        from rsatoolbox.rdm import RKMs, compare
+        from rsatoolbox.rdm.compare import compare
+        from rsatoolbox.rdm.rkms import RKMs
         rkms1 = RKMs(np.array([[1., 0., 0.]]))
         rkms2 = RKMs(np.array([[0., 0., 1.]]))
         assert_allclose(compare(rkms1, rkms2, method='cosine'), [[0]])
@@ -24,7 +25,9 @@ class TestCompareRKMs(TestCase):
         Also not when their vectors happen to have the same length: an RDM of
         5 conditions and a kernel matrix of 4 conditions both have 10 entries.
         """
-        from rsatoolbox.rdm import RDMs, RKMs, compare
+        from rsatoolbox.rdm.compare import compare
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.rdm.rkms import RKMs
         rdms = RDMs(np.ones((1, 10)))
         rkms = RKMs(np.ones((1, 10)))
         for method in ['cosine', 'corr', 'spearman']:
@@ -40,7 +43,8 @@ class TestCompareRKMs(TestCase):
         covariance of dissimilarity estimates, the others first turn the RDMs
         into kernel matrices.
         """
-        from rsatoolbox.rdm import RKMs, compare
+        from rsatoolbox.rdm.compare import compare
+        from rsatoolbox.rdm.rkms import RKMs
         rkms = RKMs(np.random.default_rng(0).random((2, 10)))
         for method in ['corr_cov', 'cosine_cov', 'neg_riem_dist', 'bures', 'bures_metric']:
             with self.assertRaisesRegex(NotImplementedError, 'RKMs', msg=method):
