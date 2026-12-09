@@ -14,7 +14,7 @@ from rsatoolbox.rdm.calc_unbalanced import calc_rdm_unbalanced
 from rsatoolbox.rdm.combine import from_partials
 from rsatoolbox.data import average_dataset_by
 from rsatoolbox.util.rdm_utils import _extract_triu_
-from rsatoolbox.util.build_rdm import _build_rdms, _build_rkms
+from rsatoolbox.rdm.build import _build_rdms, _build_rkms
 from rsatoolbox.util.matrix import pairwise_contrast
 from rsatoolbox.rdm.measures import DissimilarityMeasure, Euclidean, Correlation
 from rsatoolbox.rdm.measures import Mahalanobis, Crossnobis, Minkowski, Poisson, PoissonCV
