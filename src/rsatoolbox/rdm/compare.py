@@ -23,11 +23,12 @@ if TYPE_CHECKING:
     from numpy import float64, ndarray
     from scipy.sparse import spmatrix
     from rsatoolbox.rdm.rdms import RDMs
+    from rsatoolbox.rdm.rms import RMs
 
 
 def compare(
-        rdm1: RDMs,
-        rdm2: RDMs,
+        rdm1: RMs,
+        rdm2: RMs,
         method='cosine',
         v: Optional[Union[NDArray, sparse.spmatrix]] = None,
         sigma_k: Optional[NDArray] = None) -> NDArray:
@@ -38,11 +39,11 @@ def compare(
     with RDMs.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
+        rdm1 (rsatoolbox.rdm.rms.RMs):
+            first set of RDMs or RKMs
 
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm2 (rsatoolbox.rdm.rms.RMs):
+            second set, of the same kind as rdm1
 
         method (string): which method to use, options are:
 
@@ -119,14 +120,14 @@ def compare(
     return sim
 
 
-def compare_cosine(rdm1: RDMs, rdm2: RDMs) -> NDArray:
+def compare_cosine(rdm1: RMs, rdm2: RMs) -> NDArray:
     """Calculates the cosine similarities between two RDMs objects
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (rsatoolbox.rdm.rms.RMs):
+            first set of RDMs or RKMs
+        rdm2 (rsatoolbox.rdm.rms.RMs):
+            second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist
             cosine similarity between the two RDMs
@@ -137,14 +138,14 @@ def compare_cosine(rdm1: RDMs, rdm2: RDMs) -> NDArray:
     return sim
 
 
-def compare_correlation(rdm1: RDMs, rdm2: RDMs) -> NDArray:
+def compare_correlation(rdm1: RMs, rdm2: RMs) -> NDArray:
     """Calculates the correlations between two RDMs objects
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (rsatoolbox.rdm.rms.RMs):
+            first set of RDMs or RKMs
+        rdm2 (rsatoolbox.rdm.rms.RMs):
+            second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
             correlations between the two RDMs
@@ -227,16 +228,16 @@ def compare_correlation_cov_weighted(
     return sim
 
 
-def compare_spearman(rdm1: RDMs, rdm2: RDMs) -> NDArray:
+def compare_spearman(rdm1: RMs, rdm2: RMs) -> NDArray:
     """Calculates the spearman rank correlation coefficient between
     two RDMs objects (fast, but inadequate if any of the models predicts
     some tied dissimilarities)
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (rsatoolbox.rdm.rms.RMs):
+            first set of RDMs or RKMs
+        rdm2 (rsatoolbox.rdm.rms.RMs):
+            second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
             rank correlations between the two RDMs
@@ -251,17 +252,17 @@ def compare_spearman(rdm1: RDMs, rdm2: RDMs) -> NDArray:
     return sim
 
 
-def compare_rho_a(rdm1: RDMs, rdm2: RDMs) -> NDArray:
+def compare_rho_a(rdm1: RMs, rdm2: RMs) -> NDArray:
     """Calculates the spearman rank correlation coefficient under random tie
     breaking between two RDMs objects, specifically an analytical
     solution for the expected value thereof (fast and appropriate in general,
     even when some or all models predict some tied dissimilarities)
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (rsatoolbox.rdm.rms.RMs):
+            first set of RDMs or RKMs
+        rdm2 (rsatoolbox.rdm.rms.RMs):
+            second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
             rank correlations between the two RDMs
@@ -277,17 +278,17 @@ def compare_rho_a(rdm1: RDMs, rdm2: RDMs) -> NDArray:
     return sim
 
 
-def compare_kendall_tau(rdm1: RDMs, rdm2: RDMs) -> NDArray:
+def compare_kendall_tau(rdm1: RMs, rdm2: RMs) -> NDArray:
     """Calculates the conventional Kendall rank correlation coefficient
     (i.e. Kendall-tau b) between two RDMs objects (slow and inadequate if any
     of the models predicts some tied dissimilarities). We here use the
     implementation from scipy.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (rsatoolbox.rdm.rms.RMs):
+            first set of RDMs or RKMs
+        rdm2 (rsatoolbox.rdm.rms.RMs):
+            second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
             kendall-tau correlation between the two RDMs
@@ -297,17 +298,17 @@ def compare_kendall_tau(rdm1: RDMs, rdm2: RDMs) -> NDArray:
     return sim
 
 
-def compare_kendall_tau_a(rdm1: RDMs, rdm2: RDMs) -> NDArray[float64]:
+def compare_kendall_tau_a(rdm1: RMs, rdm2: RMs) -> NDArray[float64]:
     """Calculates the Kendall rank correlation coefficient without tie
     adjustment in the denominator (i.e. Kendall-tau a) between two RDMs objects
     (slow and appropriate in general, even when some or all models predict
     some tied dissimilarities). We here use the implementation from scipy.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (rsatoolbox.rdm.rms.RMs):
+            first set of RDMs or RKMs
+        rdm2 (rsatoolbox.rdm.rms.RMs):
+            second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
             kendall-tau a between the two RDMs
@@ -789,12 +790,12 @@ def get_v(
     return V
 
 
-def _reject_rkms(rdm1, rdm2, comparison: str) -> None:
+def _reject_rkms(rdm1: RMs, rdm2: RMs, comparison: str) -> None:
     """Raises a NotImplementedError for a comparison that only works for RDMs
 
     Args:
-        rdm1: first set of RDMs or kernel matrices
-        rdm2: second set of RDMs or kernel matrices
+        rdm1: first set of RDMs or RKMs
+        rdm2: second set of RDMs or RKMs
         comparison (str): the name of the comparison, for the error message
     """
     from rsatoolbox.rdm.rkms import RKMs
@@ -802,15 +803,19 @@ def _reject_rkms(rdm1, rdm2, comparison: str) -> None:
         raise NotImplementedError(f'{comparison} is not implemented for kernel matrices (RKMs)')
 
 
-def _parse_input_rdms(rdm1, rdm2, exclude: Optional[ndarray] = None):
+def _parse_input_rdms(
+        rdm1: RMs | ndarray,
+        rdm2: RMs | ndarray,
+        exclude: Optional[ndarray] = None,
+        ) -> tuple[ndarray, ndarray, ndarray]:
     """Gets the vector representation of input RDMs, raises an error if
     the two RDMs objects have different dimensions
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
-            first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
-            second set of RDMs
+        rdm1 (rsatoolbox.rdm.rms.RMs or numpy.ndarray):
+            first set of RDMs or RKMs, or their vectors
+        rdm2 (rsatoolbox.rdm.rms.RMs or numpy.ndarray):
+            second set, of the same kind as rdm1
         exclude (numpy.ndarray):
             optional boolean vector of entries to leave out, like NaNs
 

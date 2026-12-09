@@ -8,6 +8,7 @@ and c = (0, 2): their inner products, with the squared norms on the diagonal.
     0  2  4
 """
 from io import BytesIO
+from re import escape
 from unittest import TestCase
 import numpy as np
 from numpy.testing import assert_allclose, assert_array_equal
@@ -41,7 +42,7 @@ class TestRKMs(TestCase):
         length 4 doesn't fit any number of conditions.
         """
         from rsatoolbox.rdm.rkms import RKMs
-        with self.assertRaisesRegex(ValueError, 'n \\* \\(n \\+ 1\\) / 2'):
+        with self.assertRaisesRegex(ValueError, escape('n * (n + 1) / 2')):
             RKMs(np.zeros((1, 4)))
 
     def test_subset_pattern(self):

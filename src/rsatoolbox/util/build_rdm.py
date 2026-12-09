@@ -10,12 +10,12 @@ import numpy as np
 from rsatoolbox.rdm.rdms import RDMs
 from rsatoolbox.rdm.rkms import RKMs
 from rsatoolbox.data import average_dataset_by
-
 if TYPE_CHECKING:
     from rsatoolbox.data.base import DatasetBase
     from numpy.typing import NDArray
     from rsatoolbox.rdm.measures import DissimilarityMeasure
     from rsatoolbox.rdm.measures import KernelMeasure
+    from rsatoolbox.rdm.rms import RMs
 
 
 def _build_rdms(
@@ -38,24 +38,7 @@ def _build_rdms(
         dissimilarity_measure=measure.label if label is None else label,
         rdm_descriptors=deepcopy(ds.descriptors)
     )
-    if (obs_desc_vals is None) and (obs_desc_name is not None):
-        # obtain the unique values in the target obs descriptor
-        _, obs_desc_vals, _ = average_dataset_by(ds, obs_desc_name)
-
-    if _averaging_occurred(ds, obs_desc_name, obs_desc_vals):
-        orig_obs_desc_vals = np.asarray(ds.obs_descriptors[obs_desc_name])
-        for dname, dvals in ds.obs_descriptors.items():
-            dvals = np.asarray(dvals)
-            avg_dvals = np.empty_like(obs_desc_vals, dtype=dvals.dtype)
-            for i, v in enumerate(obs_desc_vals):
-                subset = dvals[orig_obs_desc_vals == v]
-                if len(set(subset)) > 1:
-                    break
-                avg_dvals[i] = subset[0]
-            else:
-                rdms.pattern_descriptors[dname] = avg_dvals
-    else:
-        rdms.pattern_descriptors = deepcopy(ds.obs_descriptors)
+    _set_pattern_descriptors(rdms, ds, obs_desc_name, obs_desc_vals)
     # Additional rdm_descriptors
     if noise is not None:
         rdms.descriptors['noise'] = noise
@@ -64,7 +47,6 @@ def _build_rdms(
         rdms.descriptors['n_fold'] = len(np.unique(ds.obs_descriptors[cv]))
     rdms.descriptors.update(asdict(measure))
     return rdms
-
 
 
 def _build_rkms(
@@ -84,6 +66,22 @@ def _build_rkms(
         kernel_measure=measure.label,
         rkm_descriptors=deepcopy(ds.descriptors)
     )
+    _set_pattern_descriptors(rkms, ds, obs_desc_name, obs_desc_vals)
+    rkms.descriptors.update(asdict(measure))
+    return rkms
+
+
+def _set_pattern_descriptors(
+            rms: RMs,
+            ds: DatasetBase,
+            obs_desc_name: str | None,
+            obs_desc_vals: NDArray | None,
+        ) -> None:
+    """Gives the RDMs or RKMs the pattern descriptors of the dataset
+
+    If observations were averaged by obs_desc_name, the patterns get the
+    descriptors whose values are the same within each average.
+    """
     if (obs_desc_vals is None) and (obs_desc_name is not None):
         # obtain the unique values in the target obs descriptor
         _, obs_desc_vals, _ = average_dataset_by(ds, obs_desc_name)
@@ -99,11 +97,10 @@ def _build_rkms(
                     break
                 avg_dvals[i] = subset[0]
             else:
-                rkms.pattern_descriptors[dname] = avg_dvals
+                rms.pattern_descriptors[dname] = avg_dvals
     else:
-        rkms.pattern_descriptors = deepcopy(ds.obs_descriptors)
-    rkms.descriptors.update(asdict(measure))
-    return rkms
+        rms.pattern_descriptors = deepcopy(ds.obs_descriptors)
+
 
 def _averaging_occurred(
             ds: DatasetBase,
