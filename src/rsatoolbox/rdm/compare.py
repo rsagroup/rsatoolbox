@@ -180,9 +180,9 @@ def compare_cosine_cov_weighted(
             cosine similarities between the two RDMs
 
     """
-    vector1, vector2, nan_idx = _parse_input_rdms(
+    vector1, vector2, include = _parse_input_rdms(
         rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
-    sim = _cosine_cov_weighted(vector1, vector2, v, nan_idx)
+    sim = _cosine_cov_weighted(vector1, vector2, v, include)
     return sim
 
 
@@ -212,12 +212,12 @@ def compare_correlation_cov_weighted(
             correlations between the two RDMs
 
     """
-    vector1, vector2, nan_idx = _parse_input_rdms(
+    vector1, vector2, include = _parse_input_rdms(
         rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
     # compute by subtracting the mean and then calculating cosine similarity
     vector1 = vector1 - np.mean(vector1, 1, keepdims=True)
     vector2 = vector2 - np.mean(vector2, 1, keepdims=True)
-    sim = _cosine_cov_weighted(vector1, vector2, v, nan_idx)
+    sim = _cosine_cov_weighted(vector1, vector2, v, include)
     return sim
 
 
@@ -413,7 +413,7 @@ def _all_combinations(vectors1, vectors2, func, *args, **kwargs):
     return value
 
 
-def _cosine_cov_weighted_slow(vector1, vector2, v, nan_idx=None):
+def _cosine_cov_weighted_slow(vector1, vector2, v, include=None):
     """computes the cosine similarities between two sets of vectors
     after whitening by their covariance.
 
@@ -428,16 +428,17 @@ def _cosine_cov_weighted_slow(vector1, vector2, v, nan_idx=None):
             by get_v. Required: this path is for a V supplied by the caller;
             without one, _cosine_cov_weighted uses the faster equivalent
             computation for the default V.
-        nan_idx (numpy.ndarray):
-            vector of non-nan entries from input parsing
+        include (numpy.ndarray):
+            boolean vector over the RDM entries, True for the entries used:
+            not NaN and not excluded, as returned by _parse_input_rdms
 
     Returns:
         cos (float):
             cosine of the angle between vectors
 
     """
-    if nan_idx is not None:
-        v = v[nan_idx][:, nan_idx]
+    if include is not None:
+        v = v[include][:, include]
     # compute V^-1 vector1/2 for all vectors by solving Vx = vector1/2
     vector1_m = np.array([scipy.sparse.linalg.cg(v, vector1[i], atol=0)[0]
                           for i in range(vector1.shape[0])])
@@ -458,7 +459,7 @@ def _cosine_cov_weighted(
         vector1: NDArray,
         vector2: NDArray,
         v: Optional[Union[NDArray, sparse.spmatrix]] = None,
-        nan_idx=None) -> NDArray:
+        include=None) -> NDArray:
     """computes the cosine angles between two sets of vectors
     weighted by the covariance
     If no covariance is given this is computed using the linear CKA,
@@ -472,6 +473,10 @@ def _cosine_cov_weighted(
             second vectors (2D)
         v (numpy.ndarray or scipy.sparse.spmatrix):
             variance-covariance matrix between dissimilarity estimates
+        include (numpy.ndarray):
+            boolean vector over the RDM entries, True for the entries used:
+            not NaN and not excluded, as returned by _parse_input_rdms.
+            Defaults to all entries.
 
     Returns:
         cos (float):
@@ -479,18 +484,18 @@ def _cosine_cov_weighted(
 
     """
     if v is not None:
-        cos = _cosine_cov_weighted_slow(vector1, vector2, v=v, nan_idx=nan_idx)
+        cos = _cosine_cov_weighted_slow(vector1, vector2, v=v, include=include)
     else:
-        if nan_idx is None:
-            nan_idx = np.ones(vector1[0].shape, bool)
+        if include is None:
+            include = np.ones(vector1[0].shape, bool)
         # Compute the extended version of RDM vectors in whitened space
-        vector1_m = _cov_weighting(vector1, nan_idx)
-        vector2_m = _cov_weighting(vector2, nan_idx)
+        vector1_m = _cov_weighting(vector1, include)
+        vector2_m = _cov_weighting(vector2, include)
         cos = _cosine(vector1_m, vector2_m)
     return cos
 
 
-def _cov_weighting(vector, nan_idx, use_sparse=None):
+def _cov_weighting(vector, include, use_sparse=None):
     """Transforms an array of RDM vectors in to representation
     in which the elements are isotropic. This is a stretched-out
     second moment matrix, with the diagonal elements appended.
@@ -500,6 +505,9 @@ def _cov_weighting(vector, nan_idx, use_sparse=None):
     Args:
         vector (numpy.ndarray):
             RDM vectors (2D) N x n_dist
+        include (numpy.ndarray):
+            boolean vector over the full RDM entries, True for the entries
+            present in vector
 
     Returns:
         vector_w:
@@ -507,12 +515,12 @@ def _cov_weighting(vector, nan_idx, use_sparse=None):
 
     """
     N, n_dist = vector.shape
-    n_cond = _get_n_from_length(nan_idx.shape[0])
+    n_cond = _get_n_from_length(include.shape[0])
     vector_w = -0.5 * np.c_[vector, np.zeros((N, n_cond))]
     if use_sparse is None:
         SPARSE_THRESHOLD = 100  # threshold for switching to sparse matrices
         use_sparse = (n_cond >= SPARSE_THRESHOLD)
-    if use_sparse and not np.all(nan_idx):
+    if use_sparse and not np.all(include):
         # use sparse float indicator matrices
         rowI, colI = row_col_indicator_g_sparse(n_cond, dtype=np.float64)  # type: ignore
     elif use_sparse:
@@ -520,7 +528,7 @@ def _cov_weighting(vector, nan_idx, use_sparse=None):
     else:
         rowI, colI = row_col_indicator_g(n_cond)  # use dense indicator matrices
     sumI = rowI + colI
-    if np.all(nan_idx):
+    if np.all(include):
         # column and row means
         m = vector_w @ sumI / n_cond
         # Overall mean
@@ -528,8 +536,8 @@ def _cov_weighting(vector, nan_idx, use_sparse=None):
         # subtract the column and row means and add overall mean
         vector_w = vector_w - m @ sumI.T + mm
     else:
-        nan_idx_ext = np.concatenate((nan_idx, np.ones(n_cond, bool)))
-        sumI = sumI[np.where(nan_idx_ext)[0]]
+        include_ext = np.concatenate((include, np.ones(n_cond, bool)))
+        sumI = sumI[np.where(include_ext)[0]]
         # get matrix for double centering with missing values:
         sumI[n_dist:, :] /= 2
         if use_sparse:
@@ -802,15 +810,15 @@ def _parse_input_rdms(rdm1, rdm2, exclude: Optional[ndarray] = None):
     if not vector1.shape[1] == vector2.shape[1]:
         raise ValueError('rdm1 and rdm2 must be RDMs of equal shape')
     # A NaN in any RDM means that position must be excluded from all
-    nan_mask = ~np.isnan(vector1).any(axis=0)
-    if not np.all(nan_mask == ~np.isnan(vector2).any(axis=0)):
+    include = ~np.isnan(vector1).any(axis=0)
+    if not np.all(include == ~np.isnan(vector2).any(axis=0)):
         # Only raise error when rdm1 and rdm2 conflict
         raise ValueError('rdm1 and rdm2 have different nan positions')
     if exclude is not None:
-        nan_mask = nan_mask & ~exclude
-    vector1_no_nan = vector1[:, nan_mask].reshape(vector1.shape[0], -1)
-    vector2_no_nan = vector2[:, nan_mask].reshape(vector2.shape[0], -1)
-    return vector1_no_nan, vector2_no_nan, nan_mask
+        include = include & ~exclude
+    vector1_no_nan = vector1[:, include].reshape(vector1.shape[0], -1)
+    vector2_no_nan = vector2[:, include].reshape(vector2.shape[0], -1)
+    return vector1_no_nan, vector2_no_nan, include
 
 
 def _frame_pair(rdm: RDMs | ndarray) -> ndarray:
