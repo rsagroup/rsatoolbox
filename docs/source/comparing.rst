@@ -110,6 +110,24 @@ The distance between **0** and **c** follows from the choice of c and has no err
 
 ``get_v`` can also restrict the signal-dependent part to selected distances with ``rdm_mask``;
 :meth:`~rsatoolbox.rdm.rdms.RDMs.get_framing_mask` selects the distances to **0** and **c**.
+As in the framed RSA preprint (Methods), the contrasts of the other pairs, here the distances between two stimuli, are then left out of the signal-dependent part:
+the rows and columns of :math:`V` for those pairs keep only the noise term, while the other entries are unchanged.
+The preprint recommends this when the stimulus patterns are measured imprecisely or there are many stimuli, as noisy distance estimates can make :math:`V` unstable.
+
+The signal-dependent part that ``get_v`` derives from an RDM holds for squared Euclidean, squared Mahalanobis and crossnobis distances.
+For cross-validated Poisson RDMs (:ref:`PoissonCVDist`), the error of a distance depends on the rates themselves, not only on the distances,
+so :func:`~rsatoolbox.rdm.compare.get_v_poisson` computes :math:`V` from the dataset:
+
+.. code-block:: python
+
+    rdm = rsatoolbox.rdm.calc_rdm(data, method='poisson_cv', descriptor='stimulus', cv_descriptor='run')
+    v = rsatoolbox.rdm.get_v_poisson(data, 'stimulus', 'run')
+    sim = rsatoolbox.rdm.compare(rdm, other_rdm, method='corr_cov', v=v)
+
+By default it assumes Poisson noise, with a variance equal to the mean, which requires raw spike counts;
+``noise='empirical'`` estimates the variance from the data instead, for overdispersed counts or other units.
+The formula expands the logarithm to first order, which is accurate when each channel has many counts (tens or more) summed over the training folds.
+Pass the same ``PoissonCV`` measure as ``method`` as for ``calc_rdm`` if you change the priors. Framed datasets work as for crossnobis.
 
 Kendall's tau
 -------------

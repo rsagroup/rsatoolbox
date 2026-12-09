@@ -278,6 +278,61 @@ class TestFramed(TestCase):
         mean_pattern_norm = np.mean(np.linalg.norm(patterns * whitening, axis=1))
         assert_allclose(np.linalg.norm(all_c * whitening), mean_pattern_norm)
 
+    def test_all_c_from_condition_means(self):
+        """The size of c follows the condition patterns, not the single measurements
+
+        Each of four patterns is measured twice, as pattern + e and pattern - e,
+        so the condition means are exactly the patterns. The all-c pattern must
+        have the mean norm of the patterns (framed RSA preprint, pp. 6-7); the
+        mean norm of the single measurements is larger, as it includes the noise.
+        """
+        from rsatoolbox.data import Dataset
+        rng = np.random.default_rng(0)
+        patterns = rng.normal(size=(4, 10))
+        noise = rng.normal(size=(4, 10))
+        data = Dataset(np.vstack([patterns + noise, patterns - noise]), obs_descriptors={
+            'stim': np.tile(np.arange(4), 2), 'run': np.repeat([0, 1], 4)})
+        all_c = data.frame('stim').subset_obs('framing', 'all_c').measurements[0]
+        assert_allclose(np.linalg.norm(all_c), np.mean(np.linalg.norm(patterns, axis=1)))
+        self.assertLess(np.linalg.norm(all_c),
+                        np.mean(np.linalg.norm(data.measurements, axis=1)))
+
+    def test_framing_mask_v(self):
+        """With the framing mask, V follows the paper's procedure (p. 15)
+
+        The test frames 8 noisy patterns measured in 3 runs and computes the
+        crossnobis RDM. With the framing mask, the signal term drops the
+        contrasts of the stimulus-to-stimulus pairs: V entries that involve such
+        a pair equal the noise term alone, entries among the other pairs equal
+        those of the unmasked V, and V without the noiseless 0-c pair is
+        positive definite.
+        """
+        from rsatoolbox.data import Dataset, sigmak_identity
+        from rsatoolbox.rdm import calc_rdm, get_v
+        rng = np.random.default_rng(0)
+        n_stim, n_channel, n_run = 8, 40, 3
+        patterns = rng.normal(0.3, 1, size=(n_stim, n_channel))
+        data = Dataset(
+            np.tile(patterns, (n_run, 1)) + 0.3 * rng.normal(size=(n_run * n_stim, n_channel)),
+            obs_descriptors={'stim': np.tile(np.arange(n_stim), n_run),
+                             'run': np.repeat(np.arange(n_run), n_stim)})
+        rdm = calc_rdm(data.frame('stim'), method='crossnobis', descriptor='stim',
+                       cv_descriptor='run')
+        sigma_k = sigmak_identity(rdm)
+        masked = get_v(sigma_k=sigma_k, rdm=rdm, rdm_mask=rdm.get_framing_mask()).toarray()
+        full = get_v(sigma_k=sigma_k, rdm=rdm).toarray()
+        noise_only = get_v(rdm.n_cond, sigma_k=sigma_k).toarray() / (n_run - 1)
+        is_frame = np.asarray(rdm.pattern_descriptors['framing']) != 'original'
+        i, j = np.triu_indices(rdm.n_cond, 1)
+        stim_pair = ~is_frame[i] & ~is_frame[j]
+        frame_pair = is_frame[i] & is_frame[j]
+        assert_allclose(masked[stim_pair], noise_only[stim_pair])
+        assert_allclose(masked[:, stim_pair], noise_only[:, stim_pair])
+        other = ~stim_pair
+        assert_allclose(masked[np.ix_(other, other)], full[np.ix_(other, other)])
+        kept = ~frame_pair
+        self.assertGreater(np.linalg.eigvalsh(masked[np.ix_(kept, kept)]).min(), 0)
+
     def test_mean_from_framed_rdm(self):
         """Each pattern's mean activation can be recovered from the framed RDM
 
@@ -361,5 +416,5 @@ class TestFramed(TestCase):
                                  descriptor='stim', cv_descriptor='fold'))
         rdm_a, rdm_b = rdms
         v = get_v(sigma_k=sigmak_identity(rdm_a), rdm=rdm_a)
-        assert_allclose(compare(rdm_a, rdm_b, method='cosine_cov', v=v), 0.96702, rtol=1e-5)
-        assert_allclose(compare(rdm_a, rdm_b, method='corr_cov', v=v), 0.82065, rtol=1e-5)
+        assert_allclose(compare(rdm_a, rdm_b, method='cosine_cov', v=v), 0.94527, rtol=1e-5)
+        assert_allclose(compare(rdm_a, rdm_b, method='corr_cov', v=v), 0.91397, rtol=1e-5)
