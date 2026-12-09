@@ -423,14 +423,18 @@ def _all_combinations(vectors1, vectors2, func, *args, **kwargs):
     return value
 
 
-def _cosine_cov_weighted_slow(vector1, vector2, v, include=None):
+def _cosine_cov_weighted_slow(
+        vector1: NDArray,
+        vector2: NDArray,
+        v: Union[NDArray, sparse.spmatrix],
+        include: Optional[NDArray] = None) -> NDArray:
     """computes the cosine similarities between two sets of vectors
     after whitening by their covariance.
 
     Args:
         vector1 (numpy.ndarray):
             first vectors (2D)
-        vector1 (numpy.ndarray):
+        vector2 (numpy.ndarray):
             second vectors (2D)
         v (numpy.ndarray or scipy.sparse.spmatrix):
             variance-covariance matrix of the dissimilarity estimates, for the
@@ -443,8 +447,8 @@ def _cosine_cov_weighted_slow(vector1, vector2, v, include=None):
             not NaN and not excluded, as returned by _comparable_vectors
 
     Returns:
-        cos (float):
-            cosine of the angle between vectors
+        numpy.ndarray: n_vectors1 x n_vectors2 cosine similarities, one for
+            each pair of a vector from vector1 and one from vector2
 
     """
     if include is not None:
@@ -469,7 +473,7 @@ def _cosine_cov_weighted(
         vector1: NDArray,
         vector2: NDArray,
         v: Optional[Union[NDArray, sparse.spmatrix]] = None,
-        include=None) -> NDArray:
+        include: Optional[NDArray] = None) -> NDArray:
     """computes the cosine angles between two sets of vectors
     weighted by the covariance
     If no covariance is given this is computed using the linear CKA,
@@ -489,8 +493,8 @@ def _cosine_cov_weighted(
             Defaults to all entries.
 
     Returns:
-        cos (float):
-            cosine angle between vectors
+        numpy.ndarray: n_vectors1 x n_vectors2 cosine similarities, one for
+            each pair of a vector from vector1 and one from vector2
 
     """
     if v is not None:
@@ -570,17 +574,17 @@ def _cov_weighting(vector, include, use_sparse=None):
     return vector_w
 
 
-def _cosine(vector1, vector2):
+def _cosine(vector1: NDArray, vector2: NDArray) -> NDArray:
     """computes the cosine angles between two sets of vectors
 
     Args:
         vector1 (numpy.ndarray):
             first vectors (2D)
-        vector1 (numpy.ndarray):
+        vector2 (numpy.ndarray):
             second vectors (2D)
     Returns:
-        cos (float):
-            cosine angle between vectors
+        numpy.ndarray: n_vectors1 x n_vectors2 cosine similarities, one for
+            each pair of a vector from vector1 and one from vector2
 
     """
     norm_1 = np.sqrt(np.einsum('ij,ij->i', vector1, vector1))
@@ -606,7 +610,7 @@ def _cosine(vector1, vector2):
     return cos
 
 
-def _riemannian_distance(vec_G1, vec_G2, sigma_k):
+def _riemannian_distance(vec_G1: NDArray, vec_G2: NDArray, sigma_k: NDArray) -> float:
     """computes the Riemannian distance between two vectorized second moments
 
     Args:
@@ -614,10 +618,12 @@ def _riemannian_distance(vec_G1, vec_G2, sigma_k):
             first vectorized second-moment
         vec_G2 (numpy.ndarray):
             second vectorized second-moment
+        sigma_k (numpy.ndarray):
+            pattern covariance, for the differences to the first condition
 
-        Returns:
-            neg_riem (float):
-                negative riemannian distance
+    Returns:
+        neg_riem (float):
+            negative riemannian distance
     """
     n_cond = _get_n_from_length(len(vec_G1))
     G1 = np.diag(vec_G1[0:(n_cond-1)])+squareform(vec_G1[(n_cond-1):len(vec_G1)])
@@ -631,13 +637,13 @@ def _riemannian_distance(vec_G1, vec_G2, sigma_k):
     return neg_riem
 
 
-def _kendall_tau(vector1, vector2):
+def _kendall_tau(vector1: NDArray, vector2: NDArray) -> float:
     """computes the kendall-tau between two vectors
 
     Args:
         vector1 (numpy.ndarray):
             first vector
-        vector1 (numpy.ndarray):
+        vector2 (numpy.ndarray):
             second vector
     Returns:
         tau (float):
@@ -648,14 +654,14 @@ def _kendall_tau(vector1, vector2):
     return tau
 
 
-def _tau_a(vector1, vector2):
+def _tau_a(vector1: NDArray, vector2: NDArray) -> float:
     """computes kendall-tau a between two vectors
     based on modifying scipy.stats.kendalltau
 
     Args:
         vector1 (numpy.ndarray):
             first vector
-        vector1 (numpy.ndarray):
+        vector2 (numpy.ndarray):
             second vector
     Returns:
         tau (float):
