@@ -193,7 +193,7 @@ class Dataset(DatasetBase):
         "Getter function for measurements"
         return self.measurements.copy()
 
-    def get_measurements_tensor(self, by):
+    def get_measurements_tensor(self, by: str) -> tuple[ndarray, ndarray]:
         """ Returns a tensor version of the measurements array, split by an
         observation descriptor. This procedure will keep the order of
         measurements the same as it is in the dataset.
@@ -204,10 +204,13 @@ class Dataset(DatasetBase):
 
         Returns:
             measurements_tensor (numpy.ndarray):
-                n_obs_rest x n_channel x n_obs_by 3d-array, where n_obs_by is
-                are the unique values that the obs_descriptor "by" takes, and
-                n_obs_rest is the remaining number of observations per unique
-                instance of "by"
+                n_obs_by x n_channel x n_obs_rest 3d-array, where n_obs_by is
+                the number of unique values that the obs_descriptor "by" takes,
+                and n_obs_rest is the remaining number of observations per
+                unique instance of "by"
+            unique_values (numpy.ndarray):
+                the unique values of "by", in order of first appearance in the
+                dataset, matching the first axis of measurements_tensor
 
         """
         assert by in self.obs_descriptors.keys(), \

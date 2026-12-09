@@ -9,7 +9,7 @@ Test for Dataset class
 import unittest
 import rsatoolbox.data as rsd
 import numpy as np
-from numpy.testing import assert_array_equal
+from numpy.testing import assert_allclose, assert_array_equal, assert_equal
 from scipy import stats
 
 
@@ -581,6 +581,35 @@ class TestNoiseComputations(unittest.TestCase):
         cov1 = cov_from_measurements(self.dataset, 'obs')
         cov2 = cov_from_unbalanced(self.dataset, 'obs')
         np.testing.assert_allclose(cov1, cov2)
+
+    def test_equal_non_square(self):
+        """cov_from_measurements matches cov_from_unbalanced also when the number
+        of conditions differs from the number of repetitions per condition"""
+        from rsatoolbox.data import Dataset, cov_from_measurements, cov_from_unbalanced
+        dataset = Dataset(
+            self.residuals[:12],
+            obs_descriptors={'obs': np.repeat(np.arange(4), 3)}
+        )
+        for method in ['full', 'diag', 'shrinkage_eye', 'shrinkage_diag']:
+            cov1 = cov_from_measurements(dataset, 'obs', method=method)
+            cov2 = cov_from_unbalanced(dataset, 'obs', method=method)
+            assert_allclose(cov1, cov2, err_msg=method)
+
+    def test_check_demean_dof(self):
+        """A dataset split by condition gives an n_cond x n_channel x n_rep
+        tensor. Removing one mean per condition leaves n_cond * (n_rep - 1)
+        degrees of freedom."""
+        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.noise import _check_demean
+        dataset = Dataset(
+            self.rng.random((12, 25)),
+            obs_descriptors={'obs': np.repeat(np.arange(4), 3)}
+        )
+        tensor, _ = dataset.get_measurements_tensor('obs')
+        assert_equal(tensor.shape, [4, 25, 3])
+        matrix, dof = _check_demean(tensor)
+        self.assertEqual(dof, 4 * (3 - 1))
+        assert_equal(matrix.shape, [12, 25])
 
 
 class TestSigmaK(unittest.TestCase):
