@@ -49,7 +49,7 @@ def _check_demean(matrix):
     return matrix, dof
 
 
-def _estimate_covariance(matrix, dof, method, lamb_opt=None):
+def _estimate_covariance(matrix, dof, method):
     """ calls the right covariance estimation function based on the ""method" argument
 
     Args:
@@ -72,9 +72,9 @@ def _estimate_covariance(matrix, dof, method, lamb_opt=None):
         dof = dof_nat
     # calculate sample covariance matrix s
     if method == 'shrinkage_eye':
-        cov_mat = _covariance_eye(matrix, dof, lamb_opt)
+        cov_mat = _covariance_eye(matrix, dof)
     elif method == 'shrinkage_diag':
-        cov_mat = _covariance_diag(matrix, dof, lamb_opt)
+        cov_mat = _covariance_diag(matrix, dof)
     elif method == 'diag':
         cov_mat = _variance(matrix, dof)
     elif method == 'full':
@@ -116,7 +116,7 @@ def _covariance_full(matrix, dof):
     return np.einsum('ij, ik-> jk', matrix, matrix, optimize=True) / dof
 
 
-def _covariance_eye(matrix, dof, lamb_opt):
+def _covariance_eye(matrix, dof):
     """
     computes the sample covariance matrix from a 2d-array.
     matrix should be demeaned before!
@@ -151,26 +151,22 @@ def _covariance_eye(matrix, dof, lamb_opt):
     # calculate the scalar estimators to find the optimal shrinkage:
     # m, d^2, b^2 as in Ledoit & Wolfe paper
     m = np.sum(np.diag(s)) / s.shape[0]
-    if lamb_opt is None:
-        d2 = np.sum((s - m * np.eye(s.shape[0])) ** 2)
-        b2 = min(d2, b2)
-        # shrink covariance matrix
-        s_shrink = b2 / d2 * m * np.eye(s.shape[0]) \
-                   + (d2 - b2) / d2 * s
-    else:
-        s_shrink = lamb_opt * m * np.eye(s.shape[0]) \
-                   + (1 - lamb_opt) * s
+    d2 = np.sum((s - m * np.eye(s.shape[0])) ** 2)
+    b2 = min(d2, b2)
+    # shrink covariance matrix
+    s_shrink = b2 / d2 * m * np.eye(s.shape[0]) \
+               + (d2 - b2) / d2 * s
     # correction for degrees of freedom
     s_shrink = s_shrink * matrix.shape[0] / dof
     return s_shrink
 
 
-def _covariance_diag(matrix: ndarray, dof: int, lamb_opt: float | None = None) -> ndarray:
+def _covariance_diag(matrix: ndarray, dof: int) -> ndarray:
     """Shrinkage estimate of the covariance matrix towards its diagonal
 
     Keeps the sample variances and shrinks the sample covariances towards zero
     by a factor 1 - lambda. The shrinkage intensity lambda is estimated from the
-    data, unless lamb_opt is given.
+    data.
 
     See e.g. Schäfer & Strimmer (2005)
 
@@ -179,9 +175,6 @@ def _covariance_diag(matrix: ndarray, dof: int, lamb_opt: float | None = None) -
             already demeaned
         dof (int): degrees of freedom of the residuals, e.g. n_observations - 1,
             or n_observations - n_conditions after removing the condition means
-        lamb_opt (float, optional): fixed shrinkage intensity, from 0 (sample
-            covariance) to 1 (diagonal matrix). Defaults to None, which
-            estimates it from the data.
 
     Returns:
         numpy.ndarray: n_channels x n_channels shrinkage estimate of the
@@ -196,16 +189,13 @@ def _covariance_diag(matrix: ndarray, dof: int, lamb_opt: float | None = None) -
     s = s_sum / dof
     var = np.diag(s)
     std = np.sqrt(var)
+    s_mean = s_sum / np.expand_dims(std, 0) / np.expand_dims(std, 1) / dof
+    s2_mean = s2_sum / np.expand_dims(var, 0) / np.expand_dims(var, 1) / dof
+    var_hat = matrix.shape[0] / dof ** 2 \
+              * (s2_mean - s_mean ** 2)
     mask = ~np.eye(s.shape[0], dtype=bool)
-    if lamb_opt is None:
-        s_mean = s_sum / np.expand_dims(std, 0) / np.expand_dims(std, 1) / dof
-        s2_mean = s2_sum / np.expand_dims(var, 0) / np.expand_dims(var, 1) / dof
-        var_hat = matrix.shape[0] / dof ** 2 \
-                  * (s2_mean - s_mean ** 2)
-        lamb = np.sum(var_hat[mask]) / np.sum(s_mean[mask] ** 2)
-        lamb = max(min(lamb, 1), 0)
-    else:
-        lamb = lamb_opt
+    lamb = np.sum(var_hat[mask]) / np.sum(s_mean[mask] ** 2)
+    lamb = max(min(lamb, 1), 0)
     scaling = np.eye(s.shape[0]) + (1 - lamb) * mask
     s_shrink = s * scaling
     return s_shrink
@@ -285,7 +275,7 @@ def prec_from_residuals(residuals, dof=None, method='shrinkage_diag'):
     return prec
 
 
-def cov_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag', lamb_opt=None):
+def cov_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag'):
     """
     Estimates a covariance matrix from measurements. Allows for shrinkage estimates.
     Use 'method' to choose which estimation method is used.
@@ -324,11 +314,11 @@ def cov_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag', 
             "obs_desc not contained in the dataset's obs_descriptors"
         tensor, _ = dataset.get_measurements_tensor(obs_desc)
         # calculate sample covariance matrix s
-        cov_mat = _estimate_covariance(tensor, dof, method, lamb_opt)
+        cov_mat = _estimate_covariance(tensor, dof, method)
     return cov_mat
 
 
-def prec_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag', lamb_opt=None):
+def prec_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag'):
     """
     Estimates the covariance matrix from measurements and finds its multiplicative
     inverse (= the precision matrix)
@@ -350,7 +340,7 @@ def prec_from_measurements(dataset, obs_desc, dof=None, method='shrinkage_diag',
         numpy.ndarray (or list): sigma_p: precision matrix over channels
 
     """
-    cov = cov_from_measurements(dataset, obs_desc, dof=dof, method=method, lamb_opt=lamb_opt)
+    cov = cov_from_measurements(dataset, obs_desc, dof=dof, method=method)
     if not isinstance(cov, np.ndarray):
         prec = [None] * len(cov)
         for i, cov_i in enumerate(cov):
