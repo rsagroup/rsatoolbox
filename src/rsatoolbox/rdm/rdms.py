@@ -1,8 +1,9 @@
-"""
-Representational Dissimilarity Matrix
+"""Representational dissimilarity matrices (RDMs)
 
-This module defines the class that holds a stack of RDMs,
-as well as some specific helpers.
+An RDM holds the dissimilarities between condition patterns. RDMs stores each
+RDM as its upper triangle, without the diagonal, which is zero. The module
+also has functions to load (load_rdm), merge (concat), permute (permute_rdms)
+and build (get_categorical_rdm) RDMs.
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Union, List, overload, IO
