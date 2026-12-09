@@ -392,48 +392,6 @@ def calc_rdm_mahalanobis(dataset, descriptor=None, noise=None, remove_mean: bool
     )
 
 
-def calc_rdm_mean_profile(
-        dataset: DatasetBase,
-        descriptor: Optional[str] = None):
-    """
-    Args:
-        dataset (rsatoolbox.data.DatasetBase):
-            The dataset the RDM is computed from
-        descriptor (String):
-            obs_descriptor used to define the rows/columns of the RDM
-            defaults to one row/column per row in the dataset
-        remove_mean (bool):
-            whether the mean of each pattern shall be removed
-            before calculating dotproducts.
-    Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
-    """
-    measurements, desc = _parse_input(dataset, descriptor, remove_mean=False)
-    measurements = measurements.mean(axis=1)
-    return measurements
-
-
-def calc_rdm_norm_profile(
-        dataset: DatasetBase,
-        descriptor: Optional[str] = None):
-    """
-    Args:
-        dataset (rsatoolbox.data.DatasetBase):
-            The dataset the RDM is computed from
-        descriptor (String):
-            obs_descriptor used to define the rows/columns of the RDM
-            defaults to one row/column per row in the dataset
-        remove_mean (bool):
-            whether the mean of each pattern shall be removed
-            before calculating dotproducts.
-    Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
-    """
-    measurements, desc = _parse_input(dataset, descriptor, remove_mean=False)
-    measurements = np.linalg.norm(measurements, axis=1)
-    return measurements
-
-
 def calc_rdm_crossnobis(dataset, descriptor, noise=None,
                         cv_descriptor=None, remove_mean: bool = False):
     """
