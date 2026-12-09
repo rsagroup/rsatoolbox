@@ -22,6 +22,9 @@ All comparison methods are implemented in ``rsatoolbox.rdm``. They can each be a
 or by using a specific function ``rsatoolbox.rdm.compare_[comparison]``. The comparison functions each take two RDMs objects as input
 and return a matrix of all pairwise comparisons.
 
+Two sets of kernel matrices (``RKMs``, see :ref:`KernelMatrices`) can be compared in the same way,
+with the cosine similarity, the correlation or the rank correlations.
+
 Cosine similarity
 -----------------
 

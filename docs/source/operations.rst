@@ -4,6 +4,7 @@ Operations on RDMs
 ==================
 
 The rsatoolbox provides various ways to manipulate RDMs objects.
+Most of this page applies to kernel matrices too (``RKMs``, see :ref:`KernelMatrices`).
 
 
 Matrices and Vectors
@@ -108,3 +109,26 @@ To compute the square of each RDM entry you could use the following code for exa
     rdms_square = rsatoolbox.rdm.transform(rdms, square)
 
 The function you pass must take a 2D numpy array of vectorized RDMs as input and return an array of equal shape.
+
+.. _ConvertingKernels:
+
+Converting between RDMs and RKMs
+--------------------------------
+
+``RKMs.to_rdms`` turns kernel matrices into RDMs of squared distances.
+Each distance follows from the kernel: :math:`d^2_{ij} = k_{ii} + k_{jj} - 2k_{ij}`.
+
+The other way round needs one more thing: each pattern's distance to the all-zero pattern.
+A :ref:`framed <FramedDatasets>` RDM includes these.
+``RDMs.to_rkms`` turns a framed RDM into kernel matrices of the other patterns.
+It works for squared Euclidean, squared Mahalanobis and crossnobis distances.
+
+.. code-block:: python
+
+    rdms = rkms.to_rdms()
+    rkms = framed_rdms.to_rkms()
+
+Neither conversion changes the scale.
+This matters when you mix in RDMs from ``calc_rdm``: its Euclidean distance is divided by the number of channels,
+while ``calc_rkm``'s inner products are not.
+So ``calc_rkm(data).to_rdms()`` gives the number of channels times ``calc_rdm(data)``.

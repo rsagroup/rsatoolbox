@@ -196,3 +196,44 @@ The resulting RDMs keep these parameters as descriptors.
 
     from rsatoolbox.rdm import calc_rdm, Minkowski
     rdm = calc_rdm(data, method=Minkowski(degree=1), descriptor='conds')
+
+.. _KernelMatrices:
+
+Kernel matrices
+---------------
+
+A representational kernel matrix (RKM) holds the inner products between the condition patterns,
+with each pattern's squared norm on its diagonal.
+Unlike an RDM, it keeps how strongly each condition drives the channels, and,
+together with the distances, it describes the full geometry relative to the all-zero pattern,
+as in :ref:`framed RSA <FramedDatasets>`.
+``calc_rkm`` computes it from a dataset:
+
+.. sourcecode:: python
+
+    from rsatoolbox.rdm.calc import calc_rkm
+    from rsatoolbox.rdm.measures import InnerProduct
+    rkm = calc_rkm(data, descriptor='conds')
+    rkm_centered = calc_rkm(data, method=InnerProduct(remove_mean=True), descriptor='conds')
+
+``remove_mean`` subtracts each pattern's mean across channels first.
+The inner products are not divided by the number of channels, unlike the Euclidean distance above.
+The result is an ``RKMs`` object, which stores the upper triangle including the diagonal
+and otherwise works like ``RDMs`` (see :ref:`operations`).
+
+.. _Profiles:
+
+Profiles
+--------
+
+A profile holds one value per condition.
+The mean profile is each condition's mean across channels, the regional-mean activation that
+:ref:`framed RSA <FramedDatasets>` keeps;
+the norm profile is the length of each condition's pattern, the square root of the kernel matrix's diagonal.
+
+.. sourcecode:: python
+
+    from rsatoolbox.rdm.profiles import calc_mean_profile, calc_norm_profile
+    profile, conditions = calc_mean_profile(data, descriptor='conds')
+
+The observations of each condition are averaged first, and ``conditions`` names the condition of each value.
