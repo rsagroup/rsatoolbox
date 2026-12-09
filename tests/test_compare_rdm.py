@@ -167,7 +167,7 @@ class TestCompareRDM(unittest.TestCase):
         assert np.all(result < 1)
 
     def test_spearman_equal_scipy(self):
-        from rsatoolbox.rdm.compare import _parse_input_rdms
+        from rsatoolbox.rdm.compare import _comparable_vectors
         from rsatoolbox.rdm.compare import _all_combinations
         import scipy.stats
         from rsatoolbox.rdm.compare import compare_spearman
@@ -188,7 +188,7 @@ class TestCompareRDM(unittest.TestCase):
             corr = scipy.stats.spearmanr(vector1, vector2).correlation
             return corr
 
-        vector1, vector2, _ = _parse_input_rdms(self.test_rdm1, self.test_rdm2)
+        vector1, vector2, _ = _comparable_vectors(self.test_rdm1, self.test_rdm2)
         sim = _all_combinations(vector1, vector2, _spearman_r)
         result = sim
         result2 = compare_spearman(self.test_rdm1, self.test_rdm2)
@@ -307,9 +307,9 @@ class TestCompareRDMNaN(unittest.TestCase):
         on NaN-reduced vectors"""
         from rsatoolbox.rdm.compare import _cosine_cov_weighted
         from rsatoolbox.rdm.compare import _cosine_cov_weighted_slow
-        from rsatoolbox.rdm.compare import _parse_input_rdms
+        from rsatoolbox.rdm.compare import _comparable_vectors
         from rsatoolbox.rdm.compare import get_v
-        vector1, vector2, include = _parse_input_rdms(self.test_rdm1, self.test_rdm2)
+        vector1, vector2, include = _comparable_vectors(self.test_rdm1, self.test_rdm2)
         v = get_v(self.test_rdm1.n_cond)
         res_slow = _cosine_cov_weighted_slow(vector1, vector2, v=v, include=include)
         res = _cosine_cov_weighted(vector1, vector2, include=include)
@@ -322,8 +322,8 @@ class TestCompareRDMNaN(unittest.TestCase):
         _cosine_cov_weighted uses the faster equivalent computation instead.
         """
         from rsatoolbox.rdm.compare import _cosine_cov_weighted_slow
-        from rsatoolbox.rdm.compare import _parse_input_rdms
-        vector1, vector2, include = _parse_input_rdms(self.test_rdm1, self.test_rdm2)
+        from rsatoolbox.rdm.compare import _comparable_vectors
+        vector1, vector2, include = _comparable_vectors(self.test_rdm1, self.test_rdm2)
         with self.assertRaises(TypeError):
             _cosine_cov_weighted_slow(vector1, vector2, include=include)
 
@@ -364,7 +364,7 @@ class TestCompareRDMNaN(unittest.TestCase):
         assert np.all(result < 1)
 
     def test_spearman_equal_scipy(self):
-        from rsatoolbox.rdm.compare import _parse_input_rdms
+        from rsatoolbox.rdm.compare import _comparable_vectors
         from rsatoolbox.rdm.compare import _all_combinations
         import scipy.stats
         from rsatoolbox.rdm.compare import compare_spearman
@@ -385,7 +385,7 @@ class TestCompareRDMNaN(unittest.TestCase):
             corr = scipy.stats.spearmanr(vector1, vector2).correlation
             return corr
 
-        vector1, vector2, _ = _parse_input_rdms(self.test_rdm1, self.test_rdm2)
+        vector1, vector2, _ = _comparable_vectors(self.test_rdm1, self.test_rdm2)
         sim = _all_combinations(vector1, vector2, _spearman_r)
         result = sim
         result2 = compare_spearman(self.test_rdm1, self.test_rdm2)
@@ -416,16 +416,16 @@ class TestCompareRDMNaN(unittest.TestCase):
         result = compare(self.test_rdm1, self.test_rdm2, method='kendall')
 
     def test_nan_errors(self):
-        from rsatoolbox.rdm.compare import _parse_input_rdms
+        from rsatoolbox.rdm.compare import _comparable_vectors
         vec1 = np.array([1, np.nan, 3])
         vec2 = np.array([np.nan, 2, 3])
         vec3 = np.array([1, 2, 3])
         with raises(ValueError):
-            _parse_input_rdms(vec1, vec2)
+            _comparable_vectors(vec1, vec2)
         with raises(ValueError):
-            _parse_input_rdms(vec2, vec3)
+            _comparable_vectors(vec2, vec3)
         with raises(ValueError):
-            _parse_input_rdms(vec1, vec3)
+            _comparable_vectors(vec1, vec3)
 
 
 class TestCompareCov(unittest.TestCase):

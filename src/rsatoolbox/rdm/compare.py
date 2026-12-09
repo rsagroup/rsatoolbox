@@ -133,7 +133,7 @@ def compare_cosine(rdm1: RMs, rdm2: RMs) -> NDArray:
             cosine similarity between the two RDMs
 
     """
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     sim = _cosine(vector1, vector2)
     return sim
 
@@ -151,7 +151,7 @@ def compare_correlation(rdm1: RMs, rdm2: RMs) -> NDArray:
             correlations between the two RDMs
 
     """
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     # compute by subtracting the mean and then calculating cosine similarity
     vector1 = vector1 - np.mean(vector1, 1, keepdims=True)
     vector2 = vector2 - np.mean(vector2, 1, keepdims=True)
@@ -186,7 +186,7 @@ def compare_cosine_cov_weighted(
 
     """
     _reject_rkms(rdm1, rdm2, 'The whitened cosine similarity')
-    vector1, vector2, include = _parse_input_rdms(
+    vector1, vector2, include = _comparable_vectors(
         rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
     sim = _cosine_cov_weighted(vector1, vector2, v, include)
     return sim
@@ -219,7 +219,7 @@ def compare_correlation_cov_weighted(
 
     """
     _reject_rkms(rdm1, rdm2, 'The whitened correlation')
-    vector1, vector2, include = _parse_input_rdms(
+    vector1, vector2, include = _comparable_vectors(
         rdm1, rdm2, exclude=_frame_pair(rdm1) | _frame_pair(rdm2))
     # compute by subtracting the mean and then calculating cosine similarity
     vector1 = vector1 - np.mean(vector1, 1, keepdims=True)
@@ -243,7 +243,7 @@ def compare_spearman(rdm1: RMs, rdm2: RMs) -> NDArray:
             rank correlations between the two RDMs
 
     """
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     vector1 = np.apply_along_axis(scipy.stats.rankdata, 1, vector1)
     vector2 = np.apply_along_axis(scipy.stats.rankdata, 1, vector2)
     vector1 = vector1 - np.mean(vector1, 1, keepdims=True)
@@ -268,7 +268,7 @@ def compare_rho_a(rdm1: RMs, rdm2: RMs) -> NDArray:
             rank correlations between the two RDMs
 
     """
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     vector1 = np.apply_along_axis(scipy.stats.rankdata, 1, vector1)
     vector2 = np.apply_along_axis(scipy.stats.rankdata, 1, vector2)
     vector1 = vector1 - np.mean(vector1, 1, keepdims=True)
@@ -293,7 +293,7 @@ def compare_kendall_tau(rdm1: RMs, rdm2: RMs) -> NDArray:
         numpy.ndarray: dist:
             kendall-tau correlation between the two RDMs
     """
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     sim = _all_combinations(vector1, vector2, _kendall_tau)
     return sim
 
@@ -313,7 +313,7 @@ def compare_kendall_tau_a(rdm1: RMs, rdm2: RMs) -> NDArray[float64]:
         numpy.ndarray: dist:
             kendall-tau a between the two RDMs
     """
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     sim = _all_combinations(vector1, vector2, _tau_a)
     return sim
 
@@ -333,7 +333,7 @@ def compare_neg_riemannian_distance(
             negative Riemannian distance between the two RDMs
     """
     _reject_rkms(rdm1, rdm2, 'The negative Riemannian distance')
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     n_cond = _get_n_from_length(vector1.shape[1])
     if sigma_k is None:
         sigma_k = np.eye(n_cond)
@@ -365,7 +365,7 @@ def compare_bures_similarity(rdm1: RDMs, rdm2: RDMs) -> NDArray:
             Bures similarity between the two RDMs
     """
     _reject_rkms(rdm1, rdm2, 'The Bures similarity')
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     G1, _, _ = batch_to_matrices(-vector1 / 2)
     G2, _, _ = batch_to_matrices(-vector2 / 2)
     s1 = np.mean(G1, 1, keepdims=True)
@@ -389,7 +389,7 @@ def compare_bures_metric(rdm1: RDMs, rdm2: RDMs) -> NDArray:
             squared Bures metric between the two RDMs
     """
     _reject_rkms(rdm1, rdm2, 'The Bures metric')
-    vector1, vector2, _ = _parse_input_rdms(rdm1, rdm2)
+    vector1, vector2, _ = _comparable_vectors(rdm1, rdm2)
     G1, _, _ = batch_to_matrices(-vector1 / 2)
     G2, _, _ = batch_to_matrices(-vector2 / 2)
     s1 = np.mean(G1, 1, keepdims=True)
@@ -440,7 +440,7 @@ def _cosine_cov_weighted_slow(vector1, vector2, v, include=None):
             computation for the default V.
         include (numpy.ndarray):
             boolean vector over the RDM entries, True for the entries used:
-            not NaN and not excluded, as returned by _parse_input_rdms
+            not NaN and not excluded, as returned by _comparable_vectors
 
     Returns:
         cos (float):
@@ -485,7 +485,7 @@ def _cosine_cov_weighted(
             variance-covariance matrix between dissimilarity estimates
         include (numpy.ndarray):
             boolean vector over the RDM entries, True for the entries used:
-            not NaN and not excluded, as returned by _parse_input_rdms.
+            not NaN and not excluded, as returned by _comparable_vectors.
             Defaults to all entries.
 
     Returns:
@@ -803,13 +803,12 @@ def _reject_rkms(rdm1: RMs, rdm2: RMs, comparison: str) -> None:
         raise NotImplementedError(f'{comparison} is not implemented for kernel matrices (RKMs)')
 
 
-def _parse_input_rdms(
+def _comparable_vectors(
         rdm1: RMs | ndarray,
         rdm2: RMs | ndarray,
         exclude: Optional[ndarray] = None,
         ) -> tuple[ndarray, ndarray, ndarray]:
-    """Gets the vector representation of input RDMs, raises an error if
-    the two RDMs objects have different dimensions
+    """Gets the vectors of two sets of RDMs or RKMs, ready to compare
 
     Args:
         rdm1 (rsatoolbox.rdm.rms.RMs or numpy.ndarray):
@@ -821,6 +820,8 @@ def _parse_input_rdms(
 
     Raises:
         TypeError: if RDMs are compared with kernel matrices (RKMs)
+        ValueError: if the vectors differ in length, or have NaNs in
+            different places
     """
     from rsatoolbox.rdm.rkms import RKMs
     if isinstance(rdm1, RKMs) != isinstance(rdm2, RKMs):
@@ -851,6 +852,19 @@ def _parse_input_rdms(
     vector1_no_nan = vector1[:, include].reshape(vector1.shape[0], -1)
     vector2_no_nan = vector2[:, include].reshape(vector2.shape[0], -1)
     return vector1_no_nan, vector2_no_nan, include
+
+
+def _parse_input_rdms(
+        rdm1: RMs | ndarray,
+        rdm2: RMs | ndarray,
+        exclude: ndarray | None = None,
+        ) -> tuple[ndarray, ndarray, ndarray]:
+    """Deprecated: renamed to _comparable_vectors; will be removed in rsatoolbox 1.1"""
+    warnings.warn(
+        '_parse_input_rdms is deprecated and will be removed in rsatoolbox 1.1; '
+        'use _comparable_vectors instead',
+        DeprecationWarning, stacklevel=2)
+    return _comparable_vectors(rdm1, rdm2, exclude)
 
 
 def _frame_pair(rdm: RDMs | ndarray) -> ndarray:
