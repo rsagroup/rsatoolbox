@@ -53,9 +53,11 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset,
         cv_descriptor (String):
             obs_descriptor that defines the crossvalidation folds
         prior_lambda (float):
-            deprecated; use method=Poisson(prior_lambda=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_lambda=...) or PoissonCV(...)
         prior_weight (float):
-            deprecated; use method=Poisson(prior_weight=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_weight=...) or PoissonCV(...)
 
     Returns:
         rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM

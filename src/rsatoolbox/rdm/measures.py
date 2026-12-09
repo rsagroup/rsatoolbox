@@ -149,9 +149,9 @@ def _resolve_method(
         return method
     if priors_given:
         warnings.warn(
-            'prior_lambda and prior_weight are deprecated; pass '
-            'method=Poisson(prior_lambda=..., prior_weight=...) or PoissonCV(...) '
-            'instead.', DeprecationWarning, stacklevel=3)
+            'prior_lambda and prior_weight are deprecated and will be removed in '
+            'rsatoolbox 1.1; use method=Poisson(prior_lambda=..., prior_weight=...) '
+            'or PoissonCV(...) instead', DeprecationWarning, stacklevel=3)
     measure_class = _MEASURES.get(method)
     if measure_class is None:
         raise ValueError(f'Unknown method: {method}')

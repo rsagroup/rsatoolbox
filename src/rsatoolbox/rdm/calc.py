@@ -63,9 +63,11 @@ def calc_rdm(
             obs_descriptor that defines the crossvalidation folds,
             used only for Crossnobis and Poisson_cv estimators
         prior_lambda (float):
-            deprecated; use method=Poisson(prior_lambda=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_lambda=...) or PoissonCV(...)
         prior_weight (float):
-            deprecated; use method=Poisson(prior_weight=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_weight=...) or PoissonCV(...)
         remove_mean (bool):
             whether the mean of each pattern shall be removed before distance calculation.
             This has no effect on poisson based and correlation distances.
@@ -197,9 +199,11 @@ def calc_rdm_movie(
         cv_descriptor (String):
             obs_descriptor that defines the crossvalidation folds
         prior_lambda (float):
-            deprecated; use method=Poisson(prior_lambda=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_lambda=...) or PoissonCV(...)
         prior_weight (float):
-            deprecated; use method=Poisson(prior_weight=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_weight=...) or PoissonCV(...)
         time_descriptor (String): descriptor key that points to the time
             dimension in dataset.time_descriptors. Defaults to 'time'.
         bins (array-like): list of bins, with bins[i] containing the vector
