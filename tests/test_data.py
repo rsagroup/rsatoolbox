@@ -611,6 +611,34 @@ class TestNoiseComputations(unittest.TestCase):
         self.assertEqual(dof, 4 * (3 - 1))
         assert_equal(matrix.shape, [12, 25])
 
+    def test_cov_from_unbalanced_shrinkage_diag_uses_residual_dof(self):
+        """shrinkage_diag estimates its shrinkage from the residual dof, not from n - 1.
+
+        Two channels are measured in 4 conditions, twice each. In three conditions the
+        channels move together; in the fourth they move in opposite directions. The two
+        repetitions of each condition mirror each other, so every condition mean is zero
+        and the measurements are their own residuals.
+
+        Removing the means of the 4 conditions from 8 observations leaves 4 degrees of
+        freedom. Counting with those, each channel has variance 2, the covariance is 1,
+        and the correlation is 1/2. With so few observations that correlation is
+        uncertain, so the covariance is shrunk halfway towards zero, to 1/2. The
+        variances are not shrunk. See e.g. Schäfer & Strimmer (2005).
+
+        Counting with n - 1 = 7 instead understates the correlation, and the covariance
+        is shrunk all the way to zero.
+        """
+        from rsatoolbox.data import Dataset, cov_from_unbalanced
+        agree = [[1, 1], [-1, -1]]
+        disagree = [[1, -1], [-1, 1]]
+        dataset = Dataset(
+            np.array(agree * 3 + disagree, dtype=float),
+            obs_descriptors={'conds': np.repeat(np.arange(4), 2)}
+        )
+        cov = cov_from_unbalanced(dataset, 'conds', method='shrinkage_diag')
+        # Var(r) = 1/8 and r^2 = 1/4, so lambda = Var(r) / r^2 = 1/2
+        assert_allclose(cov, [[2, 1 / 2], [1 / 2, 2]])
+
 
 class TestSigmaK(unittest.TestCase):
     def setUp(self):

@@ -165,29 +165,27 @@ def _covariance_eye(matrix, dof, lamb_opt):
     return s_shrink
 
 
-def _covariance_diag(matrix, dof, lamb_opt=None, mem_threshold=(10 ** 9) / 8):
-    """
-    computes the sample covariance matrix from a 2d-array.
-    matrix should be demeaned before!
+def _covariance_diag(matrix: ndarray, dof: int, lamb_opt: float | None = None) -> ndarray:
+    """Shrinkage estimate of the covariance matrix towards its diagonal
 
-    Computes an optimal shrinkage estimate of a sample covariance matrix
-    as described by the following publication:
+    Keeps the sample variances and shrinks the sample covariances towards zero
+    by a factor 1 - lambda. The shrinkage intensity lambda is estimated from the
+    data, unless lamb_opt is given.
 
-    Schäfer, J., & Strimmer, K. (2005). "A Shrinkage Approach to Large-Scale
-    Covariance Matrix Estimation and Implications for Functional Genomics.""
+    See e.g. Schäfer & Strimmer (2005)
 
     Args:
-        matrix (np.ndarray):
-            n_conditions x n_channels
+        matrix (numpy.ndarray): n_observations x n_channels residuals,
+            already demeaned
+        dof (int): degrees of freedom of the residuals, e.g. n_observations - 1,
+            or n_observations - n_conditions after removing the condition means
+        lamb_opt (float, optional): fixed shrinkage intensity, from 0 (sample
+            covariance) to 1 (diagonal matrix). Defaults to None, which
+            estimates it from the data.
 
     Returns:
-        numpy.ndarray, numpy.ndarray:
-            s_mean: n_channels x n_channels sample covariance matrix
-
-            xt_x:
-            Einstein summation form of the matrix product
-            of the 2d-array with itself
-
+        numpy.ndarray: n_channels x n_channels shrinkage estimate of the
+            covariance matrix
     """
     s_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
     s2_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
@@ -200,8 +198,6 @@ def _covariance_diag(matrix, dof, lamb_opt=None, mem_threshold=(10 ** 9) / 8):
     std = np.sqrt(var)
     mask = ~np.eye(s.shape[0], dtype=bool)
     if lamb_opt is None:
-        # s_mean = s_sum / np.expand_dims(std, 0) / np.expand_dims(std, 1) / (matrix.shape[0] - 1) JohnMark check
-        # s2_mean = s2_sum / np.expand_dims(var, 0) / np.expand_dims(var, 1) / (matrix.shape[0] - 1)
         s_mean = s_sum / np.expand_dims(std, 0) / np.expand_dims(std, 1) / dof
         s2_mean = s2_sum / np.expand_dims(var, 0) / np.expand_dims(var, 1) / dof
         var_hat = matrix.shape[0] / dof ** 2 \
