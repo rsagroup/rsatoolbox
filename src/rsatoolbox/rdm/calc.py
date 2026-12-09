@@ -18,7 +18,7 @@ from rsatoolbox.util.build_rdm import _build_rdms
 from rsatoolbox.util.matrix import pairwise_contrast
 from rsatoolbox.rdm.measures import DissimilarityMeasure, Euclidean, Correlation
 from rsatoolbox.rdm.measures import Mahalanobis, Crossnobis, Minkowski, Poisson, PoissonCV
-from rsatoolbox.rdm.measures import _resolve_method
+from rsatoolbox.rdm.measures import _resolve_method, _DotProduct
 
 if TYPE_CHECKING:
     from rsatoolbox.rdm.rdms import RDMs
@@ -377,7 +377,7 @@ def calc_rdm_dotproduct(
     measurements, desc = _parse_input(dataset, descriptor, remove_mean)
     rdm = measurements @ measurements.T
     rdm = _extract_triu_(rdm)
-    return _build_rdms(rdm, dataset, 'dotproduct', descriptor, desc)
+    return _build_rdms(rdm, dataset, _DotProduct(), descriptor, desc)
 
 
 def calc_rdm_mean_profile(
