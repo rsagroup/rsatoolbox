@@ -9,7 +9,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, Optional, Union, List, overload, IO
 import warnings
 from copy import deepcopy
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 import numpy as np
 from numpy import ndarray
 from rsatoolbox.io.pandas import rdms_to_df
@@ -195,7 +195,7 @@ class RDMs(RMs):
 
 
 
-def rdms_from_dict(rdm_dict):
+def rdms_from_dict(rdm_dict: dict) -> RDMs:
     """creates a RDMs object from a dictionary
 
     Args:
@@ -243,11 +243,15 @@ def load_rdm(filename: Union[str, IO], file_type: Optional[str] = None) -> RDMs:
 
 
 @overload
-def concat(*rdms: List[RDMs], target_pdesc: Optional[str] = None) -> RDMs: ...
+def concat(*rdms: List[RDMs], target_pdesc: Optional[str] = None) -> RDMs:
+    """Concatenates a list of RDMs objects: concat([rdms1, rdms2])"""
+    ...
 
 
 @overload
-def concat(*rdms: RDMs, target_pdesc: Optional[str] = None) -> RDMs: ...
+def concat(*rdms: RDMs, target_pdesc: Optional[str] = None) -> RDMs:
+    """Concatenates RDMs objects passed as separate arguments: concat(rdms1, rdms2)"""
+    ...
 
 
 def concat(*rdms, target_pdesc: Optional[str] = None) -> RDMs:
@@ -336,7 +340,7 @@ def concat(*rdms, target_pdesc: Optional[str] = None) -> RDMs:
     return rdm
 
 
-def permute_rdms(rdms, p=None):
+def permute_rdms(rdms: RDMs, p: ndarray | None = None) -> RDMs:
     """Permute rows, columns and corresponding pattern descriptors
     of RDM matrices according to a permutation vector
 
@@ -385,7 +389,7 @@ def permute_rdms(rdms, p=None):
     return rdms_p
 
 
-def inverse_permute_rdms(rdms):
+def inverse_permute_rdms(rdms: RDMs) -> RDMs:
     """Gimmick function to reverse the effect of permute_rdms()"""
 
     p_inv = rdms.descriptors["p_inv"]
@@ -393,7 +397,10 @@ def inverse_permute_rdms(rdms):
     return rdms_p
 
 
-def get_categorical_rdm(category_vector, category_name="category"):
+def get_categorical_rdm(
+        category_vector: Sequence | ndarray,
+        category_name: str = "category",
+        ) -> RDMs:
     """generates an RDM object containing a categorical RDM, i.e. RDM = 0
     if the category is the same and 1 if they are different
 
