@@ -15,7 +15,7 @@ class TestFramed(TestCase):
         and columns of the frame patterns are 1, the stimulus-stimulus
         distances are 0.
         """
-        from rsatoolbox.rdm import RDMs
+        from rsatoolbox.rdm.rdms import RDMs
         rdms = RDMs(
             dissimilarities=np.arange(6, dtype=float).reshape(1, 6),
             pattern_descriptors={'framing': ['original', 'original', 'all_z', 'all_c']}
@@ -29,7 +29,7 @@ class TestFramed(TestCase):
 
     def test_framing_mask_without_framing(self):
         """RDMs of data that were not framed have no framing pattern descriptor"""
-        from rsatoolbox.rdm import RDMs
+        from rsatoolbox.rdm.rdms import RDMs
         rdms = RDMs(dissimilarities=np.arange(6, dtype=float).reshape(1, 6))
         with self.assertRaisesRegex(ValueError, 'framing'):
             rdms.get_framing_mask()
@@ -40,8 +40,8 @@ class TestFramed(TestCase):
         The frame patterns are placed between the stimuli, as after reordering
         the RDM, so the zeros must follow the RDM's order.
         """
-        from rsatoolbox.rdm import RDMs
-        from rsatoolbox.data import sigmak_identity
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.data.noise import sigmak_identity
         rdms = RDMs(
             dissimilarities=np.arange(6, dtype=float).reshape(1, 6),
             pattern_descriptors={'framing': ['original', 'all_z', 'original', 'all_c']}
@@ -50,16 +50,16 @@ class TestFramed(TestCase):
 
     def test_sigmak_identity_not_framed(self):
         """Without frame patterns, every condition has equal, independent noise"""
-        from rsatoolbox.rdm import RDMs
-        from rsatoolbox.data import sigmak_identity
+        from rsatoolbox.rdm.rdms import RDMs
+        from rsatoolbox.data.noise import sigmak_identity
         rdms = RDMs(dissimilarities=np.arange(6, dtype=float).reshape(1, 6))
         assert_array_equal(sigmak_identity(rdms), np.eye(4))
 
     def test_framing_kept_for_list_of_datasets(self):
         """calc_rdm on a list of framed datasets keeps the framing pattern descriptor,
         and the frame patterns of the datasets line up"""
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rdm
         rng = np.random.default_rng(0)
         framed = []
         for _ in range(2):
@@ -80,8 +80,9 @@ class TestFramed(TestCase):
         and -s in the other, with s = 1, 2, 3, 4 for a, b, c, d; so
         sigma_k = 2 s s', with s = 0 for the frames.
         """
-        from rsatoolbox.data import Dataset, sigmak_from_measurements
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import sigmak_from_measurements
+        from rsatoolbox.rdm.calc import calc_rdm
         s = np.array([3., 1., 4., 2.])  # c, a, d, b
         ds = Dataset(np.concatenate([s, -s]).reshape(-1, 1),
                      obs_descriptors={'stim': ['c', 'a', 'd', 'b'] * 2,
@@ -100,7 +101,8 @@ class TestFramed(TestCase):
         It has no noise, so its row of V would be zero. The result equals
         that of the same RDMs with this distance set to NaN by hand.
         """
-        from rsatoolbox.rdm import RDMs, compare
+        from rsatoolbox.rdm.compare import compare
+        from rsatoolbox.rdm.rdms import RDMs
         framing = {'framing': ['original', 'original', 'all_z', 'all_c']}
         rdm1 = RDMs(np.array([[1., 2., 3., 4., 5., 6.]]), pattern_descriptors=framing)
         rdm2 = RDMs(np.array([[2., 1., 4., 3., 6., 9.]]), pattern_descriptors=framing)
@@ -113,7 +115,8 @@ class TestFramed(TestCase):
 
     def test_unwhitened_comparison_keeps_frame_pair(self):
         """Comparisons without V use the distance between the frame patterns"""
-        from rsatoolbox.rdm import RDMs, compare
+        from rsatoolbox.rdm.compare import compare
+        from rsatoolbox.rdm.rdms import RDMs
         framing = {'framing': ['original', 'original', 'all_z', 'all_c']}
         rdm1 = RDMs(np.array([[1., 2., 3., 4., 5., 6.]]), pattern_descriptors=framing)
         rdm2 = RDMs(np.array([[2., 1., 4., 3., 6., 9.]]), pattern_descriptors=framing)
@@ -128,7 +131,7 @@ class TestFramed(TestCase):
         when the RDMs of several datasets are combined, and they sort last,
         all-zero before all-c. The stimulus labels are kept.
         """
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((6, 3)), obs_descriptors={
             'stim': np.array([0, 1, 2, 0, 1, 2], dtype=np.int32),
             'fold': [0, 0, 0, 1, 1, 1]})
@@ -143,7 +146,7 @@ class TestFramed(TestCase):
 
     def test_frame_string_labels(self):
         """String labels: the frame patterns are labelled 'all_z' and 'all_c'"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((4, 3)), obs_descriptors={
             'stim': ['a', 'b', 'a', 'b'], 'fold': [0, 0, 1, 1]})
         framed = ds.frame('stim')
@@ -155,14 +158,14 @@ class TestFramed(TestCase):
 
     def test_frame_float_labels(self):
         """Float labels have no safe frame labels; use integers or strings"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((2, 3)), obs_descriptors={'stim': [0.5, 1.5]})
         with self.assertRaises(ValueError):
             ds.frame('stim')
 
     def test_frame_custom_labels(self):
         """labels= sets the labels of the all-zero and all-c patterns"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((2, 3)), obs_descriptors={'stim': [0, 1]})
         framed = ds.frame('stim', labels=(100, 101))
         stim = np.asarray(framed.obs_descriptors['stim'])
@@ -172,7 +175,7 @@ class TestFramed(TestCase):
 
     def test_frame_invalid_labels(self):
         """labels= must not be in use already by a stimulus, and must match the labels' type"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((2, 3)), obs_descriptors={'stim': [0, 1]})
         with self.assertRaises(ValueError):
             ds.frame('stim', labels=(1, 101))
@@ -183,7 +186,7 @@ class TestFramed(TestCase):
         """The framing descriptor marks each row; the dataset records the
         condition descriptor that was framed
         """
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((4, 3)), obs_descriptors={
             'stim': [0, 1, 0, 1], 'fold': [0, 0, 1, 1]})
         framed = ds.frame('stim')
@@ -195,7 +198,7 @@ class TestFramed(TestCase):
 
     def test_frame_existing_marker(self):
         """A dataset that already has a framing descriptor can't be framed"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((2, 3)), obs_descriptors={
             'stim': [0, 1], 'framing': ['x', 'y']})
         with self.assertRaises(ValueError):
@@ -207,7 +210,7 @@ class TestFramed(TestCase):
 
         Two runs with two folds each: 4 of the 8 (run, fold) pairs occur.
         """
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((20, 3)), obs_descriptors={
             'stim': np.tile(np.arange(5), 4),
             'run': np.repeat([0, 0, 1, 1], 5),
@@ -219,7 +222,7 @@ class TestFramed(TestCase):
         """all_c_scale=None leaves out the all-c pattern, include_all_zeros=False
         the all-zero pattern
         """
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((2, 3)), obs_descriptors={'stim': [0, 1]})
         no_c = list(ds.frame('stim', all_c_scale=None).obs_descriptors['framing'])
         no_z = list(ds.frame('stim', include_all_zeros=False).obs_descriptors['framing'])
@@ -228,7 +231,7 @@ class TestFramed(TestCase):
 
     def test_frame_returns_new_dataset(self):
         """The original dataset is unchanged"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((2, 3)), descriptors={'subj': 1},
                      obs_descriptors={'stim': [0, 1]})
         ds.frame('stim')
@@ -238,7 +241,7 @@ class TestFramed(TestCase):
 
     def test_frame_condition_descriptor_shape(self):
         """The condition descriptor must hold one integer or string per row"""
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         ds = Dataset(np.ones((2, 3)), obs_descriptors={'stim': np.array([[0], [1]])})
         with self.assertRaises(ValueError):
             ds.frame('stim')
@@ -248,7 +251,7 @@ class TestFramed(TestCase):
 
     def test_frame_temporal_dataset(self):
         """Framing data over time is not supported"""
-        from rsatoolbox.data import TemporalDataset
+        from rsatoolbox.data.dataset import TemporalDataset
         ds = TemporalDataset(np.ones((2, 3, 4)), obs_descriptors={'stim': [0, 1]})
         with self.assertRaises(NotImplementedError):
             ds.frame('stim')
@@ -266,7 +269,7 @@ class TestFramed(TestCase):
         channel, and that its whitened norm equals the mean whitened norm of
         the patterns (the default all_c_scale=1).
         """
-        from rsatoolbox.data import Dataset
+        from rsatoolbox.data.dataset import Dataset
         rng = np.random.default_rng(0)
         patterns = rng.normal(size=(4, 10))
         noise = np.diag(np.linspace(0.5, 2, 10))
@@ -342,8 +345,8 @@ class TestFramed(TestCase):
         all-zero, pattern to all-c, and all-zero to all-c (framed RSA preprint,
         Eq. 8). The result must equal the pattern's actual mean.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rdm
         rng = np.random.default_rng(0)
         patterns = rng.random((4, 10))
         framed = Dataset(patterns, obs_descriptors={'stim': np.arange(4)}).frame('stim')
@@ -368,8 +371,10 @@ class TestFramed(TestCase):
         between the two frame patterns has no noise, so its row of V is zero;
         the whitened comparisons leave it out.
         """
-        from rsatoolbox.data import Dataset, sigmak_identity
-        from rsatoolbox.rdm import calc_rdm, compare, get_v
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import sigmak_identity
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.compare import compare, get_v
         rng = np.random.default_rng(0)
         ds = Dataset(rng.random((50, 20)), obs_descriptors={
             'stim': np.repeat(np.arange(10), 5),
@@ -400,8 +405,10 @@ class TestFramed(TestCase):
         computed directly, where W is V without the left-out entry (for
         corr_cov, x and y are first centred).
         """
-        from rsatoolbox.data import Dataset, sigmak_identity
-        from rsatoolbox.rdm import calc_rdm, compare, get_v
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import sigmak_identity
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.compare import compare, get_v
         rng = np.random.default_rng(0)
         n_stim, n_fold, n_channel = 6, 4, 20
         stim = np.repeat(np.arange(n_stim), n_fold)

@@ -13,8 +13,9 @@ class TestCalcRdmMovie(TestCase):
         points, and unbalanced with a cv_descriptor crossvalidates the Euclidean
         distances, which calc_rdm doesn't. So dropping any of them would show.
         """
-        from rsatoolbox.data import TemporalDataset
-        from rsatoolbox.rdm import calc_rdm_movie, concat
+        from rsatoolbox.data.dataset import TemporalDataset
+        from rsatoolbox.rdm.calc import calc_rdm_movie
+        from rsatoolbox.rdm.rdms import concat
         rng = np.random.default_rng(0)
         datasets = [TemporalDataset(
             rng.random((8, 3, 4)),

@@ -17,7 +17,7 @@ from rsatoolbox.rdm.rdms import RDMs
 from rsatoolbox.rdm.rdms import concat
 from rsatoolbox.util.data_utils import get_unique_inverse
 from rsatoolbox.util.matrix import row_col_indicator_rdm
-from rsatoolbox.util.build_rdm import _build_rdms
+from rsatoolbox.rdm.build import _build_rdms
 from rsatoolbox.rdm.measures import DissimilarityMeasure, Poisson, PoissonCV
 from rsatoolbox.rdm.measures import _resolve_method
 from rsatoolbox.cengine.similarity import calc_one, calc
@@ -53,9 +53,11 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset,
         cv_descriptor (String):
             obs_descriptor that defines the crossvalidation folds
         prior_lambda (float):
-            deprecated; use method=Poisson(prior_lambda=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_lambda=...) or PoissonCV(...)
         prior_weight (float):
-            deprecated; use method=Poisson(prior_weight=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_weight=...) or PoissonCV(...)
 
     Returns:
         rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM

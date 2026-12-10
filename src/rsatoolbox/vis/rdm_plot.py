@@ -19,8 +19,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import LinearLocator
 from matplotlib.colors import ListedColormap
 from matplotlib.patches import Polygon
-import rsatoolbox.rdm
-from rsatoolbox.rdm.rdms import RDMs
+from rsatoolbox.rdm.rms import RMs
 from rsatoolbox import vis
 from rsatoolbox.vis.colors import rdm_colormap_classic
 from rsatoolbox.resources import get_style
@@ -53,7 +52,7 @@ class Symmetry(Enum):
 
 
 def show_rdm(
-    rdms: rsatoolbox.rdm.RDMs,
+    rdms: RMs,
     pattern_descriptor: Optional[str] = None,
     cmap: Union[str, Colormap] = 'bone_r',
     rdm_descriptor: Optional[str] = None,
@@ -63,7 +62,7 @@ def show_rdm(
     gridlines: Optional[ArrayLike] = None,
     num_pattern_groups: Optional[int] = None,
     figsize: Optional[Tuple[float, float]] = None,
-    nanmask: NDArray | str | None = "diagonal",
+    nanmask: NDArray | str | None = "auto",
     style: Optional[Union[str, Path]] = None,
     vmin: Optional[float] = None,
     vmax: Optional[float] = None,
@@ -79,7 +78,7 @@ def show_rdm(
     """show_rdm. Heatmap figure for RDMs instance, with one panel per RDM.
 
     Args:
-        rdm (rsatoolbox.rdm.RDMs): RDMs object to be plotted.
+        rdm (rsatoolbox.rdm.rms.RMs): RDMs or RKMs object to be plotted.
         pattern_descriptor (str): Key into rdm.pattern_descriptors to use for axis
             labels.
         cmap (str or Colormap): Colormap to be used.
@@ -101,9 +100,10 @@ def show_rdm(
         figsize (Tuple[float, float]): mpl.Figure argument. By default we
             auto-scale to achieve a figure that fits on a standard A4 / US Letter page
             in portrait orientation.
-        nanmask (Union[ArrayLike, str, None]): boolean mask defining RDM elements to suppress
-            (by default, the diagonal).
-            Use the string "diagonal" to suppress the diagonal.
+        nanmask (Union[ArrayLike, str, None]): boolean mask defining RDM elements to suppress.
+            Use the string "diagonal" to suppress the diagonal, None to suppress nothing.
+            By default ("auto"), the diagonal of RDMs is suppressed, and nothing of
+            kernel matrices (RKMs), whose diagonal holds the squared norms.
         style (Union[str, Path]): Path to mplstyle file that controls
             various figure aesthetics (default rsatoolbox/vis/rdm.mplstyle).
         vmin (float): Minimum intensity for colorbar mapping. matplotlib imshow
@@ -152,7 +152,7 @@ def _plot_multi_rdm(conf: MultiRdmPlot) -> Tuple[Figure, NDArray, Dict[int, Dict
     # create a list of (row index, column index) tuples
     rc_tuples = list(itertools.product(range(conf.n_row), range(conf.n_column)))
     # number of empty panels at the top
-    n_empty = (conf.n_row * conf.n_column) - conf.rdms.n_rdm
+    n_empty = (conf.n_row * conf.n_column) - conf.rdms.n_mat
     with plt.style.context(conf.style):
         fig, ax_array = plt.subplots(
             nrows=conf.n_row,
@@ -249,7 +249,7 @@ def _rdm_colorbar(mappable: ScalarMappable, fig: Figure, ax: Axes, title: str) -
 
 
 def show_rdm_panel(
-    rdms: rsatoolbox.rdm.RDMs,
+    rdms: RMs,
     ax: Optional[Axes] = None,
     cmap: Union[str, Colormap] = 'bone_r',
     nanmask: Optional[NDArray] = None,
@@ -267,14 +267,14 @@ def show_rdm_panel(
     """show_rdm_panel. Add RDM heatmap to the axis ax.
 
     Args:
-        rdm (rsatoolbox.rdm.RDMs): RDMs object to be plotted (n_rdm must be 1).
+        rdm (rsatoolbox.rdm.rms.RMs): RDMs or RKMs object to be plotted (one matrix).
         ax (matplotlib.axes._axes.Axes): Matplotlib axis handle. plt.gca() by default.
         cmap (str or Colormap): Colormap to be used.
             Either the name of a Matplotlib built-in colormap, a Matplotlib
             Colormap compatible object, or 'classic' for the matlab toolbox
             colormap. Defaults to 'bone_r'.
         nanmask (ArrayLike): boolean mask defining RDM elements to suppress
-            (by default, the diagonals).
+            (by default, the diagonal of RDMs, and nothing of RKMs).
         rdm_descriptor (str): Key for rdm_descriptor to use as panel title, or
             str for direct labeling.
         gridlines (ArrayLike): Set to add gridlines at these positions.
@@ -368,6 +368,18 @@ def _contour(conf: SingleRdmPlot, ax: Axes) -> None:
                 joinstyle='round'
             )
         )
+
+
+def _n_pairs(rdms: RMs) -> int:
+    """The number of pairs of conditions, the length of overlay and contour vectors"""
+    return rdms.n_cond * (rdms.n_cond - 1) // 2
+
+
+def _default_nan_mask(rdms: RMs) -> NDArray:
+    """Hides the diagonal only if it isn't stored: RDMs' diagonal is zero"""
+    if rdms.includes_diagonal:
+        return np.zeros((rdms.n_cond, rdms.n_cond), dtype=bool)
+    return np.eye(rdms.n_cond, dtype=bool)
 
 
 def _mask_from_vector(vector: NDArray, triangles: Symmetry) -> NDArray:
@@ -562,7 +574,7 @@ class MultiRdmPlot:
     """Configuration for the multi-rdm plot
     """
 
-    rdms: RDMs
+    rdms: RMs
     pattern_descriptor: Optional[str]
     cmap: Union[str, Colormap]
     rdm_descriptor: str
@@ -596,7 +608,7 @@ class MultiRdmPlot:
     @classmethod
     def from_show_rdm_args(
         cls,
-        rdm: RDMs,
+        rdm: RMs,
         pattern_descriptor: Optional[str],
         cmap: Union[str, Colormap],
         rdm_descriptor: Optional[str],
@@ -628,7 +640,7 @@ class MultiRdmPlot:
             )
         conf.show_colorbar = show_colorbar
         conf.nanmask = cls.init_nan_mask(nanmask, rdm)
-        conf.n_panel = rdm.n_rdm + int(show_colorbar == "figure")
+        conf.n_panel = rdm.n_mat + int(show_colorbar == "figure")
         if show_colorbar == "figure":
             rdmat = rdm.get_matrices()
             vmin = vmin or rdmat[:, ~conf.nanmask].min()
@@ -658,7 +670,7 @@ class MultiRdmPlot:
         conf.rdms = rdm
         conf.pattern_descriptor = pattern_descriptor
         conf.rdm_descriptor = rdm_descriptor or ''
-        conf.dissimilarity_measure = rdm.dissimilarity_measure or ''
+        conf.dissimilarity_measure = rdm.measure or ''
         conf.overlay = conf.interpret_rdm_arg(overlay, rdm)
         conf.overlay_color = overlay_color
         conf.overlay_symmetry = overlay_symmetry
@@ -669,16 +681,15 @@ class MultiRdmPlot:
         conf.contour_mask = _mask_from_vector(conf.contour, conf.contour_symmetry)
         return conf
 
-    def interpret_rdm_arg(self, val: Optional[ArrayOrRdmDescriptor], rdms: RDMs) -> NDArray:
+    def interpret_rdm_arg(self, val: Optional[ArrayOrRdmDescriptor], rdms: RMs) -> NDArray:
         """Resolve argument that can be an rdm descriptor key/value pair or a utv
         """
         if val is None:
-            n_pairs = rdms.dissimilarities.shape[1]
-            return np.zeros(n_pairs)
+            return np.zeros(_n_pairs(rdms))
         if isinstance(val, np.ndarray):
             return val
         else:
-            return rdms.subset(*val).dissimilarities[0, :]
+            return squareform(rdms.subset(*val).get_matrices()[0], checks=False)
 
     @classmethod
     def determine_rows_cols_panels(
@@ -701,14 +712,16 @@ class MultiRdmPlot:
     def init_nan_mask(
             cls,
             nanmask: NDArray | str | None,
-            rdms: RDMs,
+            rdms: RMs,
     ) -> NDArray:
         """Interpret user's choice of nanmask
         """
         if nanmask is None:
             nanmask = np.zeros((rdms.n_cond, rdms.n_cond), dtype=bool)
         elif isinstance(nanmask, str):
-            if nanmask == "diagonal":
+            if nanmask == "auto":
+                nanmask = _default_nan_mask(rdms)
+            elif nanmask == "diagonal":
                 nanmask = np.eye(rdms.n_cond, dtype=bool)
             else:
                 raise ValueError("Invalid nanmask value")
@@ -748,13 +761,13 @@ class MultiRdmPlot:
         conf.contour_mask = self.contour_mask
         conf.contour_color = self.contour_color
         conf.contour_symmetry = self.contour_symmetry
-        if self.rdm_descriptor in conf.rdms.rdm_descriptors:
-            conf.title = conf.rdms.rdm_descriptors[self.rdm_descriptor][0]
+        if self.rdm_descriptor in conf.rdms.mat_descriptors:
+            conf.title = conf.rdms.mat_descriptors[self.rdm_descriptor][0]
         else:
             conf.title = self.rdm_descriptor
         return conf
 
-    def __init__(self, rdms: RDMs):
+    def __init__(self, rdms: RMs):
         self.rdms = rdms
         self.pattern_descriptor = None
         self.cmap = 'bone_r'
@@ -763,15 +776,15 @@ class MultiRdmPlot:
         self.num_pattern_groups = 1
         self.show_colorbar = None
         self.n_row, self.n_column = self.determine_rows_cols_panels(
-            None, None, self.rdms.n_rdm)
+            None, None, self.rdms.n_mat)
         self.figsize = self.calc_figsize(self.n_column, self.n_row)
-        self.nanmask = self.init_nan_mask('diagonal', self.rdms)
+        self.nanmask = self.init_nan_mask('auto', self.rdms)
         self.style = get_style()
         self.vmin = None
         self.vmax = None
         self.icon_spacing = 1.0
         self.linewidth = 0.5
-        n_pairs = rdms.dissimilarities.shape[1]
+        n_pairs = _n_pairs(rdms)
         self.overlay = np.zeros(n_pairs)
         self.overlay_color = '#00ff0050'
         self.overlay_symmetry = Symmetry.BOTH
@@ -800,7 +813,7 @@ class SingleRdmPlot:
     """Configuration for the single-rdm plot
     """
 
-    rdms: RDMs
+    rdms: RMs
     cmap: Union[str, Colormap]
     rdm_descriptor: str
     gridlines: ArrayLike
@@ -824,7 +837,7 @@ class SingleRdmPlot:
     @classmethod
     def from_show_rdm_panel_args(
         cls,
-        rdms: RDMs,
+        rdms: RMs,
         cmap: Union[str, Colormap],
         nanmask: Optional[NDArray],
         rdm_descriptor: Optional[str],
@@ -841,20 +854,20 @@ class SingleRdmPlot:
         """Create an object from the original arguments to show_rdm_panel()
         """
         conf = __class__()
-        if rdms.n_rdm > 1:
+        if rdms.n_mat > 1:
             raise ValueError("expected single rdm - use show_rdm for multi-panel figures")
         if cmap == 'classic':
             cmap = rdm_colormap_classic()
         conf.cmap = cmap
         if nanmask is None:
-            nanmask = np.eye(rdms.n_cond, dtype=bool)
+            nanmask = _default_nan_mask(rdms)
         conf.nanmask = nanmask
         gridlines = gridlines or list()
         if not np.any(gridlines):
             gridlines = []
         conf.gridlines = gridlines
-        if rdm_descriptor in rdms.rdm_descriptors:
-            conf.title = rdms.rdm_descriptors[rdm_descriptor][0]
+        if rdm_descriptor in rdms.mat_descriptors:
+            conf.title = rdms.mat_descriptors[rdm_descriptor][0]
         else:
             conf.title = rdm_descriptor or ''
         conf.vmin = vmin
@@ -869,13 +882,12 @@ class SingleRdmPlot:
         conf.contour_mask = _mask_from_vector(conf.contour, conf.contour_symmetry)
         return conf
 
-    def interpret_rdm_arg(self, val: Optional[ArrayOrRdmDescriptor], rdms: RDMs) -> NDArray:
+    def interpret_rdm_arg(self, val: Optional[ArrayOrRdmDescriptor], rdms: RMs) -> NDArray:
         """Resolve argument that can be an rdm descriptor key/value pair or a utv
         """
         if val is None:
-            n_pairs = rdms.dissimilarities.shape[1]
-            return np.zeros(n_pairs)
+            return np.zeros(_n_pairs(rdms))
         if isinstance(val, np.ndarray):
             return val
         else:
-            return rdms.subset(*val).dissimilarities[0, :]
+            return squareform(rdms.subset(*val).get_matrices()[0], checks=False)

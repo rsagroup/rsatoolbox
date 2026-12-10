@@ -14,14 +14,16 @@ from rsatoolbox.rdm.calc_unbalanced import calc_rdm_unbalanced
 from rsatoolbox.rdm.combine import from_partials
 from rsatoolbox.data import average_dataset_by
 from rsatoolbox.util.rdm_utils import _extract_triu_
-from rsatoolbox.util.build_rdm import _build_rdms
+from rsatoolbox.rdm.build import _build_rdms, _build_rkms
 from rsatoolbox.util.matrix import pairwise_contrast
 from rsatoolbox.rdm.measures import DissimilarityMeasure, Euclidean, Correlation
 from rsatoolbox.rdm.measures import Mahalanobis, Crossnobis, Minkowski, Poisson, PoissonCV
 from rsatoolbox.rdm.measures import _resolve_method
+from rsatoolbox.rdm.measures import KernelMeasure, InnerProduct, _resolve_kernel_method
 
 if TYPE_CHECKING:
     from rsatoolbox.rdm.rdms import RDMs
+    from rsatoolbox.rdm.rkms import RKMs
     from rsatoolbox.data.base import DatasetBase
     from numpy.typing import NDArray
 
@@ -61,9 +63,11 @@ def calc_rdm(
             obs_descriptor that defines the crossvalidation folds,
             used only for Crossnobis and Poisson_cv estimators
         prior_lambda (float):
-            deprecated; use method=Poisson(prior_lambda=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_lambda=...) or PoissonCV(...)
         prior_weight (float):
-            deprecated; use method=Poisson(prior_weight=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_weight=...) or PoissonCV(...)
         remove_mean (bool):
             whether the mean of each pattern shall be removed before distance calculation.
             This has no effect on poisson based and correlation distances.
@@ -136,6 +140,42 @@ def _calc_rdm_single(
     return rdm
 
 
+
+def calc_rkm(
+        dataset: DatasetBase,
+        method: str | KernelMeasure = 'inner_product',
+        descriptor: str | None = None) -> RKMs:
+    """Calculates a kernel matrix from a dataset
+
+    The kernel matrix holds the inner products between the condition
+    patterns; its diagonal holds their squared norms.
+
+    Args:
+        dataset (rsatoolbox.data.dataset.DatasetBase):
+            The dataset the kernel matrix is computed from
+        method (String or KernelMeasure):
+            the kernel measure: its name (e.g. 'inner_product'), or an object
+            that sets its parameters (e.g. InnerProduct(remove_mean=True))
+        descriptor (String):
+            obs_descriptor that defines the rows/columns of the kernel matrix;
+            observations with the same value are averaged. Defaults to one
+            row/column per observation.
+
+    Returns:
+        rsatoolbox.rdm.rkms.RKMs: RKMs object with one kernel matrix
+    """
+    measure = _resolve_kernel_method(method)
+    if isinstance(measure, InnerProduct):
+        measurements, desc = _parse_input(dataset, descriptor, measure.remove_mean)
+        kernel = measurements @ measurements.T
+    else:
+        raise TypeError(f'calc_rkm does not support {type(measure).__name__}')
+    rkms = _build_rkms(kernel, dataset, measure, descriptor, desc)
+    if descriptor is not None:
+        rkms.sort_by(reindex=True, **{descriptor: 'alpha'})
+    return rkms
+
+
 def calc_rdm_movie(
         dataset, method: Union[str, DissimilarityMeasure] = 'euclidean',
         descriptor=None, noise=None,
@@ -159,9 +199,11 @@ def calc_rdm_movie(
         cv_descriptor (String):
             obs_descriptor that defines the crossvalidation folds
         prior_lambda (float):
-            deprecated; use method=Poisson(prior_lambda=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_lambda=...) or PoissonCV(...)
         prior_weight (float):
-            deprecated; use method=Poisson(prior_weight=...) or PoissonCV(...)
+            deprecated, will be removed in rsatoolbox 1.1; use
+            method=Poisson(prior_weight=...) or PoissonCV(...)
         time_descriptor (String): descriptor key that points to the time
             dimension in dataset.time_descriptors. Defaults to 'time'.
         bins (array-like): list of bins, with bins[i] containing the vector

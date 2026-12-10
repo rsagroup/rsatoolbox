@@ -50,6 +50,12 @@ extensions = [
     'nbsphinx_link'
 ]
 
+# Class pages list inherited members too, except those inherited from classes
+# outside rsatoolbox (exceptions, Enum, scikit-learn's estimator classes)
+autodoc_default_options = {
+    'inherited-members': 'object, BaseException, Enum, BaseEstimator, _MetadataRequester',
+}
+
 napoleon_google_docstring = True
 napoleon_use_param = True
 napoleon_use_ivar = True

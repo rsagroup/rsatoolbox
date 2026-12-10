@@ -41,7 +41,7 @@ class TestGetV(TestCase):
         Uses 4 conditions so that some pairs share no condition: their errors are
         independent, giving zeros on the anti-diagonal.
         """
-        from rsatoolbox.rdm import get_v
+        from rsatoolbox.rdm.compare import get_v
         assert_array_almost_equal(get_v(4).toarray(), [
             [4, 1, 1, 1, 1, 0],
             [1, 4, 1, 1, 0, 1],
@@ -54,7 +54,7 @@ class TestGetV(TestCase):
         """A 1-D sigma_k (the noise variance of each condition) gives the same V as a
         sigma_k matrix with those variances on its diagonal and zeros elsewhere
         (no noise correlation between conditions)"""
-        from rsatoolbox.rdm import get_v
+        from rsatoolbox.rdm.compare import get_v
         expected = [
             [9, 1, 4],
             [1, 16, 9],
@@ -65,7 +65,8 @@ class TestGetV(TestCase):
     def test_with_rdm(self):
         """An RDM adds a signal term to V that grows with the distances
         (crossnobis, n_fold=3, identity sigma_k)"""
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rdm = RDMs(
             np.array([[1., 2, 3]]),
             dissimilarity_measure='crossnobis',
@@ -81,7 +82,8 @@ class TestGetV(TestCase):
     def test_with_rdm_euclidean_divides_by_n_fold(self):
         """Squared Euclidean distances divide the noise term by n_fold
         instead of n_fold - 1 (crossnobis)"""
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         euclidean = RDMs(
             np.array([[1., 2, 3]]),
             dissimilarity_measure='squared euclidean',
@@ -98,7 +100,8 @@ class TestGetV(TestCase):
 
     def test_n_cond_from_rdm(self):
         """Given an RDM, n_cond may be left out: it is taken from the RDM"""
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rdm = RDMs(
             np.array([[1., 2, 3]]),
             dissimilarity_measure='crossnobis',
@@ -113,7 +116,8 @@ class TestGetV(TestCase):
         Crossvalidated RDMs record it as n_fold; others, like this Euclidean one,
         don't.
         """
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rdm = RDMs(np.array([[1., 2, 3]]), dissimilarity_measure='squared euclidean')
         with self.assertRaises(ValueError):
             get_v(3, rdm=rdm)
@@ -123,7 +127,8 @@ class TestGetV(TestCase):
 
         The warning says how many RDMs were passed and that only the first is used.
         """
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rdms = RDMs(
             np.array([[1., 2, 3], [4, 5, 6]]),
             dissimilarity_measure='crossnobis',
@@ -147,7 +152,8 @@ class TestGetV(TestCase):
         Keeping only the distances that involve condition 0 drops pair (1, 2). Its row
         and column of V keep only the noise term; the rest of the signal term is unchanged.
         """
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rdm = RDMs(
             np.array([[1., 2, 3]]),
             dissimilarity_measure='crossnobis',
@@ -206,7 +212,8 @@ class TestGetV(TestCase):
 
         Anything else raises: e.g. an asymmetric mask would make V asymmetric.
         """
-        from rsatoolbox.rdm import RDMs, get_v
+        from rsatoolbox.rdm.compare import get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rdm = RDMs(
             np.array([[1., 2, 3]]),
             dissimilarity_measure='crossnobis',
@@ -224,7 +231,7 @@ class TestGetV(TestCase):
 
     def test_rdm_mask_without_rdm(self):
         """rdm_mask applies to the RDM's distances, so it raises without an RDM"""
-        from rsatoolbox.rdm import get_v
+        from rsatoolbox.rdm.compare import get_v
         with self.assertRaises(ValueError):
             get_v(3, rdm_mask=np.ones((3, 3)))
 
@@ -256,8 +263,9 @@ class TestGetV(TestCase):
         Errors much smaller than about 20%, in either term or in the overall scale,
         may go unnoticed.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm, get_v
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.compare import get_v
         rng = np.random.default_rng(0)
         n_cond, n_channel, n_fold, n_sim = 4, 20, 3, 2000
         # noise variance 1 for each condition, correlation 0.5 between conditions

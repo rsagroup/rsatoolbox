@@ -1,19 +1,15 @@
-#!/usr/bin/env python3
-# -*- coding: utf-8 -*-
-"""helper methods to create RDMs at the end of calculations"""
+"""Moved to rsatoolbox.rdm.build
 
+Deprecated: this module will be removed in rsatoolbox 1.1.
+"""
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional
-from copy import deepcopy
-from dataclasses import asdict
-import numpy as np
-from rsatoolbox.rdm.rdms import RDMs
-from rsatoolbox.data import average_dataset_by
-
+from typing import TYPE_CHECKING
+import warnings
 if TYPE_CHECKING:
-    from rsatoolbox.data.base import DatasetBase
     from numpy.typing import NDArray
+    from rsatoolbox.data.base import DatasetBase
     from rsatoolbox.rdm.measures import DissimilarityMeasure
+    from rsatoolbox.rdm.rdms import RDMs
 
 
 def _build_rdms(
@@ -21,55 +17,15 @@ def _build_rdms(
             ds: DatasetBase,
             measure: DissimilarityMeasure,
             obs_desc_name: str | None,
-            obs_desc_vals: Optional[NDArray] = None,
-            cv: Optional[str] = None,
-            noise: Optional[NDArray] = None,
-            label: Optional[str] = None,
+            obs_desc_vals: NDArray | None = None,
+            cv: str | None = None,
+            noise: NDArray | None = None,
+            label: str | None = None,
         ) -> RDMs:
-    """RDMs object for one RDM, given as its upper-triangular vector utv
-
-    The RDMs are labelled with measure.label, or with label if given, and get
-    the parameters of the measure as descriptors.
-    """
-    rdms = RDMs(
-        dissimilarities=np.array([utv]),
-        dissimilarity_measure=measure.label if label is None else label,
-        rdm_descriptors=deepcopy(ds.descriptors)
-    )
-    if (obs_desc_vals is None) and (obs_desc_name is not None):
-        # obtain the unique values in the target obs descriptor
-        _, obs_desc_vals, _ = average_dataset_by(ds, obs_desc_name)
-
-    if _averaging_occurred(ds, obs_desc_name, obs_desc_vals):
-        orig_obs_desc_vals = np.asarray(ds.obs_descriptors[obs_desc_name])
-        for dname, dvals in ds.obs_descriptors.items():
-            dvals = np.asarray(dvals)
-            avg_dvals = np.empty_like(obs_desc_vals, dtype=dvals.dtype)
-            for i, v in enumerate(obs_desc_vals):
-                subset = dvals[orig_obs_desc_vals == v]
-                if len(set(subset)) > 1:
-                    break
-                avg_dvals[i] = subset[0]
-            else:
-                rdms.pattern_descriptors[dname] = avg_dvals
-    else:
-        rdms.pattern_descriptors = deepcopy(ds.obs_descriptors)
-    # Additional rdm_descriptors
-    if noise is not None:
-        rdms.descriptors['noise'] = noise
-    if cv is not None:
-        rdms.descriptors['cv_descriptor'] = cv
-        rdms.descriptors['n_fold'] = len(np.unique(ds.obs_descriptors[cv]))
-    rdms.descriptors.update(asdict(measure))
-    return rdms
-
-
-def _averaging_occurred(
-            ds: DatasetBase,
-            obs_desc_name: str | None,
-            obs_desc_vals: NDArray | None
-        ) -> bool:
-    if obs_desc_name is None:
-        return False
-    orig_obs_desc_vals = ds.obs_descriptors[obs_desc_name]
-    return len(obs_desc_vals) != len(orig_obs_desc_vals)
+    """Deprecated: moved to rsatoolbox.rdm.build; will be removed in rsatoolbox 1.1"""
+    from rsatoolbox.rdm import build
+    warnings.warn(
+        'rsatoolbox.util.build_rdm._build_rdms is deprecated and will be removed in '
+        'rsatoolbox 1.1; use rsatoolbox.rdm.build._build_rdms instead',
+        DeprecationWarning, stacklevel=2)
+    return build._build_rdms(utv, ds, measure, obs_desc_name, obs_desc_vals, cv, noise, label)

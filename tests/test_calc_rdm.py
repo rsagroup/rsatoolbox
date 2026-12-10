@@ -305,8 +305,9 @@ class TestCalcRDM(unittest.TestCase):
         that the priors passed to calc_rdm are used. The RDMs keep 'poisson' as
         their measure and the priors as descriptors.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm, Poisson
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.measures import Poisson
         e = np.e
         ds = Dataset(np.array([
             [1., 1],
@@ -320,8 +321,9 @@ class TestCalcRDM(unittest.TestCase):
     def test_calc_method_name_uses_default_parameters(self):
         """Passing the name of a measure gives the same RDM as passing its object
         with the default parameters"""
-        from rsatoolbox.rdm import calc_rdm, Euclidean, Correlation, Mahalanobis
-        from rsatoolbox.rdm import Crossnobis, Minkowski, Poisson, PoissonCV
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.measures import Correlation, Euclidean, Mahalanobis
+        from rsatoolbox.rdm.measures import Crossnobis, Minkowski, Poisson, PoissonCV
         for name, measure in [('euclidean', Euclidean()),
                               ('correlation', Correlation()),
                               ('mahalanobis', Mahalanobis()),
@@ -339,7 +341,8 @@ class TestCalcRDM(unittest.TestCase):
     def test_calc_poisson_cv_priors(self):
         """PoissonCV passes its priors on: the RDM equals that of
         calc_rdm_poisson_cv with the same priors"""
-        from rsatoolbox.rdm import calc_rdm, PoissonCV
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.measures import PoissonCV
         from rsatoolbox.rdm.calc import calc_rdm_poisson_cv
         rdm = calc_rdm(
             self.test_data,
@@ -359,7 +362,8 @@ class TestCalcRDM(unittest.TestCase):
     def test_calc_poisson_deprecated_priors(self):
         """The priors as separate arguments still work, with a DeprecationWarning,
         and give the same RDM as Poisson or PoissonCV with those priors"""
-        from rsatoolbox.rdm import calc_rdm, Poisson, PoissonCV
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.measures import Poisson, PoissonCV
         for name, measure in [('poisson', Poisson(prior_lambda=2, prior_weight=0.5)),
                               ('poisson_cv', PoissonCV(prior_lambda=2, prior_weight=0.5))]:
             with self.subTest(method=name):
@@ -372,14 +376,15 @@ class TestCalcRDM(unittest.TestCase):
 
     def test_calc_unknown_method(self):
         """An unknown method name raises a ValueError"""
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.rdm.calc import calc_rdm
         with self.assertRaises(ValueError):
             calc_rdm(self.test_data, method='manhattan')
 
     def test_calc_poisson_priors_given_twice(self):
         """Priors given both in the Poisson object and as separate arguments
         raise a ValueError"""
-        from rsatoolbox.rdm import calc_rdm, Poisson
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.measures import Poisson
         with self.assertRaises(ValueError):
             calc_rdm(self.test_data, method=Poisson(), prior_lambda=2)
 
@@ -497,8 +502,9 @@ class TestCalcRDM(unittest.TestCase):
         absolute differences raised to that degree. The RDMs keep 'minkowski' as
         their measure and the parameters as descriptors.
         """
-        from rsatoolbox.data import Dataset
-        from rsatoolbox.rdm import calc_rdm, Minkowski
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.rdm.calc import calc_rdm
+        from rsatoolbox.rdm.measures import Minkowski
         ds = Dataset(np.array([[0., 0], [1, 2], [3, 0]]))
         degree_1 = calc_rdm(ds, method=Minkowski(degree=1))
         default = calc_rdm(ds, method='minkowski')
@@ -517,7 +523,7 @@ class TestCalcRDM(unittest.TestCase):
         This is to pin the current labels pre #461; not to be taken as a statement 
         on their validity.
         """
-        from rsatoolbox.rdm import calc_rdm
+        from rsatoolbox.rdm.calc import calc_rdm
         labels = {
             'euclidean': 'squared euclidean',
             'correlation': 'correlation',
@@ -661,7 +667,8 @@ class TestCalcRDMMovie(unittest.TestCase):
     def test_calc_rdm_movie_poisson_object(self):
         """A Poisson object is passed on to the RDM of every time point; the movie
         keeps 'poisson' as its measure and the priors as descriptors"""
-        from rsatoolbox.rdm import calc_rdm_movie, Poisson
+        from rsatoolbox.rdm.calc import calc_rdm_movie
+        from rsatoolbox.rdm.measures import Poisson
         rdm = calc_rdm_movie(
             self.test_data_time_balanced,
             method=Poisson(prior_lambda=2, prior_weight=0.5),

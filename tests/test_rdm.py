@@ -228,12 +228,12 @@ class TestRDM(unittest.TestCase):
         from rsatoolbox.rdm.rdms import RDMs
 
         rdms = RDMs(
-            dissimilarities=np.array([[8, 6, 10, np.nan]]),
+            dissimilarities=np.array([[8, 6, 10, np.nan, 7, 9]]),
             dissimilarity_measure="Euclidean",
         )
         rank_rdm = rank_transform(rdms)
         self.assertEqual(rank_rdm.dissimilarity_measure, "Euclidean (ranks)")
-        assert_array_equal(rank_rdm.dissimilarities, [[2, 1, 3, np.nan]])
+        assert_array_equal(rank_rdm.dissimilarities, [[3, 1, 5, np.nan, 2, 4]])
 
     def test_rank_transform_unknown_measure(self):
         from rsatoolbox.rdm import rank_transform

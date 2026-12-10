@@ -118,25 +118,6 @@ def add_pattern_index(rdms: RDMs, pattern_descriptor):
     return pattern_descriptor, pattern_select
 
 
-def _parse_input_rdms(rdm1: RDMs, rdm2: RDMs) -> Tuple[NDArray, NDArray, NDArray]:
-    """Gets the vector representation of input RDMs, raises an error if
-    the two RDMs objects have different dimensions, and remove nans
-
-    Args:
-        rdm1 (RDMs): first set of RDMs
-        rdm2 (RDMs): second set of RDMs
-
-    Returns:
-        Tuple[NDArray, NDArray, NDArray]: Tuple of three:
-            0) vector of dissimilarities for rdm1 without nans
-            1) vector of dissimilarities for rdm2 without nans
-            2) boolean mask of non-nan pairs
-    """
-    vector1 = rdm1.get_vectors()
-    vector2 = rdm2.get_vectors()
-    return _parse_nan_vectors(vector1, vector2)
-
-
 def _parse_nan_vectors(vector1: NDArray, vector2: NDArray) -> Tuple[NDArray, NDArray, NDArray]:
     """Remove nans from two dissimilarity vectors
 
