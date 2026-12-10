@@ -10,7 +10,7 @@ from copy import deepcopy
 from typing import TYPE_CHECKING, Optional, Tuple, List, Union
 import numpy as np
 from rsatoolbox.rdm.rdms import concat
-from rsatoolbox.rdm.calc_unbalanced import calc_rdm_unbalanced
+from rsatoolbox.rdm.calc_unbalanced import calc_rdm_unbalanced, is_precision_matrix
 from rsatoolbox.rdm.combine import from_partials
 from rsatoolbox.data import average_dataset_by
 from rsatoolbox.util.rdm_utils import _extract_triu_
@@ -32,7 +32,7 @@ def calc_rdm(
         dataset: DatasetBase,
         method: Union[str, DissimilarityMeasure] = 'euclidean',
         descriptor: Optional[str] = None,
-        noise: Optional[NDArray] = None,
+        noise: Optional[Union[NDArray, List[NDArray]]] = None,
         cv_descriptor: Optional[str] = None,
         prior_lambda: Optional[float] = None,
         prior_weight: Optional[float] = None,
@@ -58,7 +58,9 @@ def calc_rdm(
             dataset.n_channel x dataset.n_channel
             precision matrix used to calculate the RDM
             used only for Mahalanobis and Crossnobis estimators
-            defaults to an identity matrix, i.e. euclidean distance
+            defaults to an identity matrix, i.e. euclidean distance.
+            For a list of datasets, either one matrix used for all of them
+            or a list with one matrix per dataset.
         cv_descriptor (String):
             obs_descriptor that defines the crossvalidation folds,
             used only for Crossnobis and Poisson_cv estimators
@@ -80,7 +82,9 @@ def calc_rdm(
     if isinstance(dataset, Iterable):
         rdms: List[RDMs] = []
         for i_dat, ds_i in enumerate(dataset):
-            if isinstance(noise, Iterable):
+            if is_precision_matrix(noise):
+                noise_i = noise
+            elif isinstance(noise, Iterable):
                 noise_i = noise[i_dat]
             else:
                 noise_i = noise
@@ -99,7 +103,7 @@ def _calc_rdm_single(
         dataset: DatasetBase,
         measure: DissimilarityMeasure,
         descriptor: Optional[str],
-        noise: Optional[NDArray],
+        noise: Optional[Union[NDArray, List[NDArray]]],
         cv_descriptor: Optional[str],
         remove_mean: bool) -> RDMs:
     """Create RDMs object for a single Dataset

@@ -148,6 +148,22 @@ class TestCalcRDM(unittest.TestCase):
         )
         assert np.all(rdm.rdm_descriptors['subj'] == np.array([0, 0, 0]))
 
+    def test_calc_list_shared_noise(self):
+        """A single precision matrix is used for every dataset in a list,
+        giving the same RDMs as passing each dataset on its own.
+        """
+        from rsatoolbox.data import Dataset
+        from rsatoolbox.rdm import calc_rdm
+        rng = np.random.default_rng(0)
+        ds1 = Dataset(rng.standard_normal((4, 3)))
+        ds2 = Dataset(rng.standard_normal((4, 3)))
+        prec = np.diag([1.0, 2.0, 3.0])
+        rdms = calc_rdm([ds1, ds2], method='mahalanobis', noise=prec)
+        rdm1 = calc_rdm(ds1, method='mahalanobis', noise=prec)
+        rdm2 = calc_rdm(ds2, method='mahalanobis', noise=prec)
+        assert_array_almost_equal(rdms.dissimilarities[0], rdm1.dissimilarities[0])
+        assert_array_almost_equal(rdms.dissimilarities[1], rdm2.dissimilarities[0])
+
     def test_calc_mahalanobis(self):
         rdm = rsr.calc_rdm(
             self.test_data,
