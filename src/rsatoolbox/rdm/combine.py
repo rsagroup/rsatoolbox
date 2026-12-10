@@ -3,16 +3,17 @@
 from __future__ import annotations
 from copy import deepcopy
 import warnings
-from typing import TYPE_CHECKING, List, Optional, Tuple, Dict
+from typing import TYPE_CHECKING
 import numpy as np
-from numpy import sqrt, nan, inf, ndarray
+from numpy import sqrt, nan, inf
 from scipy.spatial.distance import squareform
 import rsatoolbox.rdm.rdms
 if TYPE_CHECKING:
+    from numpy.typing import NDArray
     from rsatoolbox.rdm.rdms import RDMs
 
 
-def _merged_rdm_descriptors(list_of_rdms: List[RDMs]) -> Tuple[Dict, Dict]:
+def _merged_rdm_descriptors(list_of_rdms: list[RDMs]) -> tuple[dict, dict]:
     """Merge descriptors and rdm_descriptors for multiple RDMs objects
 
     Some descriptors have to be demoted to rdm_descriptors if they vary.
@@ -72,8 +73,8 @@ def _merged_rdm_descriptors(list_of_rdms: List[RDMs]) -> Tuple[Dict, Dict]:
 
 
 def from_partials(
-        list_of_rdms: List[RDMs],
-        all_patterns: Optional[List[str]] = None,
+        list_of_rdms: list[RDMs],
+        all_patterns: list[str] | None = None,
         descriptor: str = 'conds') -> RDMs:
     """Make larger RDMs with missing values where needed
 
@@ -96,7 +97,7 @@ def from_partials(
             with missing values where required
     """
 
-    def pdescs(rdms, descriptor):
+    def pdescs(rdms: RDMs, descriptor: str) -> list:
         return list(rdms.pattern_descriptors.get(descriptor, []))
     if all_patterns is None:
         all_patterns = []
@@ -143,8 +144,13 @@ def from_partials(
     )
 
 
-def rescale(rdms, method: str = 'evidence', threshold=1e-8,
-            max_iter: int = 1000, min_distance: float = 0.2):
+def rescale(
+        rdms: RDMs,
+        method: str = 'evidence',
+        threshold: float = 1e-8,
+        max_iter: int = 1000,
+        min_distance: float = 0.2,
+) -> RDMs:
     """Bring RDMs closer together
 
     Iteratively scales RDMs based on pairs in-common.
@@ -194,7 +200,7 @@ def rescale(rdms, method: str = 'evidence', threshold=1e-8,
     )
 
 
-def _mean(vectors: ndarray, weights: Optional[ndarray] = None) -> ndarray:
+def _mean(vectors: NDArray, weights: NDArray | None = None) -> NDArray:
     """Weighted mean of RDM vectors, ignores nans
 
     See :meth:`rsatoolbox.rdm.rdms.RDMs.mean`
@@ -216,7 +222,7 @@ def _mean(vectors: ndarray, weights: Optional[ndarray] = None) -> ndarray:
     return weighted_sum / np.nansum(weights, axis=0)
 
 
-def _ss(vectors: ndarray) -> ndarray:
+def _ss(vectors: NDArray) -> NDArray:
     """Sum of squares on the last dimension
 
     Args:
@@ -229,7 +235,7 @@ def _ss(vectors: ndarray) -> ndarray:
     return np.expand_dims(summed_squares, axis=vectors.ndim-1)
 
 
-def _scale(vectors: ndarray) -> ndarray:
+def _scale(vectors: NDArray) -> NDArray:
     """Divide by the root sum of squares
 
     Args:
@@ -241,9 +247,10 @@ def _scale(vectors: ndarray) -> ndarray:
     return vectors / sqrt(_ss(vectors))
 
 
-def _rescale(dissim: ndarray, method: str, threshold=1e-8,
+def _rescale(dissim: NDArray, method: str, threshold: float = 1e-8,
+
              max_iter: int = 1000,
-             min_distance: float = 0.2) -> Tuple[ndarray, ndarray]:
+             min_distance: float = 0.2) -> tuple[NDArray, NDArray]:
     """Rescale RDM vectors
 
     See :meth:`rsatoolbox.rdm.combine.rescale`

@@ -10,7 +10,7 @@ calc_rkm(dataset, method=InnerProduct(remove_mean=True)).
 """
 from __future__ import annotations
 from dataclasses import dataclass
-from typing import ClassVar, Optional, Union
+from typing import ClassVar
 import warnings
 
 
@@ -120,9 +120,9 @@ _MEASURES = {
 
 
 def _resolve_method(
-        method: Union[str, DissimilarityMeasure],
-        prior_lambda: Optional[float] = None,
-        prior_weight: Optional[float] = None,
+        method: str | DissimilarityMeasure,
+        prior_lambda: float | None = None,
+        prior_weight: float | None = None,
         ) -> DissimilarityMeasure:
     """The measure that calc_rdm's method argument asks for
 

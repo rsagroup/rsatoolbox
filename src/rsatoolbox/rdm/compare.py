@@ -4,7 +4,7 @@
 Comparison methods for comparing two RDMs objects
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, Union
+from typing import TYPE_CHECKING
 import warnings
 import numpy as np
 import scipy.stats
@@ -19,19 +19,22 @@ from rsatoolbox.util.rdm_utils import _get_n_from_length
 from rsatoolbox.util.matrix import row_col_indicator_g, row_col_indicator_g_sparse
 from rsatoolbox.util.rdm_utils import batch_to_matrices
 if TYPE_CHECKING:
+    from collections.abc import Callable
     from numpy.typing import NDArray
-    from numpy import float64, ndarray
+    from numpy import float64
     from scipy.sparse import spmatrix
     from rsatoolbox.rdm.rdms import RDMs
     from rsatoolbox.rdm.rms import RMs
+    from rsatoolbox.rdm.measures import PoissonCV
+    from rsatoolbox.data.dataset import Dataset
 
 
 def compare(
         rdm1: RMs,
         rdm2: RMs,
-        method='cosine',
-        v: Optional[Union[NDArray, sparse.spmatrix]] = None,
-        sigma_k: Optional[NDArray] = None) -> NDArray:
+        method: str = 'cosine',
+        v: NDArray | sparse.spmatrix | None = None,
+        sigma_k: NDArray | None = None) -> NDArray:
     """Calculates the similarity between two RDMs objects using a chosen method
 
     Kernel matrices (RKMs) can be compared with each other using the methods
@@ -162,7 +165,7 @@ def compare_correlation(rdm1: RMs, rdm2: RMs) -> NDArray:
 def compare_cosine_cov_weighted(
         rdm1: RDMs,
         rdm2: RDMs,
-        v: Optional[Union[NDArray, sparse.spmatrix]] = None
+        v: NDArray | sparse.spmatrix | None = None
         ) -> NDArray:
     """Calculates the cosine similarities between two RDMs objects after whitening
     with the covariance of the entries
@@ -195,7 +198,7 @@ def compare_cosine_cov_weighted(
 def compare_correlation_cov_weighted(
         rdm1: RDMs,
         rdm2: RDMs,
-        v: Optional[Union[NDArray, sparse.spmatrix]] = None
+        v: NDArray | sparse.spmatrix | None = None
         ) -> NDArray:
     """Calculates the correlations between two RDMs objects after whitening
     with the covariance of the entries
@@ -319,7 +322,7 @@ def compare_kendall_tau_a(rdm1: RMs, rdm2: RMs) -> NDArray[float64]:
 
 
 def compare_neg_riemannian_distance(
-        rdm1: RDMs, rdm2: RDMs, sigma_k: Optional[NDArray] = None
+        rdm1: RDMs, rdm2: RDMs, sigma_k: NDArray | None = None
         ) -> NDArray:
     """Calculates the negative Riemannian distance between two RDMs objects.
 
@@ -400,7 +403,13 @@ def compare_bures_metric(rdm1: RDMs, rdm2: RDMs) -> NDArray:
     return sim
 
 
-def _all_combinations(vectors1, vectors2, func, *args, **kwargs):
+def _all_combinations(
+        vectors1: NDArray,
+        vectors2: NDArray,
+        func: Callable,
+        *args,
+        **kwargs,
+) -> NDArray:
     """runs a function func on all combinations of v1 in vectors1
     and v2 in vectors2 and puts the results into an array
 
@@ -426,8 +435,8 @@ def _all_combinations(vectors1, vectors2, func, *args, **kwargs):
 def _cosine_cov_weighted_slow(
         vector1: NDArray,
         vector2: NDArray,
-        v: Union[NDArray, sparse.spmatrix],
-        include: Optional[NDArray] = None) -> NDArray:
+        v: NDArray | sparse.spmatrix,
+        include: NDArray | None = None) -> NDArray:
     """computes the cosine similarities between two sets of vectors
     after whitening by their covariance.
 
@@ -472,8 +481,8 @@ def _cosine_cov_weighted_slow(
 def _cosine_cov_weighted(
         vector1: NDArray,
         vector2: NDArray,
-        v: Optional[Union[NDArray, sparse.spmatrix]] = None,
-        include: Optional[NDArray] = None) -> NDArray:
+        v: NDArray | sparse.spmatrix | None = None,
+        include: NDArray | None = None) -> NDArray:
     """computes the cosine angles between two sets of vectors
     weighted by the covariance
     If no covariance is given this is computed using the linear CKA,
@@ -509,7 +518,7 @@ def _cosine_cov_weighted(
     return cos
 
 
-def _cov_weighting(vector, include, use_sparse=None):
+def _cov_weighting(vector: NDArray, include: NDArray, use_sparse: bool | None = None):
     """Transforms an array of RDM vectors in to representation
     in which the elements are isotropic. This is a stretched-out
     second moment matrix, with the diagonal elements appended.
@@ -629,7 +638,8 @@ def _riemannian_distance(vec_G1: NDArray, vec_G2: NDArray, sigma_k: NDArray) -> 
     G1 = np.diag(vec_G1[0:(n_cond-1)])+squareform(vec_G1[(n_cond-1):len(vec_G1)])
     G2 = np.diag(vec_G2[0:(n_cond-1)])+squareform(vec_G2[(n_cond-1):len(vec_G2)])
 
-    def fun(theta):
+    def fun(theta: NDArray):
+
         return np.sqrt((np.log(linalg.eigvalsh(
             np.exp(theta[0]) * G1 + np.exp(theta[1]) * sigma_k, G2))**2).sum())
     theta = minimize(fun, (0, 0), method='Nelder-Mead')
@@ -688,7 +698,7 @@ def _tau_a(vector1: NDArray, vector2: NDArray) -> float:
     return tau
 
 
-def _sort_and_rank(vector1, vector2):
+def _sort_and_rank(vector1: NDArray, vector2: NDArray) -> tuple[NDArray, NDArray]:
     """does the sort and rank step of the _tau calculation"""
     perm = np.argsort(vector2, kind='mergesort')
     vector1 = vector1[perm]
@@ -697,7 +707,7 @@ def _sort_and_rank(vector1, vector2):
     return vector1, vector2
 
 
-def _count_rank_tie(ranks):
+def _count_rank_tie(ranks: NDArray):
     """ counts tied ranks for kendall-tau calculation"""
     cnt = np.bincount(ranks).astype('int64', copy=False)
     cnt = cnt[cnt > 1]
@@ -711,10 +721,10 @@ _EUCLIDEAN_LIKE = (
 
 
 def get_v(
-        n_cond: Optional[int] = None,
-        sigma_k: Optional[ndarray] = None,
-        rdm: Optional[RDMs] = None,
-        rdm_mask: Optional[ndarray] = None,
+        n_cond: int | None = None,
+        sigma_k: NDArray | None = None,
+        rdm: RDMs | None = None,
+        rdm_mask: NDArray | None = None,
 ) -> spmatrix:
     """Estimates V, the variance-covariance matrix of the dissimilarity estimates.
 
@@ -823,10 +833,10 @@ def get_v(
 
 
 def get_v_poisson(
-        dataset,
+        dataset: Dataset,
         descriptor: str,
-        cv_descriptor: Optional[str] = None,
-        method=None,
+        cv_descriptor: str | None = None,
+        method: PoissonCV | None = None,
         noise: str = 'poisson',
 ) -> spmatrix:
     """Estimates V for crossvalidated Poisson RDMs (method='poisson_cv')
@@ -911,7 +921,13 @@ def get_v_poisson(
     return ((v_signal + v_noise) / norm).tocsc()
 
 
-def _poisson_v_signal(reg_rates, log_rates, variance, slope_log, scale):
+def _poisson_v_signal(
+        reg_rates: NDArray,
+        log_rates: NDArray,
+        variance: NDArray,
+        slope_log: NDArray,
+        scale: float,
+):
     """Signal-dependent term of the Poisson V, times n_fold * n_channel ** 2
 
     Sum over conditions c of s_c * g_ij^T Sigma_c g_kl, with the gradient
@@ -938,7 +954,8 @@ def _poisson_v_signal(reg_rates, log_rates, variance, slope_log, scale):
         shape=(n_pair, n_pair)).tocsc()
 
 
-def _poisson_v_noise(variance, slope_log, scale):
+def _poisson_v_noise(variance: NDArray, slope_log: NDArray, scale: float):
+
     """Signal-independent term of the Poisson V, tr(WU) + tr(X^2), times n_fold * n_channel ** 2
 
     Two different pairs that share condition c get 2 * scale^2 * sum((var_c * slope_c)^2);
@@ -955,7 +972,11 @@ def _poisson_v_noise(variance, slope_log, scale):
     return (abs_c @ sparse.diags(shared) @ abs_c.T + sparse.diags(extra)).tocsc()
 
 
-def _poisson_fold_stats(dataset, descriptor, cv_descriptor):
+def _poisson_fold_stats(
+        dataset: Dataset,
+        descriptor: str,
+        cv_descriptor: str | None,
+) -> tuple[NDArray, NDArray, NDArray, tuple[NDArray, NDArray]]:
     """Group the measurements by fold and condition
 
     Returns the mean of each condition in each fold (fold x condition x
@@ -994,7 +1015,7 @@ def _poisson_fold_stats(dataset, descriptor, cv_descriptor):
     return sums / counts[..., None], counts, is_frame, (i_fold, i_cond)
 
 
-def _poisson_noise(measurements, stats, rates, noise):
+def _poisson_noise(measurements: NDArray, stats: tuple, rates: NDArray, noise: str) -> NDArray:
     """Variance of the mean of one fold, per condition and channel"""
     fold_means, counts, _, (i_fold, i_cond) = stats
     per_fold = counts.mean(axis=0)[:, None]
@@ -1028,10 +1049,10 @@ def _reject_rkms(rdm1: RMs, rdm2: RMs, comparison: str) -> None:
 
 
 def _comparable_vectors(
-        rdm1: RMs | ndarray,
-        rdm2: RMs | ndarray,
-        exclude: Optional[ndarray] = None,
-        ) -> tuple[ndarray, ndarray, ndarray]:
+        rdm1: RMs | NDArray,
+        rdm2: RMs | NDArray,
+        exclude: NDArray | None = None,
+        ) -> tuple[NDArray, NDArray, NDArray]:
     """Gets the vectors of two sets of RDMs or RKMs, ready to compare
 
     Args:
@@ -1079,10 +1100,10 @@ def _comparable_vectors(
 
 
 def _parse_input_rdms(
-        rdm1: RMs | ndarray,
-        rdm2: RMs | ndarray,
-        exclude: ndarray | None = None,
-        ) -> tuple[ndarray, ndarray, ndarray]:
+        rdm1: RMs | NDArray,
+        rdm2: RMs | NDArray,
+        exclude: NDArray | None = None,
+        ) -> tuple[NDArray, NDArray, NDArray]:
     """Deprecated: renamed to _comparable_vectors; will be removed in rsatoolbox 1.1"""
     warnings.warn(
         '_parse_input_rdms is deprecated and will be removed in rsatoolbox 1.1; '
@@ -1091,7 +1112,7 @@ def _parse_input_rdms(
     return _comparable_vectors(rdm1, rdm2, exclude)
 
 
-def _frame_pair(rdm: RDMs | ndarray) -> ndarray:
+def _frame_pair(rdm: RDMs | NDArray) -> NDArray:
     """Marks the distance between the two frame patterns (all-zero and all-c)
 
     That distance has no noise, so the whitened comparisons leave it out. All
@@ -1108,7 +1129,7 @@ def _frame_pair(rdm: RDMs | ndarray) -> ndarray:
     return squareform(pair, checks=False)
 
 
-def _sq_bures_metric_first_way(A, B):
+def _sq_bures_metric_first_way(A: NDArray, B: NDArray):
     va, ua = np.linalg.eigh(A)
     Asq = ua @ (np.sqrt(np.maximum(va[:, None], 0.0)) * ua.T)
     return (
@@ -1117,7 +1138,7 @@ def _sq_bures_metric_first_way(A, B):
     )
 
 
-def _sq_bures_metric_second_way(A, B):
+def _sq_bures_metric_second_way(A: NDArray, B: NDArray):
     va, ua = np.linalg.eigh(A)
     vb, ub = np.linalg.eigh(B)
     sva = np.sqrt(np.maximum(va, 0.0))
@@ -1132,7 +1153,7 @@ def _sq_bures_metric_second_way(A, B):
     )
 
 
-def _bures_similarity_first_way(A, B):
+def _bures_similarity_first_way(A: NDArray, B: NDArray):
     va, ua = np.linalg.eigh(A)
     Asq = ua @ (np.sqrt(np.maximum(va[:, None], 0.0)) * ua.T)
     num = np.sum(np.sqrt(np.maximum(np.linalg.eigvalsh(Asq @ B @ Asq), 0.0)))
@@ -1140,7 +1161,7 @@ def _bures_similarity_first_way(A, B):
     return num / denom
 
 
-def _bures_similarity_second_way(A, B):
+def _bures_similarity_second_way(A: NDArray, B: NDArray):
     va, ua = np.linalg.eigh(A)
     vb, ub = np.linalg.eigh(B)
     sva = np.sqrt(np.maximum(va, 0.0))

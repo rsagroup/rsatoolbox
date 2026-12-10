@@ -3,7 +3,7 @@
 """Helpers to create RDMs and RKMs at the end of calculations"""
 
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 from copy import deepcopy
 from dataclasses import asdict
 import numpy as np
@@ -23,10 +23,10 @@ def _build_rdms(
             ds: DatasetBase,
             measure: DissimilarityMeasure,
             obs_desc_name: str | None,
-            obs_desc_vals: Optional[NDArray] = None,
-            cv: Optional[str] = None,
-            noise: Optional[NDArray] = None,
-            label: Optional[str] = None,
+            obs_desc_vals: NDArray | None = None,
+            cv: str | None = None,
+            noise: NDArray | None = None,
+            label: str | None = None,
         ) -> RDMs:
     """RDMs object for one RDM, given as its upper-triangular vector utv
 

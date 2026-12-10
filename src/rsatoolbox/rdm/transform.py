@@ -3,7 +3,9 @@
 """ transforms, which can be applied to RDMs
 """
 from __future__ import annotations
+from collections.abc import Callable
 from copy import deepcopy
+
 import numpy as np
 import networkx as nx
 from scipy.stats import rankdata
@@ -97,7 +99,8 @@ def positive_transform(rdms: RDMs) -> RDMs:
     return rdms_new
 
 
-def transform(rdms: RDMs, fun) -> RDMs:
+def transform(rdms: RDMs, fun: Callable) -> RDMs:
+
     """ applies an arbitray function ``fun`` to the dissimilarities and
     returns a new RDMs object.
 

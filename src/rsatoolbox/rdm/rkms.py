@@ -14,7 +14,9 @@ from rsatoolbox.io.hdf5 import read_dict_hdf5
 from rsatoolbox.io.pkl import read_dict_pkl
 from rsatoolbox.rdm.rms import RMs
 if TYPE_CHECKING:
+    from numpy.typing import ArrayLike
     from rsatoolbox.rdm.rdms import RDMs
+
 
 
 class RKMs(RMs):
@@ -49,11 +51,11 @@ class RKMs(RMs):
 
     def __init__(
         self,
-        values,
-        kernel_measure=None,
-        descriptors=None,
-        rkm_descriptors=None,
-        pattern_descriptors=None,
+        values: ArrayLike,
+        kernel_measure: str | None = None,
+        descriptors: dict | None = None,
+        rkm_descriptors: dict | None = None,
+        pattern_descriptors: dict | None = None,
     ):
         super().__init__(
             values,

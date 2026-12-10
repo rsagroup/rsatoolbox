@@ -6,11 +6,10 @@ zero for dissimilarities; kernel matrices include it.
 """
 from __future__ import annotations
 from abc import ABC, abstractmethod
-from typing import TYPE_CHECKING, ClassVar
+from typing import IO, TYPE_CHECKING, ClassVar
 from copy import deepcopy
 from collections.abc import Iterable
 import numpy as np
-from numpy import ndarray
 from rsatoolbox.rdm.combine import _mean
 from rsatoolbox.util.descriptor_utils import format_descriptor
 from rsatoolbox.util.descriptor_utils import num_index
@@ -23,6 +22,7 @@ from rsatoolbox.io.hdf5 import write_dict_hdf5
 from rsatoolbox.io.pkl import write_dict_pkl
 from rsatoolbox.util.file_io import remove_file
 if TYPE_CHECKING:
+    from numpy.typing import ArrayLike, NDArray
     from typing import Self
 
 
@@ -57,7 +57,7 @@ class RMs(ABC):
     # what the matrices are called in printouts, e.g. 'RDM(s)'
     _mat_label: ClassVar[str]
 
-    values: ndarray
+    values: NDArray
     measure: str | None
     descriptors: dict
     mat_descriptors: dict
@@ -72,11 +72,11 @@ class RMs(ABC):
 
     def __init__(
         self,
-        values,
-        measure=None,
-        descriptors=None,
-        mat_descriptors=None,
-        pattern_descriptors=None,
+        values: ArrayLike,
+        measure: str | None = None,
+        descriptors: dict | None = None,
+        mat_descriptors: dict | None = None,
+        pattern_descriptors: dict | None = None,
     ):
         self.values, self.n_mat, self.n_cond = _to_vectors(values, self.includes_diagonal)
         if descriptors is None:
@@ -121,7 +121,7 @@ class RMs(ABC):
         }
         self.__dict__.update({renamed.get(k, k): v for k, v in state.items()})
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """
         defines string which is printed for the object
         """
@@ -158,7 +158,7 @@ class RMs(ABC):
             )
         return False
 
-    def __str__(self):
+    def __str__(self) -> str:
         """
         defines the output of print
         """
@@ -198,7 +198,7 @@ class RMs(ABC):
         """
         return self.n_mat
 
-    def get_vectors(self) -> ndarray:
+    def get_vectors(self) -> NDArray:
         """Returns the matrices as np.ndarray with each matrix as a vector
 
         Returns:
@@ -206,7 +206,7 @@ class RMs(ABC):
         """
         return self.values
 
-    def get_matrices(self) -> ndarray:
+    def get_matrices(self) -> NDArray:
         """Returns the matrices as np.ndarray with each matrix as a matrix
 
         Returns:
@@ -229,7 +229,7 @@ class RMs(ABC):
             deepcopy(self.pattern_descriptors),
         )
 
-    def subset_pattern(self, by, value) -> Self:
+    def subset_pattern(self, by: str, value) -> Self:
         """Returns a smaller object with patterns with certain descriptor values
 
         Args:
@@ -257,7 +257,7 @@ class RMs(ABC):
             extract_dict(self.pattern_descriptors, selection),
         )
 
-    def subsample_pattern(self, by, value) -> Self:
+    def subsample_pattern(self, by: str, value) -> Self:
         """Returns a subsampled object with repetitions if values are repeated
 
         The entries between two copies of the same pattern are set to NaN:
@@ -296,7 +296,7 @@ class RMs(ABC):
             extract_dict(self.pattern_descriptors, selection),
         )
 
-    def subset(self, by, value) -> Self:
+    def subset(self, by: str, value) -> Self:
         """Returns a set of fewer matrices matching descriptor values
 
         Args:
@@ -319,7 +319,7 @@ class RMs(ABC):
             self.pattern_descriptors,
         )
 
-    def subsample(self, by, value) -> Self:
+    def subsample(self, by: str, value) -> Self:
         """Returns a subsampled object with repetitions if values are repeated
 
         Args:
@@ -352,7 +352,7 @@ class RMs(ABC):
             self.pattern_descriptors,
         )
 
-    def append(self, other):
+    def append(self, other: Self) -> None:
         """appends matrices to the object
         They should have the same shape, type and measure as this object.
         Their pattern_descriptors and descriptors are ignored
@@ -368,7 +368,7 @@ class RMs(ABC):
         self.mat_descriptors = append_descriptor(self.mat_descriptors, other.mat_descriptors)
         self.n_mat = self.n_mat + other.n_mat
 
-    def save(self, filename, file_type="hdf5", overwrite=False):
+    def save(self, filename: str | IO, file_type: str = "hdf5", overwrite: bool = False) -> None:
         """saves the object into a file
 
         Args:
@@ -405,7 +405,7 @@ class RMs(ABC):
             self._measure_name: self.measure,
         }
 
-    def reorder(self, new_order):
+    def reorder(self, new_order) -> None:
         """Reorder the patterns according to the index in new_order
 
         Args:
@@ -418,7 +418,7 @@ class RMs(ABC):
         for dname, descriptors in self.pattern_descriptors.items():
             self.pattern_descriptors[dname] = [descriptors[idx] for idx in new_order]
 
-    def sort_by(self, reindex: bool = True, **kwargs):
+    def sort_by(self, reindex: bool = True, **kwargs) -> None:
         """Reorder the patterns by sorting a descriptor
 
         Args:
@@ -494,7 +494,8 @@ class RMs(ABC):
         )
 
 
-def _to_vectors(x, includes_diagonal: bool) -> tuple[ndarray, int, int]:
+def _to_vectors(x: ArrayLike, includes_diagonal: bool) -> tuple[NDArray, int, int]:
+
     """Matrices in vector form: their upper triangles
 
     Args:
@@ -519,7 +520,7 @@ def _to_vectors(x, includes_diagonal: bool) -> tuple[ndarray, int, int]:
     raise ValueError(f'Invalid number of dimensions for a stack of matrices: [{x.ndim}]')
 
 
-def _to_matrices(vectors: ndarray, includes_diagonal: bool) -> ndarray:
+def _to_matrices(vectors: NDArray, includes_diagonal: bool) -> NDArray:
     """Matrices in matrix form, from their upper triangles
 
     Entries that are not stored (the diagonal, if not included) are zero.
@@ -532,7 +533,7 @@ def _to_matrices(vectors: ndarray, includes_diagonal: bool) -> ndarray:
     return matrices
 
 
-def _triu_indices(n_cond: int, includes_diagonal: bool) -> tuple[ndarray, ndarray]:
+def _triu_indices(n_cond: int, includes_diagonal: bool) -> tuple[NDArray, NDArray]:
     """Row and column indices of the upper triangle, in the order it is stored"""
     return np.triu_indices(n_cond, 0 if includes_diagonal else 1)
 
