@@ -96,12 +96,26 @@ class TestCalcPoissonCV(TestCase):
 
 
     def test_default_folds_many_repeats(self):
-        """Without a cv_descriptor, the i-th measurement of each condition forms
-        fold i; with one-character labels and 11 repeats, fold 10 stays fold 10"""
+        """The default folds give the same result as the folds passed explicitly
+
+        Without a cv_descriptor, the folds are generated: the first measurement
+        of each condition goes into fold 0, the second into fold 1, and so on.
+
+        Here there are 11 measurements per condition, so the folds run up to 10,
+        and the condition labels are single characters ('A', 'B', 'C'). The
+        fold numbers must not be cut down to the length of the labels: fold 10
+        would then become fold 1, and two measurements would be merged into
+        one fold. With correct folds, the RDM and V equal those computed with
+        the explicit 'fold' descriptor, and the RDM records 11 folds.
+        """
         from rsatoolbox.rdm import calc_rdm, get_v_poisson
         rng = np.random.default_rng(9)
-        data = _dataset(rng.poisson(20, size=(11, 1, 3, 4)).astype(float),
-                        labels=np.array(['A', 'B', 'C']))
+        # 11 folds x 1 measurement per fold x 3 conditions x 4 channels
+        counts = rng.poisson(20, size=(11, 1, 3, 4)).astype(float)
+        data = _dataset(
+            counts,
+            labels=np.array(['A', 'B', 'C']),
+        )
         default = calc_rdm(data, method='poisson_cv', descriptor='stim')
         explicit = calc_rdm(data, method='poisson_cv', descriptor='stim', cv_descriptor='fold')
         assert_allclose(default.dissimilarities, explicit.dissimilarities)
