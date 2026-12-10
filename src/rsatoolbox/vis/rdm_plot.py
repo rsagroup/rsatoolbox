@@ -794,18 +794,35 @@ class MultiRdmPlot:
         self.contour_symmetry = Symmetry.BOTH
 
     def addOverlay(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry) -> None:
+        """Highlight cells with a color; same as the `overlay` arguments of `show_rdm`
+
+        Args:
+            mask: RDM descriptor name-value tuple, or vector (one value per pair)
+                marking the cells to highlight.
+            color: Color of the highlight. Use RGBA to specify transparency.
+            triangles: Which triangles of the RDM to highlight.
+        """
         self.overlay = self.interpret_rdm_arg(mask, self.rdms)
         self.overlay_color = color
         self.overlay_symmetry = triangles
         self.overlay_mask = _mask_from_vector(self.overlay, triangles)
 
     def addContour(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry) -> None:
+        """Draw a border around cells; same as the `contour` arguments of `show_rdm`
+
+        Args:
+            mask: RDM descriptor name-value tuple, or vector (one value per pair)
+                marking the cells to outline.
+            color: Color of the border.
+            triangles: Which triangles of the RDM to outline.
+        """
         self.contour = self.interpret_rdm_arg(mask, self.rdms)
         self.contour_color = color
         self.contour_symmetry = triangles
         self.contour_mask = _mask_from_vector(self.contour, triangles)
 
     def plot(self):
+        """Draw the RDMs; returns the figure. Axes and handles are kept on the object"""
         self.fig, self.ax, self.handles = _plot_multi_rdm(self)
         return self.fig
 

@@ -1,3 +1,4 @@
+"""Words used in Petname-generated names; used to recognize them in Meadows file names"""
 PETNAMES = [
     'ox',
     'ant',
