@@ -326,25 +326,43 @@ class TestFramed(TestCase):
         rng = np.random.default_rng(0)
         n_stim, n_channel, n_run = 8, 40, 3
         patterns = rng.normal(0.3, 1, size=(n_stim, n_channel))
+        noise = 0.3 * rng.normal(size=(n_run * n_stim, n_channel))
         data = Dataset(
-            np.tile(patterns, (n_run, 1)) + 0.3 * rng.normal(size=(n_run * n_stim, n_channel)),
-            obs_descriptors={'stim': np.tile(np.arange(n_stim), n_run),
-                             'run': np.repeat(np.arange(n_run), n_stim)})
-        rdm = calc_rdm(data.frame('stim'), method='crossnobis', descriptor='stim',
-                       cv_descriptor='run')
+            np.tile(patterns, (n_run, 1)) + noise,
+            obs_descriptors={
+                'stim': np.tile(np.arange(n_stim), n_run),
+                'run': np.repeat(np.arange(n_run), n_stim),
+            },
+        )
+        rdm = calc_rdm(
+            data.frame('stim'),
+            method='crossnobis',
+            descriptor='stim',
+            cv_descriptor='run',
+        )
         sigma_k = sigmak_identity(rdm)
-        masked = get_v(sigma_k=sigma_k, rdm=rdm, rdm_mask=rdm.get_framing_mask()).toarray()
+        masked = get_v(
+            sigma_k=sigma_k,
+            rdm=rdm,
+            rdm_mask=rdm.get_framing_mask(),
+        ).toarray()
         full = get_v(sigma_k=sigma_k, rdm=rdm).toarray()
         noise_only = get_v(rdm.n_cond, sigma_k=sigma_k).toarray() / (n_run - 1)
+
+        # one entry per pair of conditions (i, j), in the order of V
         is_frame = np.asarray(rdm.pattern_descriptors['framing']) != 'original'
         i, j = np.triu_indices(rdm.n_cond, 1)
+        # pairs of two stimuli: dropped from the signal term by the mask
         stim_pair = ~is_frame[i] & ~is_frame[j]
+        # all other pairs (stimulus to 0 or c, and 0 to c): kept
+        other = ~stim_pair
+        # the pair 0-c: no noise, so it is left out of the positive-definiteness check
         frame_pair = is_frame[i] & is_frame[j]
+        kept = ~frame_pair
+
         assert_allclose(masked[stim_pair], noise_only[stim_pair])
         assert_allclose(masked[:, stim_pair], noise_only[:, stim_pair])
-        other = ~stim_pair
         assert_allclose(masked[np.ix_(other, other)], full[np.ix_(other, other)])
-        kept = ~frame_pair
         self.assertGreater(np.linalg.eigvalsh(masked[np.ix_(kept, kept)]).min(), 0)
 
     def test_mean_from_framed_rdm(self):
