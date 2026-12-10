@@ -8,6 +8,8 @@ Created on Fri Jan 10 10:00:26 2020
 
 import unittest
 import numpy as np
+from numpy import array
+from numpy.testing import assert_allclose
 from rsatoolbox.rdm import RDMs
 
 
@@ -346,6 +348,27 @@ class TestsPairTests(unittest.TestCase):
         ps = ranksum_value_test(self.evaluations, 0.3)
         assert np.all(ps <= 1)
         assert np.all(ps >= 0)
+
+    def test_bootstrap_noise_ceiling_test(self):
+        """With bootstrap tests, p_noise is the number of bootstrap samples in which
+        a model reaches the lower bound of the noise ceiling, plus one, divided by
+        the number of samples
+        """
+        from rsatoolbox.util.inference_util import all_tests, nc_tests
+        evaluations = array([
+            [0.1, 0.9],
+            [0.2, 0.4],
+            [0.1, 0.9],
+            [0.2, 0.4],
+        ])
+        noise_ceil = array([
+            [0.5, 0.5, 0.5, 0.5],
+            [0.7, 0.7, 0.7, 0.7],
+        ])
+        _, _, p_noise = all_tests(evaluations, noise_ceil, test_type='bootstrap')
+        assert_allclose(p_noise, [0.25, 0.75])
+        p_noise = nc_tests(evaluations, noise_ceil, test_type='bootstrap')
+        assert_allclose(p_noise, [0.25, 0.75])
 
 
 class TestsDefaultK(unittest.TestCase):

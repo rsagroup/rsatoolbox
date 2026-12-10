@@ -612,7 +612,7 @@ def custom_MDS(rdm_dists: NDArray, n_init: int = 100, n_iter: int = 500, verbose
     else:
         iterator = range(n_init)
     for _ in iterator:
-        locs2d = np.full((n_models + 1, 2), np.NaN)
+        locs2d = np.full((n_models + 1, 2), np.nan)
         # place data RDM at the origin and the best model straight above it
         locs2d[0] = 0, 0
         # ...and best model straight above it
@@ -759,8 +759,13 @@ def plot_model_map_elastic(locs2d, rdm_dists: NDArray, names, colors=None) -> No
             #     col = stretched_col if distortion > 0 else squeezed_col
             lw = lw_undistorted / dists_2d[i +
                                            1, j + 1] * rdm_dists[i + 1, j + 1]
-            plt.plot(locs2d[[i + 1, j + 1], 0], locs2d[[i + 1, j + 1], 1],
-                     color=col, linewidth=lw, solid_capstyle='round')
+            plt.plot(
+                np.asarray(locs2d[[i + 1, j + 1], 0]).ravel(),
+                np.asarray(locs2d[[i + 1, j + 1], 1]).ravel(),
+                color=col,
+                linewidth=lw,
+                solid_capstyle='round',
+            )
 
     # plot the model RDMs
     x, y = np.array(locs2d[1:, 0]).squeeze(), np.array(locs2d[1:, 1]).squeeze()

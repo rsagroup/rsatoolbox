@@ -214,8 +214,7 @@ def all_tests(
         p_noise = t_test_nc(evaluations, noise_ceil_var[:, 0], np.nanmean(noise_ceil[0]), dof)
     elif test_type == "bootstrap":
         if len(noise_ceil.shape) > 1:
-            noise_lower_bs = noise_ceil[0]
-            noise_lower_bs.shape = (noise_ceil.shape[0], 1)
+            noise_lower_bs = noise_ceil[0].reshape(-1, 1)
         else:
             noise_lower_bs = noise_ceil[0].reshape(1, 1)
         p_pairwise = bootstrap_pair_tests(evaluations)
@@ -328,8 +327,7 @@ def nc_tests(
         p_noise = t_test_nc(evaluations, noise_ceil_var[:, 0], np.nanmean(noise_ceil[0]), dof)
     elif test_type == "bootstrap":
         if len(noise_ceil.shape) > 1:
-            noise_lower_bs = noise_ceil[0]
-            noise_lower_bs.shape = (noise_ceil.shape[0], 1)
+            noise_lower_bs = noise_ceil[0].reshape(-1, 1)
         else:
             noise_lower_bs = noise_ceil[0].reshape(1, 1)
         diffs = noise_lower_bs - evaluations

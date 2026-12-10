@@ -22,6 +22,11 @@ class Test_rdm_plot(TestCase):
         from rsatoolbox.vis.rdm_plot import show_rdm
         show_rdm(self.rdm[0])
 
+    def test_show_rdm_panel_no_error(self):
+        """A single RDM can be drawn on an axis with show_rdm_panel"""
+        from rsatoolbox.vis import show_rdm_panel
+        show_rdm_panel(self.rdm[0])
+
     def test_show_rdm_text_label_no_error(self):
         """test RDM visualisation with vanilla Matplotlib text labels."""
         from rsatoolbox.vis.rdm_plot import show_rdm

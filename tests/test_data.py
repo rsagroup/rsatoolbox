@@ -555,6 +555,17 @@ class TestNoiseComputations(unittest.TestCase):
         assert len(cov) == 3
         np.testing.assert_equal(cov[0].shape, [25, 25])
 
+    def test_cov_list_dofs(self):
+        """With a list of residuals and a list of dofs, each residual matrix gets
+        its own covariance, estimated with its own dof
+        """
+        from rsatoolbox.data import cov_from_residuals
+        dofs = [99, 98, 97]
+        covs = cov_from_residuals(self.res_list, dof=dofs)
+        self.assertEqual(len(covs), 3)
+        for residuals, dof, cov in zip(self.res_list, dofs, covs):
+            assert_allclose(cov, cov_from_residuals(residuals, dof=dof))
+
     def test_prec(self):
         from rsatoolbox.data import prec_from_residuals
         cov = prec_from_residuals(self.residuals)
