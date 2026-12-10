@@ -668,7 +668,6 @@ def _parse_input(
 
 
 def _check_noise(noise, n_channel: int):
-
     """
     checks that a noise pattern is a matrix with correct dimension
     n_channel x n_channel

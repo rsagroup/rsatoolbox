@@ -495,7 +495,6 @@ class Weighted_MDS(BaseEstimator):
             init: NDArray | None = None,
             weight: NDArray | None = None,
     ):
-
         """
         Fit the data from X, and returns the embedded coordinates.
 

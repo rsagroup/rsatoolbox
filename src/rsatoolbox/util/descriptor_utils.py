@@ -172,7 +172,6 @@ def check_descriptor_length_error(descriptor: dict | None, name: str, n_element:
 
 
 def dict_to_list(d_dict: dict) -> dict:
-
     """
     converts a dictionary from a hdf5 file to a list
     """

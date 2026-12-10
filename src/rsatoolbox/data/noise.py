@@ -548,7 +548,6 @@ def sigmak_from_measurements(
 
 
 def sigmak_identity(rdm: RDMs) -> NDArray:
-
     """sigma_k for equal, independent noise in every condition
 
     The identity matrix over the RDM's conditions: each condition is equally

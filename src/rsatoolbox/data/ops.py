@@ -89,7 +89,6 @@ def merge_datasets(
 def _shared_descriptors(
         datasets: list[Dataset] | list[TemporalDataset],
         level: DESC_LEVEL = 'set') -> set[str]:
-
     """Find descriptors that all datasets have in common
     """
     if level == 'set':

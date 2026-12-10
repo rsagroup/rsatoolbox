@@ -230,8 +230,6 @@ def evaluate_models_searchlight(
         theta=None,
         n_jobs: int = 1,
 ):
-
-
     """evaluates each searchlighth with the given model/models
 
     Args:

@@ -1017,7 +1017,6 @@ def _hashable(value):
 
 
 def _all_c_value(patterns: NDArray, noise: NDArray, all_c_scale: float) -> float:
-
     """Value c of the all-c pattern: its whitened norm is all_c_scale times the mean whitened norm of
     the condition patterns."""
     noise_sqrt = np.real(sqrtm(noise))

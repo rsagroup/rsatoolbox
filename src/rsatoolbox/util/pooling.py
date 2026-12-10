@@ -105,7 +105,6 @@ def _nan_mean(rdm_vector: NDArray) -> NDArray:
 
 
 def _nan_rank_data(rdm_vector: NDArray) -> NDArray:
-
     """ rank_data for vectors with nan entries
 
     Args:

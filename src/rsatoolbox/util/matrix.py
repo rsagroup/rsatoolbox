@@ -69,7 +69,6 @@ def pairwise_contrast(index_vector: NDArray) -> NDArray:
 
 
 def pairwise_contrast_sparse(index_vector) -> csr_matrix:
-
     """ Contrast matrix with one row per unqiue pairwise contrast
 
     Args:
@@ -262,7 +261,6 @@ def square_between_category_binary_mask(
         category_2_idxs: list[int],
         size: int,
 ) -> NDArray:
-
     """
     A square binary matrix indicating between-category links in an adjacency
      matrix.

@@ -175,7 +175,6 @@ def calc_one_similarity(
         prior_lambda: float = 1,
         prior_weight: float = 0.1,
 ) -> tuple[NDArray, NDArray]:
-
     """
     finds all pairs of vectors to be compared and calculates one distance
 

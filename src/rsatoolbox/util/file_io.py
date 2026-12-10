@@ -8,7 +8,6 @@ from typing import IO
 
 
 def remove_file(file: str | Path | IO) -> None:
-
     """ Deletes file from OS if it exists
 
     Args:

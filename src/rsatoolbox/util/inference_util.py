@@ -398,7 +398,6 @@ def ranksum_value_test(evaluations: NDArray, comp_value: float = 0) -> NDArray:
 
 
 def bootstrap_pair_tests(evaluations) -> NDArray:
-
     """pairwise bootstrapping significance tests for a difference in model
     performance.
     Tests add 1/len(evaluations) to each p-value and are computed as
@@ -746,7 +745,6 @@ def default_k_pattern(n_pattern: int) -> int:
 
 
 def default_k_rdm(n_rdm: int) -> int:
-
     """the default number of rdm groupsfor crossvalidation
     minimum number of subjects is k_rdm. We switch to more groups whenever
     the groups all contain more rdms, e.g. we make 3 groups of 2 instead of

@@ -955,7 +955,6 @@ def _poisson_v_signal(
 
 
 def _poisson_v_noise(variance: NDArray, slope_log: NDArray, scale: float):
-
     """Signal-independent term of the Poisson V, tr(WU) + tr(X^2), times n_fold * n_channel ** 2
 
     Two different pairs that share condition c get 2 * scale^2 * sum((var_c * slope_c)^2);

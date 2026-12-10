@@ -32,7 +32,6 @@ def get_unique_unsorted(array: ArrayLike) -> NDArray:
 
 
 def get_unique_inverse(array: ArrayLike) -> tuple[NDArray, NDArray]:
-
     """return a unique list in original order + inverse index to get
     which entries correspond to which unique value
     """

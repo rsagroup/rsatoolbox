@@ -195,7 +195,6 @@ class DatasetBase:
             write_dict_pkl(filename, data_dict)
 
     def to_dict(self) -> dict:
-
         """ Generates a dictionary which contains the information to
         recreate the dataset object. Used for saving to disc
 

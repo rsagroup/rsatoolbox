@@ -27,7 +27,6 @@ def average_dataset(dataset: DatasetBase) -> NDArray:
 
 
 def average_dataset_by(dataset: DatasetBase, by: str) -> tuple[NDArray, NDArray, NDArray]:
-
     """
     computes the average of a dataset per value of a descriptor
 

@@ -100,7 +100,6 @@ def positive_transform(rdms: RDMs) -> RDMs:
 
 
 def transform(rdms: RDMs, fun: Callable) -> RDMs:
-
     """ applies an arbitray function ``fun`` to the dissimilarities and
     returns a new RDMs object.
 

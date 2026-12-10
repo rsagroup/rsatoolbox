@@ -495,7 +495,6 @@ class RMs(ABC):
 
 
 def _to_vectors(x: ArrayLike, includes_diagonal: bool) -> tuple[NDArray, int, int]:
-
     """Matrices in vector form: their upper triangles
 
     Args:
