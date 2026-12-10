@@ -706,6 +706,10 @@ def _count_rank_tie(ranks):
             (cnt * (cnt - 1.) * (2*cnt + 5)).sum())
 
 
+_EUCLIDEAN_LIKE = (
+    'squared euclidean', 'euclidean', 'squared mahalanobis', 'mahalanobis', 'crossnobis')
+
+
 def get_v(
         n_cond: Optional[int] = None,
         sigma_k: Optional[ndarray] = None,
@@ -724,9 +728,21 @@ def get_v(
             Must record n_fold, the number of independent measurements per condition,
             in rdm.descriptors (crossvalidated RDMs such as crossnobis do).
             If it holds several RDMs, only the first is used.
-        rdm_mask(np.array): n_cond x n_cond symmetric mask of the distances of
-            rdm to use in V: 1 to use a distance, 0 to ignore it (treat it as
-            zero). E.g. rdm.get_framing_mask() for framed RDMs. Requires rdm.
+            The signal-dependent part of V derived here holds for squared Euclidean,
+            squared Mahalanobis and crossnobis distances. For other measures it warns;
+            for crossvalidated Poisson RDMs use get_v_poisson instead.
+        rdm_mask(np.array): n_cond x n_cond symmetric mask of the distances whose
+            signal-dependent part enters V: 1 to keep a distance, 0 to drop it.
+            The rows of the contrast matrix for the dropped pairs are set to zero
+            in the signal term (framed RSA preprint, Methods, p. 15), so V entries
+            that involve a dropped distance keep only their noise term. The other
+            entries still use every distance of the RDM.
+            E.g. rdm.get_framing_mask() for framed RDMs. Requires rdm.
+
+    Without rdm, V holds only the signal-independent term, the V of distances
+    whose true value is zero. Up to a scale factor, which the whitened
+    comparisons ignore, this is also the V of crossvalidated Poisson distances
+    (poisson_cv) when all conditions have the same rates.
 
     Returns:
         v(sparse matrix): the estimated variance-covariance matrix of the dissimilarity estimates
@@ -765,6 +781,13 @@ def get_v(
             raise ValueError('rdm_mask must contain only zeros and ones')
         if not np.array_equal(rdm_mask, rdm_mask.T):
             raise ValueError('rdm_mask must be symmetric')
+    if rdm is not None and rdm.dissimilarity_measure is not None \
+            and rdm.dissimilarity_measure not in _EUCLIDEAN_LIKE:
+        warnings.warn(
+            f'get_v(rdm=) derives the signal-dependent part of V for squared Euclidean, '
+            f'squared Mahalanobis and crossnobis distances, not for '
+            f'{rdm.dissimilarity_measure!r}. For crossvalidated Poisson RDMs, use '
+            'get_v_poisson; get_v without rdm gives the V of zero true distances.')
 
     # First compute signal-independent component of V
     # calculate Xi
@@ -787,13 +810,208 @@ def get_v(
     if rdm.dissimilarity_measure == 'crossnobis':
         n_fold -= 1  # adjust for crossnobis bias correction
     D = rdm.get_matrices()[0]
-    if rdm_mask is not None:  # apply mask if given
-        D = D * (rdm_mask.astype(int))
+    c_signal = c_mat
+    if rdm_mask is not None:
+        # zero the contrasts of the dropped pairs, in the order of the RDM vectors
+        keep = rdm_mask[np.triu_indices(n_cond, 1)].astype(float)
+        c_signal = scipy.sparse.diags(keep) @ c_mat
     v_noise = xi.multiply(xi).tocsc() / n_fold
-    v_signal = -xi.multiply(c_mat @ D @ c_mat.transpose()).tocsc()
+    v_signal = -xi.multiply(c_signal @ D @ c_signal.transpose()).tocsc()
 
     V = v_signal + v_noise
     return V
+
+
+def get_v_poisson(
+        dataset,
+        descriptor: str,
+        cv_descriptor: Optional[str] = None,
+        method=None,
+        noise: str = 'poisson',
+) -> spmatrix:
+    """Estimates V for crossvalidated Poisson RDMs (method='poisson_cv')
+
+    V is the covariance of the errors of the distances that
+    calc_rdm(dataset, method=method, descriptor=descriptor,
+    cv_descriptor=cv_descriptor) returns, with the pairs of conditions in the
+    same order. Unlike crossnobis, the error of a Poisson distance depends on
+    the rates of the conditions themselves, not only on their distances, so V
+    is computed from the dataset rather than from the RDM.
+
+    The formula is a first-order (delta method) expansion of the logarithm
+    around the rates. Each condition's rates are estimated from all of its
+    measurements; distances between two conditions with equal rates are
+    unbiased, others are slightly biased. The formula assumes that every
+    condition has the same number of measurements in every fold, and it is
+    accurate when the expected count of each channel summed over the training
+    folds is large (tens or more). The priors of method enter both the rate
+    estimates and the logarithm.
+
+    Frame patterns (see Dataset.frame) are constructed rather than measured,
+    so they get zero noise. The distance between the two frame patterns then
+    has a zero row in V, and the whitened comparisons leave it out. As for
+    get_v, the frame is treated as fixed: V leaves out that the value c was
+    itself computed from the data.
+
+    Args:
+        dataset (rsatoolbox.data.Dataset): the measurements, e.g. spike counts
+        descriptor (str): obs descriptor that defines the conditions
+        cv_descriptor (str): obs descriptor that defines the folds; by
+            default, as for calc_rdm, the i-th measurement of each condition
+            forms fold i
+        method (PoissonCV): the measure, with its priors (default: PoissonCV())
+        noise (str): the noise model of a single measurement.
+            'poisson': variance equal to the mean, which requires raw counts.
+            'empirical': each condition's variance per channel is estimated
+            from the measurements: from the spread within folds if the
+            condition has at least two measurements in every fold, otherwise
+            from the spread of the fold means. This allows overdispersion and any
+            units, at the price of a noisier V.
+
+    Returns:
+        v (sparse matrix): n_pairs x n_pairs covariance of the distance estimates
+
+    Raises:
+        ValueError: if method is not a PoissonCV measure, noise is unknown, a
+            condition is missing from a fold, a measurement is not finite, a
+            training rate plus prior is not positive, a condition mixes
+            measured and frame observations, or noise='poisson' meets
+            negative measurements
+    """
+    from rsatoolbox.rdm.measures import PoissonCV
+    if method is None:
+        method = PoissonCV()
+    if not isinstance(method, PoissonCV):
+        raise ValueError('get_v_poisson needs a PoissonCV measure as method')
+    if noise not in ('poisson', 'empirical'):
+        raise ValueError(f"noise must be 'poisson' or 'empirical', not {noise!r}")
+    stats = _poisson_fold_stats(dataset, descriptor, cv_descriptor)
+    fold_means, counts, is_frame, _ = stats
+    n_fold, n_cond, n_channel = fold_means.shape
+    rates = np.einsum('fk,fkp->kp', counts, fold_means) / counts.sum(axis=0)[:, None]
+    prior = method.prior_lambda * method.prior_weight
+    scale = 1 / (1 + method.prior_weight)  # slope of the regularized rates
+    if not np.all(np.isfinite(dataset.measurements)):
+        raise ValueError('get_v_poisson needs finite measurements')
+    # the distances take the log of the training rates of every fold
+    totals = np.einsum('fk,fkp->kp', counts, fold_means)
+    train = (totals - counts[..., None] * fold_means) \
+        / (counts.sum(axis=0) - counts)[..., None]
+    if np.any(train + prior <= 0):
+        raise ValueError(
+            'Every training rate plus prior_lambda * prior_weight must be positive, as the '
+            'distances take its logarithm; for framed data, the all-zero pattern needs a prior.')
+    variance = _poisson_noise(dataset.measurements, stats, rates, noise)
+    variance[is_frame] = 0
+    slope_log = np.where(is_frame[:, None], 0, 1 / (rates + prior))
+    log_rates = np.log((rates + prior) * scale)
+    norm = n_fold * n_channel ** 2
+    v_signal = _poisson_v_signal(scale * rates, log_rates, variance, slope_log, scale)
+    v_noise = _poisson_v_noise(variance, slope_log, scale) / (n_fold - 1)
+    return ((v_signal + v_noise) / norm).tocsc()
+
+
+def _poisson_v_signal(reg_rates, log_rates, variance, slope_log, scale):
+    """Signal-dependent term of the Poisson V, times n_fold * n_channel ** 2
+
+    Sum over conditions c of s_c * g_ij^T Sigma_c g_kl, with the gradient
+    g_ij = scale * (log rate difference) + (rate difference) * slope of the
+    log at c, and s_c the product of the signs of c in the two pairs.
+    """
+    n_cond = len(reg_rates)
+    i_pair, j_pair = np.triu_indices(n_cond, 1)
+    rows, cols, vals = [], [], []
+    for c in np.flatnonzero(variance.any(axis=1)):
+        idx = np.flatnonzero((i_pair == c) | (j_pair == c))  # pairs that contain c
+        sign = np.where(i_pair[idx] == c, 1., -1.)
+        i, j = i_pair[idx], j_pair[idx]
+        grad = scale * (log_rates[i] - log_rates[j]) + (reg_rates[i] - reg_rates[j]) * slope_log[c]
+        block = (grad * variance[c]) @ grad.T * np.outer(sign, sign)
+        rows.append(np.repeat(idx, len(idx)))
+        cols.append(np.tile(idx, len(idx)))
+        vals.append(block.ravel())
+    n_pair = len(i_pair)
+    if not vals:
+        return sparse.csc_matrix((n_pair, n_pair))
+    return sparse.coo_matrix(
+        (np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))),
+        shape=(n_pair, n_pair)).tocsc()
+
+
+def _poisson_v_noise(variance, slope_log, scale):
+    """Signal-independent term of the Poisson V, tr(WU) + tr(X^2), times n_fold * n_channel ** 2
+
+    Two different pairs that share condition c get 2 * scale^2 * sum((var_c * slope_c)^2);
+    a pair (i, j) with itself gets the sum of that for i and j plus
+    scale^2 * sum(var_i * var_j * (slope_i + slope_j)^2).
+    """
+    n_cond = len(variance)
+    i_pair, j_pair = np.triu_indices(n_cond, 1)
+    shared = 2 * scale ** 2 * np.sum((variance * slope_log) ** 2, axis=1)
+    abs_c = abs(pairwise_contrast_sparse(np.arange(n_cond)))
+    extra = scale ** 2 * np.sum(
+        variance[i_pair] * variance[j_pair] * (slope_log[i_pair] + slope_log[j_pair]) ** 2,
+        axis=1)
+    return (abs_c @ sparse.diags(shared) @ abs_c.T + sparse.diags(extra)).tocsc()
+
+
+def _poisson_fold_stats(dataset, descriptor, cv_descriptor):
+    """Group the measurements by fold and condition
+
+    Returns the mean of each condition in each fold (fold x condition x
+    channel), the number of measurements behind each mean (fold x condition),
+    which conditions are frame patterns, and the fold and condition index of
+    every observation. Conditions are sorted by label, as calc_rdm sorts them.
+    """
+    labels = np.asarray(dataset.obs_descriptors[descriptor])
+    if cv_descriptor is None:
+        from rsatoolbox.rdm.calc import _gen_default_cv_descriptor
+        folds = _gen_default_cv_descriptor(dataset, descriptor)
+    else:
+        folds = np.asarray(dataset.obs_descriptors[cv_descriptor])
+    conds, i_cond = np.unique(labels, return_inverse=True)
+    fold_values, i_fold = np.unique(folds, return_inverse=True)
+    i_cond, i_fold = i_cond.ravel(), i_fold.ravel()
+    if len(fold_values) < 2:
+        raise ValueError('get_v_poisson needs at least two folds')
+    counts = np.zeros((len(fold_values), len(conds)))
+    np.add.at(counts, (i_fold, i_cond), 1)
+    if np.any(counts == 0):
+        raise ValueError('Every condition must be measured in every fold')
+    if np.any(counts != counts[0]):
+        warnings.warn('get_v_poisson assumes the same number of measurements of a condition '
+                      'in every fold; with unequal folds V is approximate.')
+    sums = np.zeros((len(fold_values), len(conds), dataset.n_channel))
+    np.add.at(sums, (i_fold, i_cond), dataset.measurements)
+    is_frame = np.zeros(len(conds), bool)
+    if 'framing' in dataset.obs_descriptors:
+        constructed = np.asarray(dataset.obs_descriptors['framing']) != 'original'
+        n_constructed = np.bincount(i_cond, weights=constructed, minlength=len(conds))
+        is_frame = n_constructed == counts.sum(axis=0)
+        if np.any((n_constructed > 0) & ~is_frame):
+            raise ValueError('A condition mixes measured observations and frame patterns; '
+                             'use the descriptor the dataset was framed by')
+    return sums / counts[..., None], counts, is_frame, (i_fold, i_cond)
+
+
+def _poisson_noise(measurements, stats, rates, noise):
+    """Variance of the mean of one fold, per condition and channel"""
+    fold_means, counts, _, (i_fold, i_cond) = stats
+    per_fold = counts.mean(axis=0)[:, None]
+    if noise == 'poisson':
+        if np.any(measurements < 0):
+            raise ValueError("noise='poisson' needs counts; the measurements have negative "
+                             "values. Use noise='empirical' for other data.")
+        return rates / per_fold
+    # conditions with at least two measurements in every fold: the spread around
+    # the mean of the condition in the measurement's own fold; others: the spread
+    # of the fold means
+    replicated = np.all(counts >= 2, axis=0)
+    squares = np.zeros(fold_means.shape[1:])
+    np.add.at(squares, i_cond, (measurements - fold_means[i_fold, i_cond]) ** 2)
+    dof = np.maximum(counts.sum(axis=0) - counts.shape[0], 1)[:, None]
+    return np.where(replicated[:, None], squares / dof / per_fold,
+                    np.var(fold_means, axis=0, ddof=1))
 
 
 def _reject_rkms(rdm1: RMs, rdm2: RMs, comparison: str) -> None:

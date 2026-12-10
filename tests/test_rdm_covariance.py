@@ -27,6 +27,7 @@ get_v divides the noise term by n_fold, here the number of measurements averaged
 condition, instead of n_fold - 1. This case is not derived in the paper;
 test_matches_simulated_covariance validates it for Euclidean.
 """
+import warnings
 from unittest import TestCase
 import numpy as np
 from numpy.testing import assert_array_almost_equal
@@ -145,11 +146,11 @@ class TestGetV(TestCase):
         assert_array_almost_equal(v.toarray(), get_v(3, rdm=first).toarray())
 
     def test_rdm_mask(self):
-        """rdm_mask (n_cond x n_cond; 1 = use, 0 = ignore) treats the ignored distances
-        as zero in the signal term
+        """rdm_mask (n_cond x n_cond; 1 = keep, 0 = drop) zeroes the rows of the contrast
+        matrix C for the dropped pairs in the signal term (framed RSA preprint, p. 15)
 
-        Note that the paper (p. 15) instead zeroes rows of the contrast matrix C,
-        which gives a different V.
+        Keeping only the distances that involve condition 0 drops pair (1, 2). Its row
+        and column of V keep only the noise term; the rest of the signal term is unchanged.
         """
         from rsatoolbox.rdm.compare import get_v
         from rsatoolbox.rdm.rdms import RDMs
@@ -158,20 +159,53 @@ class TestGetV(TestCase):
             dissimilarity_measure='crossnobis',
             descriptors={'n_fold': 3},
         )
-        zeroed = RDMs(
-            np.array([[1., 2, 0]]),
-            dissimilarity_measure='crossnobis',
-            descriptors={'n_fold': 3},
-        )
-        # keep only distances involving condition 0, as for a framing pattern in framed RSA
         mask = np.array([
             [0, 1, 1],
             [1, 0, 0],
             [1, 0, 0]])
-        assert_array_almost_equal(
-            get_v(3, rdm=rdm, rdm_mask=mask).toarray(),
-            get_v(3, rdm=zeroed).toarray(),
+        # noise term Xi∘Xi / 2:      [[2, .5, .5], [.5, 2, .5], [.5, .5, 2]]
+        # signal term without the contrast of pair (1, 2): [[4, 0, 0], [0, 8, 0], [0, 0, 0]]
+        assert_array_almost_equal(get_v(3, rdm=rdm, rdm_mask=mask).toarray(), [
+            [6, 0.5, 0.5],
+            [0.5, 10, 0.5],
+            [0.5, 0.5, 2]])
+
+    def test_rdm_mask_uses_all_distances(self):
+        """Kept entries still use the distances of dropped pairs: masking C is not the
+        same as zeroing the dropped distances in the RDM
+
+        With sigma_k covering all conditions, the signal term between the kept pairs
+        (0, 1) and (0, 2) is Xi * (D01 + D02 - D12), which involves the dropped D12.
+        """
+        from rsatoolbox.rdm import RDMs, get_v
+        rdm = RDMs(
+            np.array([[1., 2, 3]]),
+            dissimilarity_measure='crossnobis',
+            descriptors={'n_fold': 3},
         )
+        mask = np.array([
+            [0, 1, 1],
+            [1, 0, 0],
+            [1, 0, 0]])
+        sigma_k = 0.5 * np.eye(3) + 0.5
+        full = get_v(3, sigma_k=sigma_k, rdm=rdm).toarray()
+        masked = get_v(3, sigma_k=sigma_k, rdm=rdm, rdm_mask=mask).toarray()
+        assert_array_almost_equal(masked[:2, :2], full[:2, :2])
+
+    def test_non_euclidean_rdm_warns(self):
+        """get_v(rdm=) derives its signal term for Euclidean-like distances only; for
+        other measures it warns but still returns V"""
+        from rsatoolbox.rdm import RDMs, get_v
+        for measure, warns in [('poisson_cv', True), ('correlation', True),
+                               ('crossnobis', False), ('squared euclidean', False),
+                               ('squared mahalanobis', False)]:
+            rdm = RDMs(np.array([[1., 2, 3]]), dissimilarity_measure=measure,
+                       descriptors={'n_fold': 3})
+            with self.subTest(measure=measure), warnings.catch_warnings(record=True) as caught:
+                warnings.simplefilter('always')
+                v = get_v(rdm=rdm)
+                self.assertEqual(v.shape, (3, 3))
+                self.assertEqual(any('get_v_poisson' in str(w.message) for w in caught), warns)
 
     def test_invalid_rdm_mask(self):
         """rdm_mask must be a symmetric n_cond x n_cond matrix of zeros and ones

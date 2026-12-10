@@ -39,3 +39,4 @@ from .compare import compare_correlation_cov_weighted
 from .compare import compare_cosine_cov_weighted
 from .compare import compare_neg_riemannian_distance
 from .compare import get_v
+from .compare import get_v_poisson

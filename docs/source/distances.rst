@@ -142,8 +142,8 @@ This dissimilarity measures the dissimilarity of two spike rates as the symmetri
 
 .. math::
     \begin{align}
-    d_{i,j}&= \frac{1}{2P}\sum_{k=1}^P KL(Poisson(\lambda_{ik})||Poisson(\lambda_{jk})) + KL(Poisson(\lambda_{jk})||Poisson(\lambda_{ik})) \\
-    &= \frac{1}{2P}\sum_{k=1}^P (\lambda_{ik}-\lambda_{jk}) (\log(\lambda_{ik})-\log(\lambda_{jk}))
+    d_{i,j}&= \frac{1}{P}\sum_{k=1}^P KL(Poisson(\lambda_{ik})||Poisson(\lambda_{jk})) + KL(Poisson(\lambda_{jk})||Poisson(\lambda_{ik})) \\
+    &= \frac{1}{P}\sum_{k=1}^P (\lambda_{ik}-\lambda_{jk}) (\log(\lambda_{ik})-\log(\lambda_{jk}))
     \end{align}
 
 Under the assumption of poisson noise this is clearly a sensible dissimilarity. The measure can be easily calculated without this assumption though and always measures a form of dissimilarity,
@@ -166,14 +166,14 @@ Cross-validated Poisson KL-divergence
 -------------------------------------
 
 The poisson symmetrized KL-divergence can be cross-validated in an analogue way to the Mahalanobis distance.
-Given :math:`M` multiple measurements for each pattern the cross-validated poisson KL-divergence is:
+Given :math:`M` folds of measurements for each pattern, each fold :math:`m` in turn is the test fold, and the rates
+:math:`\lambda^{\sim m}` are estimated from all other folds. The cross-validated poisson KL-divergence is:
 
 .. math::
-    \begin{align}
-    d_{i,j}&= \frac{1}{2P}\frac{1}{M(M-1)}\sum_{m=1}^M\sum_{n=1}^M\sum_{k=1}^P KL(Poisson(\lambda_{imk})||Poisson(\lambda_{jnk})) + KL(Poisson(\lambda_{jmk})||Poisson(\lambda_{ink})) \\
-    &= \frac{1}{2P}\frac{1}{M(M-1)}\sum_{m=1}^M\sum_{n=1}^M\sum_{k=1}^P (\lambda_{imk}-\lambda_{jmk}) (\log(\lambda_{ink})-\log(\lambda_{jnk}))
-    \end{align}
+    d_{i,j} = \frac{1}{MP}\sum_{m=1}^M\sum_{k=1}^P (\lambda^m_{ik}-\lambda^m_{jk}) (\log(\lambda^{\sim m}_{ik})-\log(\lambda^{\sim m}_{jk}))
 
+The rates are combined with the prior before the distance is computed.
+The RDM records the number of folds as ``n_fold`` in its descriptors.
 This inherits the same advantages of cross-validation as the crossnobis dissimilarity defined above.
 Its priors are set in the same way, with a ``PoissonCV`` object as the method (``method='poisson_cv'`` uses the defaults).
 

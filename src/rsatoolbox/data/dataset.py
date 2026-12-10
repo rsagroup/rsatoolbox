@@ -15,6 +15,7 @@ from numpy import ndarray
 from pandas import DataFrame
 from scipy.linalg import sqrtm
 from rsatoolbox.data.ops import merge_datasets
+from rsatoolbox.data.computations import average_dataset_by
 from rsatoolbox.util.data_utils import get_unique_unsorted
 from rsatoolbox.util.data_utils import get_unique_inverse
 from rsatoolbox.util.descriptor_utils import check_descriptor_length_error
@@ -395,8 +396,9 @@ class Dataset(DatasetBase):
             include_all_zeros (bool): whether to add the all-zero pattern
                 (default: True)
             all_c_scale (float or None): the size of the all-c pattern: the
-                ratio of its norm to the mean norm of the observations; None
-                leaves it out (default: 1.0)
+                ratio of its norm to the mean norm of the condition patterns,
+                i.e. the observations averaged within each condition (framed
+                RSA preprint, pp. 6-7); None leaves it out (default: 1.0)
             noise (ndarray): n_channel x n_channel noise precision matrix, as
                 for calc_rdm; the norms for all_c_scale are then measured after
                 whitening (default: identity)
@@ -423,7 +425,8 @@ class Dataset(DatasetBase):
         kinds = ['all_z'] * include_all_zeros + ['all_c'] * (all_c_scale is not None)
         frame_rows = {'all_z': np.zeros((len(combos), self.n_channel))}
         if all_c_scale is not None:
-            c = _all_c_value(self.measurements, noise, all_c_scale)
+            patterns = average_dataset_by(self, descriptor)[0]
+            c = _all_c_value(patterns, noise, all_c_scale)
             frame_rows['all_c'] = np.full((len(combos), self.n_channel), c)
         obs_descriptors = {}
         for key, original in self.obs_descriptors.items():
@@ -1042,9 +1045,9 @@ def _hashable(value):
     return tuple(_hashable(v) for v in value) if isinstance(value, list) else value
 
 
-def _all_c_value(measurements, noise, all_c_scale):
+def _all_c_value(patterns, noise, all_c_scale):
     """Value c of the all-c pattern: its whitened norm is all_c_scale times the mean whitened norm of
-    the original patterns."""
+    the condition patterns."""
     noise_sqrt = np.real(sqrtm(noise))
-    mean_norm = np.mean(np.linalg.norm(measurements @ noise_sqrt, axis=1))
-    return mean_norm * all_c_scale / np.linalg.norm(np.ones(measurements.shape[1]) @ noise_sqrt)
+    mean_norm = np.mean(np.linalg.norm(patterns @ noise_sqrt, axis=1))
+    return mean_norm * all_c_scale / np.linalg.norm(np.ones(patterns.shape[1]) @ noise_sqrt)

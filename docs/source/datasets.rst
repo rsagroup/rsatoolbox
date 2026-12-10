@@ -79,7 +79,9 @@ With integer condition labels, **0** and **c** get the two largest possible inte
 with string labels, ``'all_z'`` and ``'all_c'``. The ``labels`` argument sets your own.
 A new descriptor, ``framing``, marks each observation as ``'original'``, ``'all_z'`` or ``'all_c'``.
 
-By default, **c** lies about as far from **0** as a typical observation; ``all_c_scale`` changes this.
+By default, **c** lies as far from **0** as a typical condition pattern: its norm is the mean norm of the condition patterns,
+the observations averaged within each condition, as in the framed RSA preprint. ``all_c_scale`` sets the ratio of the two.
+Averaging first keeps single-measurement noise from inflating **c**.
 For Mahalanobis or crossnobis distances, pass ``frame`` the same noise precision matrix as ``calc_rdm``,
 so that this distance is measured the same way.
 To leave out **0** or **c**, pass ``include_all_zeros=False`` or ``all_c_scale=None``.
