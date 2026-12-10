@@ -874,6 +874,7 @@ class SingleRdmPlot:
         conf = __class__()
         if rdms.n_mat > 1:
             raise ValueError("expected single rdm - use show_rdm for multi-panel figures")
+        conf.rdms = rdms
         if cmap == 'classic':
             cmap = rdm_colormap_classic()
         conf.cmap = cmap
