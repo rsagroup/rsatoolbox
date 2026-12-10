@@ -15,6 +15,7 @@ from numpy import ndarray
 from pandas import DataFrame
 from scipy.linalg import sqrtm
 from rsatoolbox.data.ops import merge_datasets
+from rsatoolbox.data.computations import average_dataset_by
 from rsatoolbox.util.data_utils import get_unique_unsorted
 from rsatoolbox.util.data_utils import get_unique_inverse
 from rsatoolbox.util.descriptor_utils import check_descriptor_length_error
@@ -424,7 +425,8 @@ class Dataset(DatasetBase):
         kinds = ['all_z'] * include_all_zeros + ['all_c'] * (all_c_scale is not None)
         frame_rows = {'all_z': np.zeros((len(combos), self.n_channel))}
         if all_c_scale is not None:
-            c = _all_c_value(_condition_means(self.measurements, values), noise, all_c_scale)
+            patterns = average_dataset_by(self, descriptor)[0]
+            c = _all_c_value(patterns, noise, all_c_scale)
             frame_rows['all_c'] = np.full((len(combos), self.n_channel), c)
         obs_descriptors = {}
         for key, original in self.obs_descriptors.items():
@@ -1041,17 +1043,6 @@ def _framing_combinations(obs_descriptors, cond_descriptor):
 def _hashable(value):
     """Turns the nested lists of a multi-column descriptor row into tuples so it can be a dict key."""
     return tuple(_hashable(v) for v in value) if isinstance(value, list) else value
-
-
-def _condition_means(measurements, conditions):
-    """The mean of the measurements of each condition, one row per condition.
-
-    Averaging first keeps the size of c from growing with the noise of single measurements."""
-    _, inverse = np.unique(conditions, return_inverse=True)
-    inverse = inverse.ravel()
-    sums = np.zeros((inverse.max() + 1, measurements.shape[1]))
-    np.add.at(sums, inverse, measurements)
-    return sums / np.bincount(inverse)[:, None]
 
 
 def _all_c_value(patterns, noise, all_c_scale):
