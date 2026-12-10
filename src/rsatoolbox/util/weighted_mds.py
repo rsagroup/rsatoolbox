@@ -29,6 +29,21 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
+def _weighted_laplacian(weight: NDArray) -> NDArray:
+    """Return the graph Laplacian ``V`` used by the weighted Guttman transform.
+
+    The original implementation built ``V`` with a Python double loop over
+    every unordered pair ``(nn, mm)``, accumulating
+    ``weight[nn, mm] * (e_nn - e_mm)(e_nn - e_mm).T``.  For ``nn < mm`` that
+    outer product has ``+1`` on the diagonal at ``nn`` and ``mm`` and ``-1``
+    off-diagonal; the ``nn == mm`` term (where ``v[nn], v[mm] = 1, -1`` leaves
+    ``v[nn] = -1``) contributes ``+weight[i, i]`` to ``V[i, i]``.  The exact
+    closed form is therefore the weighted graph Laplacian with the diagonal
+    restored, computable in O(n^2) instead of O(n^4).
+    """
+    return np.diag(weight.sum(axis=1)) - weight + np.diag(np.diag(weight))
+
+
 def _smacof_single(dissimilarities, metric=True, n_components=2, init=None,
                    max_iter=300, verbose=0, eps=1e-3, random_state=None,
                    weight=None) -> Tuple[NDArray, float, int]:
@@ -137,12 +152,7 @@ def _smacof_single(dissimilarities, metric=True, n_components=2, init=None,
             ratio = weight * disparities / dis
             B = - ratio
             B[np.arange(len(B)), np.arange(len(B))] += ratio.sum(axis=1)
-            V = np.zeros((n_samples, n_samples))
-            for nn in range(n_samples):
-                for mm in range(nn, n_samples):
-                    v = np.zeros((n_samples, 1))
-                    v[nn], v[mm] = 1, -1
-                    V += weight[nn, mm] * np.dot(v, v.T)
+            V = _weighted_laplacian(weight)
             X = np.dot(np.linalg.pinv(V), np.dot(B, X))
 
         dis = np.sqrt((X ** 2).sum(axis=1)).sum()
