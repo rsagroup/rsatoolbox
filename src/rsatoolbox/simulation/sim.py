@@ -9,14 +9,20 @@ Functions for data simulation a specific RSA-model
 
 @author: jdiedrichsen
 """
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 import scipy.stats as ss
 import scipy.linalg as sl
 from scipy.spatial.distance import squareform
 import rsatoolbox
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+    from rsatoolbox.data.dataset import Dataset
+    from rsatoolbox.model import Model
 
 
-def make_design(n_cond, n_part):
+def make_design(n_cond: int, n_part: int) -> tuple[NDArray, NDArray]:
     """
     Makes simple fMRI design with n_cond, each measures n_part times
 
@@ -37,10 +43,20 @@ def make_design(n_cond, n_part):
     return (cond_vec, part_vec)
 
 
-def make_dataset(model, theta, cond_vec, n_channel=30, n_sim=1,
-                 signal=1, noise=1, signal_cov_channel=None,
-                 noise_cov_channel=None, noise_cov_trial=None,
-                 use_exact_signal=False, use_same_signal=False):
+def make_dataset(
+        model: Model,
+        theta,
+        cond_vec: NDArray,
+        n_channel: int = 30,
+        n_sim: int = 1,
+        signal: float = 1,
+        noise: float = 1,
+        signal_cov_channel: NDArray | None = None,
+        noise_cov_channel: NDArray | None = None,
+        noise_cov_trial: NDArray | None = None,
+        use_exact_signal: bool = False,
+        use_same_signal: bool = False,
+) -> list[Dataset]:
     """
     Simulates a fMRI-style data set
 
@@ -149,7 +165,12 @@ def make_dataset(model, theta, cond_vec, n_channel=30, n_sim=1,
     return dataset_list
 
 
-def make_signal(G, n_channel, make_exact=False, chol_channel=None):
+def make_signal(
+        G: NDArray,
+        n_channel: int,
+        make_exact: bool = False,
+        chol_channel: NDArray | None = None,
+) -> NDArray:
     """
     Generates signal exactly with a specified second-moment matrix (G)
 
