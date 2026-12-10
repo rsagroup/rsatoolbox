@@ -3,10 +3,15 @@
 """
 Definition of RSA Model family
 """
+from __future__ import annotations
 import itertools
+from typing import TYPE_CHECKING
 import numpy as np
 from rsatoolbox.rdm import RDMs
 from .model import ModelWeighted
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+    from .model import Model
 
 
 class ModelFamily():
@@ -33,7 +38,7 @@ class ModelFamily():
 
     """
 
-    def __init__(self, models):
+    def __init__(self, models: list[Model]):
         """Class initialization.
 
         Parameters
@@ -50,7 +55,7 @@ class ModelFamily():
         self.num_family_members = 2**self.num_models-1
         self.family_list, self.model_indices = self.__create_model_family()
 
-    def __create_model_family(self):
+    def __create_model_family(self) -> tuple[list[tuple[int, ...]], NDArray]:
         """Creates model family.
 
         Returns
@@ -73,7 +78,7 @@ class ModelFamily():
                 count += 1
         return family_list, indices
 
-    def get_family_member(self, family_index):
+    def get_family_member(self, family_index: int) -> list[Model]:
         """returns family member given an input index
 
         Parameters
@@ -93,7 +98,7 @@ class ModelFamily():
 
         return family_member
 
-    def get_all_family_members(self):
+    def get_all_family_members(self) -> list[ModelWeighted]:
         """returns a list of weighted models.
 
         Returns
