@@ -139,7 +139,7 @@ class RDMs(RMs):
     def to_df(self) -> DataFrame:
         """Return a new long-form pandas DataFrame representing this RDM
 
-        See `rsatoolbox.io.pandas.rdms_to_df` for details
+        See ``rsatoolbox.io.pandas.rdms_to_df`` for details
 
         Returns:
             The DataFrame for this RDMs object

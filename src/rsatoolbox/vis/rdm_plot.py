@@ -794,7 +794,7 @@ class MultiRdmPlot:
         self.contour_symmetry = Symmetry.BOTH
 
     def addOverlay(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry) -> None:
-        """Highlight cells with a color; same as the `overlay` arguments of `show_rdm`
+        """Highlight cells with a color; same as the ``overlay`` arguments of ``show_rdm``
 
         Args:
             mask: RDM descriptor name-value tuple, or vector (one value per pair)
@@ -808,7 +808,7 @@ class MultiRdmPlot:
         self.overlay_mask = _mask_from_vector(self.overlay, triangles)
 
     def addContour(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry) -> None:
-        """Draw a border around cells; same as the `contour` arguments of `show_rdm`
+        """Draw a border around cells; same as the ``contour`` arguments of ``show_rdm``
 
         Args:
             mask: RDM descriptor name-value tuple, or vector (one value per pair)

@@ -389,7 +389,7 @@ class Weighted_MDS(BaseEstimator):
     dissimilarity_matrix_ : ndarray of shape (n_samples, n_samples)
         Pairwise dissimilarities between the points. Symmetric matrix that:
 
-        - either uses a custom dissimilarity matrix by setting `dissimilarity`
+        - either uses a custom dissimilarity matrix by setting ``dissimilarity``
           to 'precomputed';
         - or constructs a dissimilarity matrix from data using
           Euclidean distances.

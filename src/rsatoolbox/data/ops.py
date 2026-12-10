@@ -32,8 +32,8 @@ def merge_datasets(
 
     Only descriptors that exist on all subsets are assigned to the merged
     dataset.
-    Dataset-level `descriptors` that are identical across subsets will be
-    passed on, those that vary will become `obs_descriptors`.
+    Dataset-level ``descriptors`` that are identical across subsets will be
+    passed on, those that vary will become ``obs_descriptors``.
     Channel and Time descriptors must be identical across subsets.
 
     Args:

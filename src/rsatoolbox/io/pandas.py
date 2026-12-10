@@ -18,7 +18,7 @@ def rdms_to_df(rdms: RDMs) -> DataFrame:
     - two for each pattern descriptor, suffixed by _1 and _2 respectively
 
     Multiple RDMs are stacked row-wise.
-    See also the `RDMs.to_df()` method which calls this function
+    See also the ``RDMs.to_df()`` method which calls this function
 
     Args:
         rdms: the object to convert

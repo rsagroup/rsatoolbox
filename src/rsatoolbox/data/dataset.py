@@ -35,7 +35,7 @@ class Dataset(DatasetBase):
     def __eq__(self, other: object) -> bool:
         """Test for equality
         This magic method gets called when you compare two
-        Datasets objects: `ds1 == ds2`.
+        Datasets objects: ``ds1 == ds2``.
         True if the objects are of the same type, and
         measurements and descriptors are equal.
 

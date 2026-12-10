@@ -137,7 +137,7 @@ class RMs(ABC):
     def __eq__(self, other: object) -> bool:
         """Test for equality
         This magic method gets called when you compare two
-        objects: `rdms1 == rdms2`.
+        objects: ``rdms1 == rdms2``.
         True if the objects are of the same type, and
         values and descriptors are equal.
 
@@ -179,7 +179,7 @@ class RMs(ABC):
     def __getitem__(self, idx) -> Self:
         """
         allows indexing with []
-        and iterating over the matrices with `for rdm in rdms:`
+        and iterating over the matrices with ``for rdm in rdms:``
         """
         values = self.values[np.array(idx)].reshape(-1, self.values.shape[1])
         mat_descriptors = subset_descriptor(self.mat_descriptors, idx)
@@ -194,7 +194,7 @@ class RMs(ABC):
     def __len__(self) -> int:
         """
         The number of matrices in this stack.
-        Together with __getitem__, allows `reversed(rdms)`.
+        Together with __getitem__, allows ``reversed(rdms)``.
         """
         return self.n_mat
 

@@ -53,16 +53,16 @@ def rdm_comparison_scatterplot(rdms,
         show_legend:
             True (default): Show a coloured legend for highlighted groups.
             False: Don't.
-            Only honoured alongside `highlight_categories`.
+            Only honoured alongside ``highlight_categories``.
         highlight_selector:
             EITHER: A RDMs.pattern_descriptor defining category labelling for
                     conditions.
                 OR: A list of ints providing category labels for each condition.
             If None or not supplied, no categories will be highlighted, in which
-            case `highlight_categories` must also be None.
+            case ``highlight_categories`` must also be None.
         highlight_categories:
             List of category labels to highlight. Must be compatible with
-            `highlight_selector`.
+            ``highlight_selector``.
             Colours within each and between each pair of categories will be
             highlighted.
         colors: (Optional. Dict):
@@ -70,7 +70,7 @@ def rdm_comparison_scatterplot(rdms,
             0–1).  Between-category colours will be interpolated midpoints
             between category colours.
             If None (the default), default colours will be selected.
-            Only used if `highlight_categories` is not None.
+            Only used if ``highlight_categories`` is not None.
         axlim:
             Set the axis limits for the figure.
             If None or not supplied, axis limits will be automatically

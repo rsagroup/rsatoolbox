@@ -163,13 +163,13 @@ def category_condition_idxs(
         rdms:
             A reference RDM stack.
         category_selector:
-            Either: a string specifying the `rdms.pattern_descriptor` which
+            Either: a string specifying the ``rdms.pattern_descriptor`` which
                     labels categories for each condition.
             Or: a list of ints specifying the category label for each condition
-                in `rdms`.
+                in ``rdms``.
 
     Returns:
-        A dictionary mapping the strings in `category_names` to lists of
+        A dictionary mapping the strings in ``category_names`` to lists of
         integer indices of categories within the RDMs.
     """
     _msg_arg_category_selector = (

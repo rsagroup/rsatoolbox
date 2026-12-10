@@ -19,7 +19,7 @@ class ModelFamily():
     Parameters
     ----------
     models : type
-        Description of parameter `models`.
+        Description of parameter ``models``.
 
     Attributes
     ----------
