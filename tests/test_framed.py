@@ -293,12 +293,23 @@ class TestFramed(TestCase):
         rng = np.random.default_rng(0)
         patterns = rng.normal(size=(4, 10))
         noise = rng.normal(size=(4, 10))
-        data = Dataset(np.vstack([patterns + noise, patterns - noise]), obs_descriptors={
-            'stim': np.tile(np.arange(4), 2), 'run': np.repeat([0, 1], 4)})
+        measurements = np.vstack([patterns + noise, patterns - noise])
+        data = Dataset(
+            measurements,
+            obs_descriptors={
+                'stim': np.tile(np.arange(4), 2),
+                'run': np.repeat([0, 1], 4),
+            },
+        )
         all_c = data.frame('stim').subset_obs('framing', 'all_c').measurements[0]
-        assert_allclose(np.linalg.norm(all_c), np.mean(np.linalg.norm(patterns, axis=1)))
-        self.assertLess(np.linalg.norm(all_c),
-                        np.mean(np.linalg.norm(data.measurements, axis=1)))
+        assert_allclose(
+            np.linalg.norm(all_c),
+            np.mean(np.linalg.norm(patterns, axis=1)),
+        )
+        self.assertLess(
+            np.linalg.norm(all_c),
+            np.mean(np.linalg.norm(measurements, axis=1)),
+        )
 
     def test_framing_mask_v(self):
         """With the framing mask, V follows the paper's procedure (p. 15)
