@@ -23,7 +23,7 @@ license-files = ["LICENSE"]
 classifiers = [
       'Programming Language :: Python',
       'Operating System :: OS Independent',
-      'Development Status :: 4 - Beta',
+      'Development Status :: 5 - Production/Stable',
       'Topic :: Scientific/Engineering',
       'Intended Audience :: Science/Research',
       'Programming Language :: Python :: 3.10',
