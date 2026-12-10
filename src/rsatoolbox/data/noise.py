@@ -232,7 +232,7 @@ def cov_from_residuals(
                     residual, method=method))
             elif isinstance(dof, Iterable):
                 cov_mat.append(cov_from_residuals(
-                    residuals, method=method, dof=dof[i]))
+                    residual, method=method, dof=dof[i]))
             else:
                 cov_mat.append(cov_from_residuals(
                     residual, method=method, dof=dof))
