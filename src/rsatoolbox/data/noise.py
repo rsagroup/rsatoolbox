@@ -29,8 +29,7 @@ def _check_demean(matrix: NDArray) -> tuple[NDArray, int]:
             n_conditions x n_channels
 
     Returns:
-        numpy.ndarray:
-            demeaned matrix
+        demeaned matrix
 
     """
     assert isinstance(matrix, np.ndarray), "input must be ndarray"
@@ -92,8 +91,7 @@ def _variance(matrix: NDArray, dof: int) -> NDArray:
             n_conditions x n_channels
 
     Returns:
-        numpy.ndarray:
-            variance vector
+        variance vector
 
     """
     return np.diag(np.einsum('ij, ij-> j', matrix, matrix) / dof)
@@ -177,7 +175,7 @@ def _covariance_diag(matrix: NDArray, dof: int) -> NDArray:
             or n_observations - n_conditions after removing the condition means
 
     Returns:
-        numpy.ndarray: n_channels x n_channels shrinkage estimate of the
+        n_channels x n_channels shrinkage estimate of the
             covariance matrix
     """
     s_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
@@ -565,7 +563,7 @@ def sigmak_identity(rdm: RDMs) -> NDArray:
         rdm: the RDMs whose conditions sigma_k describes
 
     Returns:
-        ndarray: n_cond x n_cond sigma_k
+        n_cond x n_cond sigma_k
     """
     if 'framing' in rdm.pattern_descriptors:
         noisy = np.asarray(rdm.pattern_descriptors['framing']) == 'original'

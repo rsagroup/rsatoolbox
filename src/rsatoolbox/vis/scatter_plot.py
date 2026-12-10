@@ -38,7 +38,7 @@ def show_scatter(
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     frac, n = math.modf(math.sqrt(rdms.n_rdm))
     nrows, ncols = math.floor(n), math.floor(n)
@@ -102,7 +102,7 @@ def show_2d(
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     if method == 'MDS':
         MDS = sklearn.manifold.MDS if weights is None else Weighted_MDS
@@ -155,7 +155,7 @@ def show_MDS(
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     return show_2d(
         rdms,
@@ -184,7 +184,7 @@ def show_tSNE(
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     return show_2d(
         rdms,
@@ -212,7 +212,7 @@ def show_iso(
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     return show_2d(
         rdms,

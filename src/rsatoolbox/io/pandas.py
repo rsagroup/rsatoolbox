@@ -24,7 +24,7 @@ def rdms_to_df(rdms: RDMs) -> DataFrame:
         rdms: the object to convert
 
     Returns:
-        DataFrame: long-form pandas DataFrame with
+        long-form pandas DataFrame with
             dissimilarities and descriptors.
     """
     n_rdms, n_pairs = rdms.dissimilarities.shape

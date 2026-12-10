@@ -124,7 +124,7 @@ class RDMs(RMs):
         these distances, as in the framed RSA preprint (Methods, p. 15).
 
         Returns:
-            ndarray: n_cond x n_cond mask
+            n_cond x n_cond mask
 
         Raises:
             ValueError: if the RDMs have no 'framing' pattern descriptor
@@ -142,7 +142,7 @@ class RDMs(RMs):
         See `rsatoolbox.io.pandas.rdms_to_df` for details
 
         Returns:
-            pandas.DataFrame: The DataFrame for this RDMs object
+            The DataFrame for this RDMs object
         """
         return rdms_to_df(self)
 
@@ -160,7 +160,7 @@ class RDMs(RMs):
         RKMs.to_rdms labels the distances it gives back with it.
 
         Returns:
-            RKMs: one kernel matrix per RDM, over all patterns except the
+            one kernel matrix per RDM, over all patterns except the
                 all-zero pattern
 
         Raises:
@@ -204,7 +204,7 @@ def rdms_from_dict(rdm_dict: dict) -> RDMs:
         rdm_dict: dictionary with information
 
     Returns:
-        rdms(RDMs): the regenerated RDMs object
+        the regenerated RDMs object
 
     """
     rdms = RDMs(
@@ -269,7 +269,7 @@ def concat(*rdms, target_pdesc: str | None = None) -> RDMs:
         target_pdesc: a pattern descriptor to use for sorting
 
     Returns:
-        rsatoolbox.rdm.RDMs: concatenated rdms object
+        concatenated rdms object
 
     """
     if len(rdms) == 1:  # single argument
@@ -353,7 +353,7 @@ def permute_rdms(rdms: RDMs, p: NDArray | None = None) -> RDMs:
            If p = None, a random permutation vector is created.
 
     Returns:
-        rdm_p(rsatoolbox.rdm.RDMs): the rdm object with a permuted matrix
+        the rdm object with a permuted matrix
             and pattern descriptors
 
     """
@@ -412,7 +412,7 @@ def get_categorical_rdm(
             to 'category'
 
     Returns:
-        rsatoolbox.rdm.RDMs: constructed RDM
+        constructed RDM
 
     """
     n = len(category_vector)

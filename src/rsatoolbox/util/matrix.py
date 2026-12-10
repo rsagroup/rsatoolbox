@@ -22,7 +22,7 @@ def indicator(index_vector: NDArray, positive: bool = False) -> NDArray:
             Default: false
 
     Returns:
-        indicator_matrix (numpy.ndarray): nrow x nconditions
+        nrow x nconditions
             indicator matrix
 
     """
@@ -115,7 +115,7 @@ def centering(size: int) -> NDArray:
         size: size of the center matrix
 
     Returns:
-        centering_matrix (numpy.ndarray): size * size
+        size * size
     """
     centering_matrix = np.identity(size) - np.ones(size) / size
     return centering_matrix
@@ -179,7 +179,7 @@ def row_col_indicator_g_sparse(
                                               Defaults to np.int64.
 
     Returns:
-        tuple: (row_indicator_sparse, col_indicator_sparse)
+        (row_indicator_sparse, col_indicator_sparse)
             row_indicator_sparse (scipy.sparse.csr_matrix): Sparse indicator matrix for rows.
             col_indicator_sparse (scipy.sparse.csr_matrix): Sparse indicator matrix for columns.
     """

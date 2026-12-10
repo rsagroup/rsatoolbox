@@ -90,7 +90,7 @@ def pool_rdm(rdms: RDMs, method: str = "cosine") -> RDMs:
             Which comparison method to optimize for. The default is 'cosine'.
 
     Returns:
-        rsatoolbox.rdm.RDMs: the pooled RDM, i.e. a RDM with maximal performance
+        the pooled RDM, i.e. a RDM with maximal performance
             under the chosen method
 
     """
@@ -148,7 +148,7 @@ def _nan_mean(rdm_vector: NDArray) -> NDArray:
         rdm_vector: set of rdm_vectors to be averaged
 
     Returns:
-        rdm_mean(numpy.ndarray): the mean rdm
+        the mean rdm
 
     """
     nan_idx = ~np.isnan(rdm_vector[0])
@@ -166,7 +166,7 @@ def _nan_rank_data(rdm_vector: NDArray) -> NDArray:
         rdm_vector: the vector to be rank_transformed
 
     Returns:
-        ranks(numpy.ndarray): the ranks with nans where the original vector
+        the ranks with nans where the original vector
             had nans
 
     """
@@ -205,7 +205,7 @@ def all_tests(
             pairs of model evals and differences from the noise ceiling.
 
     Returns:
-        numpy.ndarrays: p_pairwise, p_zero, p_noise
+        p_pairwise, p_zero, p_noise
 
     """
     if test_type == "t-test":
@@ -352,7 +352,7 @@ def ranksum_pair_test(evaluations: NDArray) -> NDArray:
             (should be 3D: bootstrap x models x subjects or repeats)
 
     Returns:
-        numpy.ndarray: matrix of proportions of opposit conclusions, i.e.
+        matrix of proportions of opposit conclusions, i.e.
             p-values for the test
 
     """
@@ -407,7 +407,7 @@ def bootstrap_pair_tests(evaluations) -> NDArray:
             model evaluations to be compared
 
     Returns:
-        numpy.ndarray: matrix of proportions of opposit conclusions, i.e.
+        matrix of proportions of opposit conclusions, i.e.
             p-values for the bootstrap test
     """
     proportions = np.zeros((evaluations.shape[1], evaluations.shape[1]))
@@ -438,7 +438,7 @@ def t_tests(evaluations: NDArray, variances: NDArray | None, dof: int = 1) -> ND
             degrees of freedom used for the test (default=1)
 
     Returns:
-        numpy.ndarray: matrix of p-values for the test
+        matrix of p-values for the test
 
     """
     if variances is None:
@@ -468,7 +468,7 @@ def t_test_0(evaluations: NDArray, variances: NDArray | None, dof: int = 1) -> N
             degrees of freedom used for the test (default=1)
 
     Returns:
-        numpy.ndarray: p-values for the raw t-test of each model against 0.
+        p-values for the raw t-test of each model against 0.
 
     """
     if variances is None:

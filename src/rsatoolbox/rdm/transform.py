@@ -27,7 +27,7 @@ def rank_transform(rdms: RDMs, method: str = 'average') -> RDMs:
             options are: ‘average’, ‘min’, ‘max’, ‘dense’, ‘ordinal’
 
     Returns:
-        rdms_new(RDMs): RDMs object with rank transformed dissimilarities
+        RDMs object with rank transformed dissimilarities
 
     """
     dissimilarities = rdms.get_vectors()
@@ -56,7 +56,7 @@ def sqrt_transform(rdms: RDMs) -> RDMs:
         rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with sqrt transformed dissimilarities
+        RDMs object with sqrt transformed dissimilarities
 
     """
     dissimilarities = rdms.get_vectors()
@@ -85,7 +85,7 @@ def positive_transform(rdms: RDMs) -> RDMs:
         rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with sqrt transformed dissimilarities
+        RDMs object with sqrt transformed dissimilarities
 
     """
     dissimilarities = rdms.get_vectors()
@@ -106,7 +106,7 @@ def transform(rdms: RDMs, fun: Callable) -> RDMs:
         rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with sqrt transformed dissimilarities
+        RDMs object with sqrt transformed dissimilarities
 
     """
     dissimilarities = rdms.get_vectors()
@@ -131,7 +131,7 @@ def minmax_transform(rdms: RDMs) -> RDMs:
         rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with minmax transformed dissimilarities
+        RDMs object with minmax transformed dissimilarities
     '''
     dissimilarities = rdms.get_vectors()
     for i in range(rdms.n_rdm):
@@ -163,7 +163,7 @@ def geotopological_transform(rdms: RDMs, low: float, up: float) -> RDMs:
         up: upper quantile
 
     Returns:
-        rdms_new(RDMs): RDMs object with geotopological transformed dissimilarities
+        RDMs object with geotopological transformed dissimilarities
     '''
     dissimilarities = rdms.get_vectors()
     gt_min = np.quantile(dissimilarities, low)
@@ -196,7 +196,7 @@ def geodesic_transform(rdms: RDMs) -> RDMs:
         rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with geodesic transformed dissimilarities
+        RDMs object with geodesic transformed dissimilarities
     '''
     dissimilarities = minmax_transform(rdms).get_vectors()
     for i in range(rdms.n_rdm):

@@ -101,7 +101,7 @@ def eval_dual_bootstrap(
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: matrix of evaluations (N x k)
+        matrix of evaluations (N x k)
 
     """
     if k_pattern is None:
@@ -291,7 +291,7 @@ def eval_bootstrap(
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: vector of evaluations
+        vector of evaluations
 
     """
     models, evaluations, theta, _ = input_check_model(models, theta, None, N)
@@ -369,7 +369,7 @@ def eval_bootstrap_pattern(
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: vector of evaluations
+        vector of evaluations
 
     """
     models, evaluations, theta, _ = input_check_model(models, theta, None, N)
@@ -443,7 +443,7 @@ def eval_bootstrap_rdm(
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: vector of evaluations
+        vector of evaluations
 
     """
     models, evaluations, theta, _ = input_check_model(models, theta, None, N)
@@ -511,7 +511,7 @@ def crossval(
         pattern_descriptor: descriptor to group patterns
 
     Returns:
-        numpy.ndarray: vector of evaluations
+        vector of evaluations
 
     """
     assert len(train_set) == len(test_set), "train_set and test_set must have the same length"
@@ -637,7 +637,7 @@ def bootstrap_crossval(
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: matrix of evaluations (N x k)
+        matrix of evaluations (N x k)
 
     """
     if k_pattern is None:
@@ -795,7 +795,7 @@ def eval_dual_bootstrap_random(
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: matrix of evaluations (N x k)
+        matrix of evaluations (N x k)
 
     """
     if n_pattern is None:

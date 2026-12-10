@@ -81,7 +81,7 @@ def make_dataset(
         use_same_signal: Uses the same signal for all simulation
                                   (default: False)
     Returns:
-        data (list):              List of rsatoolbox.Dataset with obs_descriptors
+        List of rsatoolbox.Dataset with obs_descriptors
     """
 
     # Get the model prediction and build second moment matrix
@@ -184,7 +184,7 @@ def make_signal(
         chol_channel: Cholensky decomposition of the signal covariance matrix
                              (default: None - makes signal i.i.d.)
     Returns:
-        np.array (n_cond x n_channel): random signal
+        random signal
 
     """
     # Generate the true patterns with exactly correct second moment matrix

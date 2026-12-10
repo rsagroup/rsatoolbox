@@ -65,7 +65,7 @@ def calc_rdm_unbalanced(
             method=Poisson(prior_weight=...) or PoissonCV(...)
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     measure = _resolve_method(method, prior_lambda, prior_weight)
@@ -236,7 +236,7 @@ def ensure_double(a: NDArray) -> NDArray[np.float64]:
         a: Numeric numpy array
 
     Returns:
-        NDArray[np.float64]: The float64 version of the array
+        The float64 version of the array
     """
     return np.require(a, dtype=np.float64, requirements=['C_CONTIGUOUS'])
 
@@ -248,6 +248,6 @@ def is_precision_matrix(noise) -> bool:
         noise: the noise argument passed by the user
 
     Returns:
-        bool: True if noise is one two-dimensional array
+        True if noise is one two-dimensional array
     """
     return isinstance(noise, np.ndarray) and noise.ndim == 2

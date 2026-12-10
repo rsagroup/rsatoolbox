@@ -145,7 +145,7 @@ class RMs(ABC):
             other: The second object to compare this one with
 
         Returns:
-            bool: True if equal
+            True if equal
         """
         if isinstance(other, type(self)):
             return all(
@@ -202,7 +202,7 @@ class RMs(ABC):
         """Returns the matrices as np.ndarray with each matrix as a vector
 
         Returns:
-            numpy.ndarray: one row per matrix, holding its upper triangle
+            one row per matrix, holding its upper triangle
         """
         return self.values
 
@@ -210,7 +210,7 @@ class RMs(ABC):
         """Returns the matrices as np.ndarray with each matrix as a matrix
 
         Returns:
-            numpy.ndarray: n_mat x n_cond x n_cond
+            n_mat x n_cond x n_cond
         """
         return _to_matrices(self.values, self.includes_diagonal)
 
@@ -394,7 +394,7 @@ class RMs(ABC):
         RDMs.
 
         Returns:
-            dict: dictionary containing all information required to
+            dictionary containing all information required to
                 recreate the object
         """
         return {
@@ -504,7 +504,7 @@ def _to_vectors(x: ArrayLike, includes_diagonal: bool) -> tuple[NDArray, int, in
             diagonal
 
     Returns:
-        tuple: the 2d stack of vectors, the number of matrices and the number
+        the 2d stack of vectors, the number of matrices and the number
             of conditions
     """
     x = np.asarray(x)

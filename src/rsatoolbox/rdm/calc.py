@@ -75,7 +75,7 @@ def calc_rdm(
             This has no effect on poisson based and correlation distances.
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     measure = _resolve_method(method, prior_lambda, prior_weight)
@@ -166,7 +166,7 @@ def calc_rkm(
             row/column per observation.
 
     Returns:
-        rsatoolbox.rdm.rkms.RKMs: RKMs object with one kernel matrix
+        RKMs object with one kernel matrix
     """
     measure = _resolve_kernel_method(method)
     if isinstance(measure, InnerProduct):
@@ -223,7 +223,7 @@ def calc_rdm_movie(
             else and by default use calc_rdm
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with RDM movie
+        RDMs object with RDM movie
     """
     measure = _resolve_method(method, prior_lambda, prior_weight)
     if isinstance(dataset, Iterable):
@@ -292,7 +292,7 @@ def calc_rdm_euclidean(
             whether the mean of each pattern shall be removed
             before calculating distances.
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
     """
     measurements, desc = _parse_input(dataset, descriptor, remove_mean)
     sum_sq_measurements = np.sum(measurements**2, axis=1, keepdims=True)
@@ -352,7 +352,7 @@ def calc_rdm_correlation(dataset: DatasetBase, descriptor: str | None = None) ->
             defaults to one row/column per row in the dataset
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     ma, desc = _parse_input(dataset, descriptor, remove_mean=True)
@@ -387,7 +387,7 @@ def calc_rdm_mahalanobis(
             before calculating distances.
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     if noise is None:
@@ -452,7 +452,7 @@ def calc_rdm_crossnobis(
             before calculating distances.
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     noise = _check_noise(noise, dataset.n_channel)

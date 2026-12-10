@@ -59,7 +59,7 @@ def format_descriptor(descriptors: dict) -> str:
         descriptors: the descriptor dictionary
 
     Returns:
-        String: formatted string to show dict
+        formatted string to show dict
 
     """
     string_descriptors = ''
@@ -79,7 +79,7 @@ def parse_input_descriptor(descriptors: dict | None) -> dict:
         descriptors: the descriptor dictionary
 
     Returns:
-        dict: descriptor dictionary
+        descriptor dictionary
 
     """
     if descriptors is None:
@@ -119,7 +119,7 @@ def subset_descriptor(descriptor: dict, indices) -> dict:
         indices: the indices to be extracted
 
     Returns:
-        extracted_descriptor(dict): the selected subset of the descriptor
+        the selected subset of the descriptor
 
     """
     extracted_descriptor = {}
@@ -141,7 +141,7 @@ def append_descriptor(descriptor: dict, desc_new: dict) -> dict:
         desc_new: the descriptor dictionary to append
 
     Returns:
-        descriptor(dict): the longer descriptor
+        the longer descriptor
 
     """
     for k, v in descriptor.items():
@@ -192,7 +192,7 @@ def desc_eq(a: DescriptorDict, b: DescriptorDict) -> bool:
         b: Dictionary with list or array values
 
     Returns:
-        bool: True if the two dictionaries have the same keys and values
+        True if the two dictionaries have the same keys and values
     """
     if set(a.keys()) == set(b.keys()):
         return all(

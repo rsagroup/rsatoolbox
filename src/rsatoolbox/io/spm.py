@@ -76,7 +76,7 @@ class SpmGlm:
             fpath: SPM-style file path and number from unknown OS
 
         Returns:
-            str: SPM-style file path
+            SPM-style file path
         """
         norm_fpath = fpath.replace('\\', '/')
         base_path = dirname(self.path).replace('\\', '/')
@@ -143,7 +143,7 @@ class SpmGlm:
         Args:
             data: 2d array of time series data (TxP)
         Returns:
-            data (ndarray): 2d array of time series data (TxP)
+            2d array of time series data (TxP)
         """
         scan_bounds = self.nscans.cumsum()
         scan_bounds = np.insert(scan_bounds, 0, 0)

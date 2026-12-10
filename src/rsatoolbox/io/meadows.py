@@ -34,7 +34,7 @@ def load_rdms(fpath: str, sort: bool=True) -> RDMs:
             data.
 
     Returns:
-        RDMs: All rdms found in the data file as an RDMs object
+        All rdms found in the data file as an RDMs object
     """
     info = extract_filename_segments(fpath)
     if info['filetype'] == 'mat':
@@ -178,7 +178,7 @@ def extract_filename_segments(fpath: str) -> InfoDict:
         fpath: File system path to downloaded file
 
     Returns:
-        dict: Dictionary with the fields described above.
+        Dictionary with the fields described above.
     """
     fname, ext = basename(fpath).split('.')
     segments = fname.split('_')
@@ -211,7 +211,7 @@ def is_petname(segment: str) -> bool:
         segment: potential name
 
     Returns:
-        bool: True if the string is a petname
+        True if the string is a petname
     """
     if '-' in segment:
         parts = segment.split('-')

@@ -25,7 +25,7 @@ def color_scale(n_cols: int, anchor_cols: NDArray | None = None, monitor: bool =
             resulting colormap. Defaults to False.
 
     Returns:
-        numpy.ndarray: n_cols x 3 RGB array.
+        n_cols x 3 RGB array.
 
     """
 

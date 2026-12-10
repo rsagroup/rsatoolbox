@@ -78,7 +78,7 @@ def fit_mock(
             to compute the covariance matrix for rdms
 
     Returns:
-        theta(numpy.ndarray): parameter vector
+        parameter vector
 
     """
     return np.zeros(model.n_param)
@@ -155,7 +155,7 @@ def fit_optimize(
             of theta does not vary the loss.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
@@ -219,7 +219,7 @@ def fit_optimize_positive(
             of theta does not vary the loss.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
@@ -287,7 +287,7 @@ def fit_interpolate(
             Can't be combined with pattern_idx.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
@@ -355,7 +355,7 @@ def fit_regress(
             of theta does not vary the loss.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
@@ -443,7 +443,7 @@ def fit_regress_nn(
             of theta does not vary the loss.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)

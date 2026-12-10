@@ -41,7 +41,7 @@ def merge_datasets(
             or TemporalDataset objects. Must all be the same type.
 
     Returns:
-        Union[Dataset, TemporalDataset]: The new dataset combining measurements
+        The new dataset combining measurements
             and descriptors from the given subset datasets.
     """
     if len(sets) == 0:

@@ -35,7 +35,7 @@ class Model:
             theta(numpy.ndarray): the model parameter vector (one dimensional)
 
         Returns:
-            numpy.ndarray: rdm vector
+            rdm vector
         """
         raise NotImplementedError(
             "Predict function not implemented in used model class!")
@@ -47,7 +47,7 @@ class Model:
             theta(numpy.ndarray): the model parameter vector (one dimensional)
 
         Returns:
-            numpy.ndarray: rdm object
+            rdm object
         """
         raise NotImplementedError(
             "Predict rdm function not implemented in used model class!")
@@ -70,7 +70,7 @@ class Model:
                 pattern_idx
 
         Returns:
-            theta(numpy.ndarray): parameter vector (one dimensional)
+            parameter vector (one dimensional)
         """
         return self.default_fitter(self, data, method=method,
                                    pattern_idx=pattern_idx,
@@ -81,7 +81,7 @@ class Model:
         """ Converts the model into a dictionary, which can be used for saving
 
         Returns:
-            model_dict(dict): A dictionary containting all data needed to
+            A dictionary containting all data needed to
                 recreate the object
 
         """
@@ -149,7 +149,7 @@ class ModelFixed(Model):
             theta(numpy.ndarray): the model parameter vector (one dimensional)
 
         Returns:
-            rsatoolbox.rdm.RDMs: rdm object
+            rdm object
 
         """
         return self.rdm_obj
@@ -206,7 +206,7 @@ class ModelSelect(Model):
             theta(numpy.ndarray): the model parameter vector (one dimensional)
 
         Returns:
-            rsatoolbox.rdm.RDMs: rdm object
+            rdm object
 
         """
         return self.rdm_obj[theta]
@@ -265,7 +265,7 @@ class ModelWeighted(Model):
             theta(numpy.ndarray): the model parameter vector (one dimensional)
 
         Returns:
-            rsatoolbox.rdm.RDMs: rdm object
+            rdm object
 
         """
         if theta is None:
@@ -335,7 +335,7 @@ class ModelInterpolate(Model):
             theta(numpy.ndarray): the model parameter vector (one dimensional)
 
         Returns:
-            rsatoolbox.rdm.RDMs: rdm object
+            rdm object
 
         """
         if theta is None:

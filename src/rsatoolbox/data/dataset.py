@@ -43,7 +43,7 @@ class Dataset(DatasetBase):
             other: The second Dataset to compare to
 
         Returns:
-            bool: True if the objects' properties are equal
+            True if the objects' properties are equal
         """
         if isinstance(other, Dataset):
             return all([
@@ -59,7 +59,7 @@ class Dataset(DatasetBase):
         equal to the original's
 
         Returns:
-            Dataset: Value copy
+            Value copy
         """
         return Dataset(
             measurements=self.measurements.copy(),
@@ -319,7 +319,7 @@ class Dataset(DatasetBase):
                 Default is "name".
 
         Returns:
-            Dataset: Dataset representing the data from the DataFrame
+            Dataset representing the data from the DataFrame
         """
         if channels is None:
             channels = [c for (c, t) in df.dtypes.items() if 'float' in str(t)]
@@ -354,7 +354,7 @@ class Dataset(DatasetBase):
                 first channel descriptor.
 
         Returns:
-            DataFrame: A pandas DataFrame representing the Dataset
+            A pandas DataFrame representing the Dataset
         """
         desc = channel_descriptor or list(self.channel_descriptors.keys())[0]
         ch_names = self.channel_descriptors[desc]
@@ -409,7 +409,7 @@ class Dataset(DatasetBase):
                 them. Use the same labels for datasets whose RDMs you combine.
 
         Returns:
-            Dataset: the framed dataset
+            the framed dataset
 
         Raises:
             ValueError: if the dataset already has a 'framing' obs descriptor,
@@ -554,7 +554,7 @@ class TemporalDataset(Dataset):
         equal to the original's
 
         Returns:
-            Dataset: Value copy
+            Value copy
         """
         return TemporalDataset(
             measurements=self.measurements.copy(),
@@ -900,7 +900,7 @@ class TemporalDataset(Dataset):
         recreate the TemporalDataset object. Used for saving to disc
 
         Returns:
-            data_dict(dict): dictionary with TemporalDataset information
+            dictionary with TemporalDataset information
 
         """
         data_dict = {}
@@ -945,7 +945,7 @@ def dataset_from_dict(data_dict: dict) -> DatasetBase:
         data_dict: the dictionary representation
 
     Returns:
-        data(Dataset): the regenerated Dataset
+        the regenerated Dataset
 
     """
     if data_dict['type'] == 'Dataset':

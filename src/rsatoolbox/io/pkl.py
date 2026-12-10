@@ -33,7 +33,7 @@ def read_dict_pkl(fhandle: str | IO) -> dict:
         file: a filename or opened readable file
 
     Returns:
-        dictionary(dict): the loaded dict
+        the loaded dict
 
 
     """

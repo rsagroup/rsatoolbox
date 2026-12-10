@@ -176,7 +176,7 @@ class Result:
         """ Converts the RDMs object into a dict, which can be used for saving
 
         Returns:
-            results_dict(dict): A dictionary with all the information needed
+            A dictionary with all the information needed
                 to regenerate the object
 
         """
@@ -329,7 +329,7 @@ def result_from_dict(result_dict: dict) -> Result:
         result_dict: dictionary to regenerate
 
     Returns:
-        result(Result): the recreated object
+        the recreated object
 
     """
     if 'variances' in result_dict.keys():

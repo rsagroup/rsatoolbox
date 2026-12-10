@@ -14,7 +14,7 @@ def read_epochs(fpath: str) -> TemporalDataset:
         fpath: Full path to epochs file
 
     Returns:
-        TemporalDataset: dataset with epochs
+        dataset with epochs
     """
     # pylint: disable-next=import-outside-toplevel
     from mne import read_epochs as mne_read_epochs
@@ -34,7 +34,7 @@ def dataset_from_epochs(
         fpath (str): Full path to epochs file
 
     Returns:
-        TemporalDataset: dataset with epochs
+        dataset with epochs
     """
     descriptors = descriptors or dict()
     return TemporalDataset(
@@ -53,7 +53,7 @@ def descriptors_from_bids_filename(fname: str) -> dict[str, str]:
         fname: filename
 
     Returns:
-        Dict[str, str]: sub, run or task descriptors
+        sub, run or task descriptors
     """
     descs = dict()
     for dname in ['sub', 'run', 'task']:

@@ -25,7 +25,7 @@ def _merged_rdm_descriptors(list_of_rdms: list[RDMs]) -> tuple[dict, dict]:
         list_of_rdms: List of RDMs objects
 
     Returns:
-        Tuple[Dict, Dict]: descriptors, rdms_descriptors
+        descriptors, rdms_descriptors
     """
 
     n_rdms = sum([rdms.n_rdm for rdms in list_of_rdms])
@@ -93,7 +93,7 @@ def from_partials(
             of which to expand. Defaults to 'conds'.
 
     Returns:
-        RDMs: Object containing all input rdms on the larger scale,
+        Object containing all input rdms on the larger scale,
             with missing values where required
     """
 
@@ -184,7 +184,7 @@ def rescale(
             Meadows positions, which are in arena radii.
 
     Returns:
-        RDMs: RDMs object with the aligned RDMs
+        RDMs object with the aligned RDMs
     """
     aligned, weights = _rescale(rdms.dissimilarities, method, threshold,
                                 max_iter, min_distance)
@@ -210,7 +210,7 @@ def _mean(vectors: NDArray, weights: NDArray | None = None) -> NDArray:
         weights: Same shape as vectors.
 
     Returns:
-        ndarray: Average vector of shape (nconds,)
+        Average vector of shape (nconds,)
     """
     if weights is None:
         weights = np.ones(vectors.shape)
@@ -229,7 +229,7 @@ def _ss(vectors: NDArray) -> NDArray:
         vectors: 1- or 2-dimensional data
 
     Returns:
-        ndarray: the sum of squares, with an extra empty dimension
+        the sum of squares, with an extra empty dimension
     """
     summed_squares = np.nansum(vectors ** 2, axis=vectors.ndim-1)
     return np.expand_dims(summed_squares, axis=vectors.ndim-1)
@@ -242,7 +242,7 @@ def _scale(vectors: NDArray) -> NDArray:
         vectors: 1- or 2-dimensional data
 
     Returns:
-        ndarray: input scaled
+        input scaled
     """
     return vectors / sqrt(_ss(vectors))
 

@@ -169,9 +169,8 @@ def category_condition_idxs(
                 in `rdms`.
 
     Returns:
-        categories (Dict[str, List[int]]):
-            A dictionary mapping the strings in `category_names` to lists of
-            integer indices of categories within the RDMs.
+        A dictionary mapping the strings in `category_names` to lists of
+        integer indices of categories within the RDMs.
     """
     _msg_arg_category_selector = (
         "Argument category_selector must be a string specifying a "

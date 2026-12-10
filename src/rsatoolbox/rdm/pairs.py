@@ -23,7 +23,7 @@ def pairs_by_percentile(rdms: RDMs, min: float = 0, max: float = 100,
         kwargs: Pattern Descriptor value to match.
 
     Returns:
-        DataFrame: Wide form DataFrame where each row represents a pair.
+        Wide form DataFrame where each row represents a pair.
     """
     (desc, val) = list(kwargs.items())[0]
     row_mask = rdms.pattern_descriptors[desc] == val

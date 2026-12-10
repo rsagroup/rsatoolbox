@@ -35,7 +35,7 @@ def _get_searchlight_neighbors(
             voxels outside the mask boundary.
 
     Returns:
-        list: the list of volume indices that respect the
+        the list of volume indices that respect the
                 searchlight radius for the input center.
     """
     center = np.array(center)
@@ -163,7 +163,7 @@ def get_searchlight_RDMs(
         verbose: Defaults to True.
 
     Returns:
-        RDM [rsatoolbox.rdm.RDMs]: RDMs object with the RDM for each searchlight
+        RDMs object with the RDM for each searchlight
                               the RDM.rdm_descriptors['voxel_index']
                               describes the center voxel index each RDM is associated with
     """

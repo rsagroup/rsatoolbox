@@ -455,7 +455,7 @@ def _cosine_cov_weighted_slow(
             not NaN and not excluded, as returned by _comparable_vectors
 
     Returns:
-        numpy.ndarray: n_vectors1 x n_vectors2 cosine similarities, one for
+        n_vectors1 x n_vectors2 cosine similarities, one for
             each pair of a vector from vector1 and one from vector2
 
     """
@@ -501,7 +501,7 @@ def _cosine_cov_weighted(
             Defaults to all entries.
 
     Returns:
-        numpy.ndarray: n_vectors1 x n_vectors2 cosine similarities, one for
+        n_vectors1 x n_vectors2 cosine similarities, one for
             each pair of a vector from vector1 and one from vector2
 
     """
@@ -591,7 +591,7 @@ def _cosine(vector1: NDArray, vector2: NDArray) -> NDArray:
         vector2:
             second vectors (2D)
     Returns:
-        numpy.ndarray: n_vectors1 x n_vectors2 cosine similarities, one for
+        n_vectors1 x n_vectors2 cosine similarities, one for
             each pair of a vector from vector1 and one from vector2
 
     """
@@ -630,8 +630,7 @@ def _riemannian_distance(vec_G1: NDArray, vec_G2: NDArray, sigma_k: NDArray) -> 
             pattern covariance, for the differences to the first condition
 
     Returns:
-        neg_riem (float):
-            negative riemannian distance
+        negative riemannian distance
     """
     n_cond = _get_n_from_length(len(vec_G1))
     G1 = np.diag(vec_G1[0:(n_cond-1)])+squareform(vec_G1[(n_cond-1):len(vec_G1)])
@@ -673,8 +672,7 @@ def _tau_a(vector1: NDArray, vector2: NDArray) -> float:
         vector2:
             second vector
     Returns:
-        tau (float):
-            kendall-tau a
+        kendall-tau a
 
     """
     size = vector1.size
@@ -754,7 +752,7 @@ def get_v(
     (poisson_cv) when all conditions have the same rates.
 
     Returns:
-        v(sparse matrix): the estimated variance-covariance matrix of the dissimilarity estimates
+        the estimated variance-covariance matrix of the dissimilarity estimates
 
     Raises:
         ValueError: if any of these holds:
@@ -878,7 +876,7 @@ def get_v_poisson(
             units, at the price of a noisier V.
 
     Returns:
-        v (sparse matrix): n_pairs x n_pairs covariance of the distance estimates
+        n_pairs x n_pairs covariance of the distance estimates
 
     Raises:
         ValueError: if method is not a PoissonCV measure, noise is unknown, a

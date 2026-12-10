@@ -107,7 +107,7 @@ class RKMs(RMs):
         channels, unlike calc_rdm's 'euclidean' distances.
 
         Returns:
-            RDMs: one RDM per kernel matrix
+            one RDM per kernel matrix
         """
         from rsatoolbox.rdm.rdms import RDMs
         matrices = self.get_matrices()
@@ -132,7 +132,7 @@ def rkms_from_dict(rkm_dict: dict) -> RKMs:
         rkm_dict: dictionary with information
 
     Returns:
-        rkms(RKMs): the regenerated RKMs object
+        the regenerated RKMs object
     """
     return RKMs(
         values=rkm_dict["values"],

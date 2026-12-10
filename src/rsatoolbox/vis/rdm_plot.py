@@ -236,7 +236,7 @@ def _rdm_colorbar(mappable: ScalarMappable, fig: Figure, ax: Axes, title: str) -
         title: Title string for the colorbar (positioned top, left aligned).
 
     Returns:
-        matplotlib.colorbar.Colorbar: Matplotlib handle.
+        Matplotlib handle.
     """
     cb = fig.colorbar(
         mappable=mappable,
@@ -293,7 +293,7 @@ def show_rdm_panel(
             Use RGBA to specify transparency. Default is red.
 
     Returns:
-        matplotlib.image.AxesImage: Matplotlib handle.
+        Matplotlib handle.
     """
     conf = SingleRdmPlot.from_show_rdm_panel_args(
         rdms, cmap, nanmask,
@@ -387,7 +387,7 @@ def _mask_from_vector(vector: NDArray, triangles: Symmetry) -> NDArray:
     """Turn a triangular vector into a matrix mask, with given symmetry
 
     Returns:
-        NDArray: 2-D boolean matrix
+        2-D boolean matrix
     """
     mask = squareform(vector)
     if triangles == Symmetry.BOTH:
@@ -445,7 +445,7 @@ def _add_descriptor_labels(which_axis: Axis, ax: Axes, conf: MultiRdmPlot) -> li
         horizontalalignment (str): Horizontal alignment of text tick labels.
 
     Returns:
-        list: Tick label handles.
+        Tick label handles.
     """
     if which_axis == Axis.X:
         icon_method = "x_tick_label"
@@ -493,7 +493,7 @@ def _add_descriptor_text(
             the X axis.
 
     Returns:
-        list: Tick label handles.
+        Tick label handles.
     """
     # vanilla matplotlib-based
     # need to ensure the minor ticks have some length
@@ -539,7 +539,7 @@ def _add_descriptor_icons(
             margin.  The default is 0.5 - set to 0. to disable the lines.
 
     Returns:
-        list: Tick label handles.
+        Tick label handles.
     """
     # annotated labels with Icon
     n_to_fit = np.ceil(n_cond / num_pattern_groups)

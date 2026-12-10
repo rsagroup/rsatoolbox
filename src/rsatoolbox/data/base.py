@@ -97,7 +97,7 @@ class DatasetBase:
                 by the specific Dataset class
 
         Returns:
-            bool: Never returns
+            Never returns
         """
         if isinstance(other, DatasetBase):
             raise NotImplementedError()
@@ -112,7 +112,7 @@ class DatasetBase:
             NotImplementedError: raised if not implemented
 
         Returns:
-            DatasetBase: Never returns
+            Never returns
         """
         raise NotImplementedError
 
@@ -199,7 +199,7 @@ class DatasetBase:
         recreate the dataset object. Used for saving to disc
 
         Returns:
-            data_dict(dict): dictionary with dataset information
+            dictionary with dataset information
 
         """
         data_dict = {}
