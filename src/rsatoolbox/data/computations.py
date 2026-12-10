@@ -4,11 +4,16 @@
 Dataset computations
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from rsatoolbox.util.data_utils import get_unique_inverse
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+    from rsatoolbox.data.base import DatasetBase
 
 
-def average_dataset(dataset):
+def average_dataset(dataset: DatasetBase) -> NDArray:
     """
     computes the average of a dataset
 
@@ -21,7 +26,8 @@ def average_dataset(dataset):
     return np.mean(dataset.measurements, axis=0)
 
 
-def average_dataset_by(dataset, by):
+def average_dataset_by(dataset: DatasetBase, by: str) -> tuple[NDArray, NDArray, NDArray]:
+
     """
     computes the average of a dataset per value of a descriptor
 

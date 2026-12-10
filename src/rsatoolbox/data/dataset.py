@@ -7,10 +7,9 @@ Definition of RSA Dataset class and TemporalDataset
 """
 
 from __future__ import annotations
-from typing import List, Optional
+from typing import IO, TYPE_CHECKING
 from copy import deepcopy
 import numpy as np
-from numpy import ndarray
 from pandas import DataFrame
 from scipy.linalg import sqrtm
 from rsatoolbox.data.ops import merge_datasets
@@ -26,6 +25,8 @@ from rsatoolbox.util.descriptor_utils import desc_eq
 from rsatoolbox.io.hdf5 import read_dict_hdf5
 from rsatoolbox.io.pkl import read_dict_pkl
 from rsatoolbox.data.base import DatasetBase
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 class Dataset(DatasetBase):
@@ -70,7 +71,7 @@ class Dataset(DatasetBase):
             channel_descriptors=deepcopy(self.channel_descriptors)
         )
 
-    def split_obs(self, by):
+    def split_obs(self, by: str) -> list[Dataset]:
         """ Returns a list Datasets splited by obs
 
         Args:
@@ -97,7 +98,7 @@ class Dataset(DatasetBase):
             dataset_list.append(dataset)
         return dataset_list
 
-    def split_channel(self, by):
+    def split_channel(self, by: str) -> list[Dataset]:
         """ Returns a list Datasets splited by channels
 
         Args:
@@ -124,7 +125,7 @@ class Dataset(DatasetBase):
             dataset_list.append(dataset)
         return dataset_list
 
-    def subset_obs(self, by, value):
+    def subset_obs(self, by: str, value) -> Dataset:
         """ Returns a subsetted Dataset defined by certain obs value
 
         Args:
@@ -149,7 +150,7 @@ class Dataset(DatasetBase):
                           channel_descriptors=channel_descriptors)
         return dataset
 
-    def subset_channel(self, by, value):
+    def subset_channel(self, by: str, value) -> Dataset:
         """ Returns a subsetted Dataset defined by certain channel value
 
         Args:
@@ -174,7 +175,7 @@ class Dataset(DatasetBase):
                           channel_descriptors=channel_descriptors)
         return dataset
 
-    def sort_by(self, by):
+    def sort_by(self, by: str) -> None:
         """ sorts the dataset by a given observation descriptor
 
         Args:
@@ -189,11 +190,11 @@ class Dataset(DatasetBase):
         self.measurements = self.measurements[order]
         self.obs_descriptors = subset_descriptor(self.obs_descriptors, order)
 
-    def get_measurements(self):
+    def get_measurements(self) -> NDArray:
         "Getter function for measurements"
         return self.measurements.copy()
 
-    def get_measurements_tensor(self, by: str) -> tuple[ndarray, ndarray]:
+    def get_measurements_tensor(self, by: str) -> tuple[NDArray, NDArray]:
         """ Returns a tensor version of the measurements array, split by an
         observation descriptor. This procedure will keep the order of
         measurements the same as it is in the dataset.
@@ -226,13 +227,13 @@ class Dataset(DatasetBase):
         measurements_tensor = np.swapaxes(measurements_tensor, 1, 2)
         return measurements_tensor, unique_values
 
-    def _merge_obs_parts(self, parts):
+    def _merge_obs_parts(self, parts: list[Dataset]) -> Dataset:
         if parts:
             return merge_datasets(parts)
         return Dataset(self.measurements[:0], self.descriptors,
                        subset_descriptor(self.obs_descriptors, []), self.channel_descriptors)
 
-    def odd_even_split(self, obs_desc):
+    def odd_even_split(self, obs_desc: str) -> tuple[Dataset, Dataset]:
         """
         Perform a simple odd-even split on an rsatoolbox dataset. It will be
         partitioned into n different datasets, where n is the number of
@@ -262,7 +263,7 @@ class Dataset(DatasetBase):
         even_split = self._merge_obs_parts(even_list)
         return odd_split, even_split
 
-    def nested_odd_even_split(self, l1_obs_desc, l2_obs_desc):
+    def nested_odd_even_split(self, l1_obs_desc: str, l2_obs_desc: str) -> tuple[Dataset, Dataset]:
         """
         Nested version of odd_even_split, where dataset is first partitioned
         according to the l1_obs_desc and each partition is again partitioned
@@ -302,8 +303,8 @@ class Dataset(DatasetBase):
 
     @staticmethod
     def from_df(df: DataFrame,
-                channels: Optional[List] = None,
-                channel_descriptor: Optional[str] = None) -> Dataset:
+                channels: list | None = None,
+                channel_descriptor: str | None = None) -> Dataset:
         """Create a Dataset from a Pandas DataFrame
 
         Float columns are interpreted as channels, and their names stored as a
@@ -341,7 +342,7 @@ class Dataset(DatasetBase):
             channel_descriptors={channel_descriptor: channels}
         )
 
-    def to_df(self, channel_descriptor: Optional[str] = None) -> DataFrame:
+    def to_df(self, channel_descriptor: str | None = None) -> DataFrame:
         """returns a Pandas DataFrame representing this Dataset
 
         Channels, observation descriptors and Dataset descriptors make up the
@@ -366,9 +367,14 @@ class Dataset(DatasetBase):
             df[dname] = dval
         return df
 
-    def frame(self, descriptor: str, include_all_zeros: bool = True,
-              all_c_scale: Optional[float] = 1.0, noise: Optional[ndarray] = None,
-              labels: Optional[tuple] = None) -> Dataset:
+    def frame(
+            self,
+            descriptor: str,
+            include_all_zeros: bool = True,
+            all_c_scale: float | None = 1.0,
+            noise: NDArray | None = None,
+            labels: tuple | None = None,
+    ) -> Dataset:
         """Returns a copy with the frame patterns of framed RSA added
 
         Framed RSA adds two patterns to the conditions: the all-zero pattern,
@@ -472,9 +478,15 @@ class TemporalDataset(Dataset):
         dataset object
     """
 
-    def __init__(self, measurements, descriptors=None,
-                 obs_descriptors=None, channel_descriptors=None,
-                 time_descriptors=None, check_dims=True):
+    def __init__(
+            self,
+            measurements: NDArray,
+            descriptors: dict | None = None,
+            obs_descriptors: dict | None = None,
+            channel_descriptors: dict | None = None,
+            time_descriptors: dict | None = None,
+            check_dims: bool = True,
+    ):
 
         if measurements.ndim != 3:
             raise AttributeError(
@@ -520,7 +532,7 @@ class TemporalDataset(Dataset):
             ])
         return False
 
-    def __str__(self):
+    def __str__(self) -> str:
         """
         defines the output of print
         """
@@ -555,7 +567,7 @@ class TemporalDataset(Dataset):
             time_descriptors=deepcopy(self.time_descriptors)
         )
 
-    def split_obs(self, by):
+    def split_obs(self, by: str):
         """ Returns a list TemporalDataset splited by obs
 
         Args:
@@ -584,7 +596,7 @@ class TemporalDataset(Dataset):
             dataset_list.append(dataset)
         return dataset_list
 
-    def split_channel(self, by):
+    def split_channel(self, by: str):
         """ Returns a list of TemporalDataset split by channels
 
         Args:
@@ -615,7 +627,7 @@ class TemporalDataset(Dataset):
             dataset_list.append(dataset)
         return dataset_list
 
-    def split_time(self, by):
+    def split_time(self, by: str) -> list[TemporalDataset]:
         """ Returns a list TemporalDataset splited by time
 
         Args:
@@ -646,7 +658,7 @@ class TemporalDataset(Dataset):
             dataset_list.append(dataset)
         return dataset_list
 
-    def bin_time(self, by, bins):
+    def bin_time(self, by: str, bins) -> TemporalDataset:
         """ Returns an object TemporalDataset with time-binned data.
 
         Args:
@@ -691,7 +703,7 @@ class TemporalDataset(Dataset):
             time_descriptors=time_descriptors)
         return dataset
 
-    def subset_obs(self, by, value):
+    def subset_obs(self, by: str, value) -> TemporalDataset:
         """ Returns a subsetted TemporalDataset defined by certain obs value
 
         Args:
@@ -719,7 +731,7 @@ class TemporalDataset(Dataset):
             time_descriptors=time_descriptors)
         return dataset
 
-    def subset_channel(self, by, value):
+    def subset_channel(self, by: str, value) -> TemporalDataset:
         """ Returns a subsetted TemporalDataset defined by
         a certain channel descriptor value
 
@@ -749,7 +761,7 @@ class TemporalDataset(Dataset):
             time_descriptors=time_descriptors)
         return dataset
 
-    def subset_time(self, by, t_from, t_to):
+    def subset_time(self, by: str, t_from: float, t_to: float) -> TemporalDataset:
         """ Returns a subsetted TemporalDataset
         with time between t_from and t_to
 
@@ -783,7 +795,7 @@ class TemporalDataset(Dataset):
             time_descriptors=time_descriptors)
         return dataset
 
-    def sort_by(self, by):
+    def sort_by(self, by: str) -> None:
         """ sorts the dataset by a given observation descriptor
 
         Args:
@@ -798,9 +810,14 @@ class TemporalDataset(Dataset):
         self.measurements = self.measurements[order]
         self.obs_descriptors = subset_descriptor(self.obs_descriptors, order)
 
-    def frame(self, descriptor: str, include_all_zeros: bool = True,
-              all_c_scale: Optional[float] = 1.0, noise: Optional[ndarray] = None,
-              labels: Optional[tuple] = None) -> Dataset:
+    def frame(
+            self,
+            descriptor: str,
+            include_all_zeros: bool = True,
+            all_c_scale: float | None = 1.0,
+            noise: NDArray | None = None,
+            labels: tuple | None = None,
+    ) -> Dataset:
         """Not supported for data over time
 
         Raises:
@@ -832,7 +849,7 @@ class TemporalDataset(Dataset):
             channel_descriptors=chn_des
         )
 
-    def time_as_observations(self, by='time') -> Dataset:
+    def time_as_observations(self, by: str = 'time') -> Dataset:
         """Converts this to a standard Dataset "long format",
         where timepoints are represented as additional observations.
 
@@ -881,7 +898,7 @@ class TemporalDataset(Dataset):
                           channel_descriptors=channel_descriptors)
         return dataset
 
-    def to_dict(self):
+    def to_dict(self) -> dict:
         """ Generates a dictionary which contains the information to
         recreate the TemporalDataset object. Used for saving to disc
 
@@ -899,7 +916,7 @@ class TemporalDataset(Dataset):
         return data_dict
 
 
-def load_dataset(filename, file_type=None):
+def load_dataset(filename: str | IO, file_type: str | None = None) -> DatasetBase:
     """ loads a Dataset object from disc
 
     Args:
@@ -921,7 +938,7 @@ def load_dataset(filename, file_type=None):
     return dataset_from_dict(data_dict)
 
 
-def dataset_from_dict(data_dict):
+def dataset_from_dict(data_dict: dict) -> DatasetBase:
     """ regenerates a Dataset object from the dictionary representation
 
     Currently this function works for Dataset, DatasetBase,
@@ -958,7 +975,7 @@ def dataset_from_dict(data_dict):
     return data
 
 
-def _frame_labels(values: ndarray, labels: Optional[tuple]) -> tuple[ndarray, dict]:
+def _frame_labels(values: NDArray, labels: tuple | None) -> tuple[NDArray, dict]:
     """The condition labels and the labels of the frame patterns (see Dataset.frame)
 
     Returns the condition labels (integers as int64) and a dict with the labels
@@ -984,7 +1001,7 @@ def _frame_labels(values: ndarray, labels: Optional[tuple]) -> tuple[ndarray, di
     return values, dict(zip(['all_z', 'all_c'], labels))
 
 
-def _framing_combinations(obs_descriptors, cond_descriptor):
+def _framing_combinations(obs_descriptors: dict, cond_descriptor: str) -> list[tuple]:
     """Returns the combinations of the non-condition obs_descriptors that occur in the data, in order of
     first appearance, as a list of tuples (one value per non-condition descriptor). Only observed
     combinations are used, so no framing pattern is created for e.g. a run/fold pair that does not exist.
@@ -1001,7 +1018,8 @@ def _hashable(value):
     return tuple(_hashable(v) for v in value) if isinstance(value, list) else value
 
 
-def _all_c_value(patterns, noise, all_c_scale):
+def _all_c_value(patterns: NDArray, noise: NDArray, all_c_scale: float) -> float:
+
     """Value c of the all-c pattern: its whitened norm is all_c_scale times the mean whitened norm of
     the condition patterns."""
     noise_sqrt = np.real(sqrtm(noise))

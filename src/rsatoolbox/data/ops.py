@@ -1,7 +1,7 @@
 """Operations on multiple Datasets
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Union, List, Set, overload
+from typing import TYPE_CHECKING, overload
 from copy import deepcopy
 from warnings import warn
 try:
@@ -11,22 +11,23 @@ except ImportError:
 from numpy import concatenate, repeat
 import rsatoolbox
 if TYPE_CHECKING:
-    DESC_LEVEL = Union[Literal['obs'], Literal['set']]
+    DESC_LEVEL = Literal['obs', 'set']
     from rsatoolbox.data.dataset import Dataset, TemporalDataset
 
 
 @overload
-def merge_datasets(sets: List[TemporalDataset]) -> TemporalDataset:
+def merge_datasets(sets: list[TemporalDataset]) -> TemporalDataset:
     ...
 
 
 @overload
-def merge_datasets(sets: List[Dataset]) -> Dataset:
+def merge_datasets(sets: list[Dataset]) -> Dataset:
     ...
 
 
-def merge_datasets(sets: Union[List[Dataset], List[TemporalDataset]]
-                   ) -> Union[Dataset, TemporalDataset]:
+def merge_datasets(
+        sets: list[Dataset] | list[TemporalDataset],
+) -> Dataset | TemporalDataset:
     """Concatenate measurements to create one Dataset of the same type
 
     Only descriptors that exist on all subsets are assigned to the merged
@@ -86,8 +87,9 @@ def merge_datasets(sets: Union[List[Dataset], List[TemporalDataset]]
 
 
 def _shared_descriptors(
-        datasets: Union[List[Dataset], List[TemporalDataset]],
-        level: DESC_LEVEL = 'set') -> Set[str]:
+        datasets: list[Dataset] | list[TemporalDataset],
+        level: DESC_LEVEL = 'set') -> set[str]:
+
     """Find descriptors that all datasets have in common
     """
     if level == 'set':

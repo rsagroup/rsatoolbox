@@ -9,11 +9,13 @@ See demo_component_projection.ipynb
 @author: snormanhaignere
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 import sklearn.decomposition
-from numpy.typing import NDArray
-from typing import Optional
 from .dataset import Dataset, DatasetBase
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 class Components:
@@ -30,7 +32,7 @@ class Components:
         W: [component x channel]
     '''
 
-    def __init__(self, R: Optional[NDArray] = None, W: Optional[NDArray] = None):
+    def __init__(self, R: NDArray | None = None, W: NDArray | None = None):
         '''Constructs the core component object.
 
         When called with no arguments, R and W are simply set to None.
@@ -91,7 +93,7 @@ class Components:
             obs_descriptors=self.obs_descriptors,
             channel_descriptors=self.channel_descriptors)
 
-    def pca(self, measurements, n_components=None) -> None:
+    def pca(self, measurements, n_components: int | None = None) -> None:
         '''PCA decomposition of data matrix.
 
         Decomposition is computed using SVD:
@@ -120,7 +122,12 @@ class Components:
         self.W = np.expand_dims(s, axis=1) * Vh
         self._select_top_components(n_components)
 
-    def fastica(self, measurements, n_components=None, method_params=None) -> None:
+    def fastica(
+            self,
+            measurements,
+            n_components: int | None = None,
+            method_params: dict | None = None,
+    ) -> None:
         '''Decomposition computed using FastICA.
 
         Returns decomposition with maximally independent weights,
@@ -165,7 +172,8 @@ class Components:
         self.R = ica.mixing_
         self.W = np.matmul(np.linalg.pinv(self.R), measurements)
 
-    def _select_top_components(self, n_components=None) -> None:
+    def _select_top_components(self, n_components: int | None = None) -> None:
+
         if self.R is None or self.W is None:
             return
         if n_components is not None:

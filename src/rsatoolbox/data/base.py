@@ -1,12 +1,14 @@
 """Base class for Dataset
 """
 from __future__ import annotations
+from typing import IO
 from rsatoolbox.util.descriptor_utils import check_descriptor_length_error
 from rsatoolbox.util.descriptor_utils import format_descriptor
 from rsatoolbox.util.descriptor_utils import parse_input_descriptor
 from rsatoolbox.io.hdf5 import write_dict_hdf5
 from rsatoolbox.io.pkl import write_dict_pkl
 from rsatoolbox.util.file_io import remove_file
+
 
 
 class DatasetBase:
@@ -28,9 +30,14 @@ class DatasetBase:
         dataset object
     """
 
-    def __init__(self, measurements, descriptors=None,
-                 obs_descriptors=None, channel_descriptors=None,
-                 check_dims=True):
+    def __init__(
+            self,
+            measurements,
+            descriptors: dict | None = None,
+            obs_descriptors: dict | None = None,
+            channel_descriptors: dict | None = None,
+            check_dims: bool = True,
+    ):
         if measurements.ndim != 2:
             raise AttributeError(
                 "measurements must be in dimension n_obs x n_channel")
@@ -49,7 +56,7 @@ class DatasetBase:
         self.obs_descriptors = parse_input_descriptor(obs_descriptors)
         self.channel_descriptors = parse_input_descriptor(channel_descriptors)
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """
         defines string which is printed for the object
         """
@@ -60,7 +67,7 @@ class DatasetBase:
                 f'channel_descriptors = \n{self.channel_descriptors}\n'
                 )
 
-    def __str__(self):
+    def __str__(self) -> str:
         """
         defines the output of print
         """
@@ -109,7 +116,7 @@ class DatasetBase:
         """
         raise NotImplementedError
 
-    def split_obs(self, by):
+    def split_obs(self, by: str):
         """ Returns a list Datasets split by obs
 
         Args:
@@ -122,7 +129,7 @@ class DatasetBase:
         raise NotImplementedError(
             "split_obs function not implemented in used Dataset class!")
 
-    def split_channel(self, by):
+    def split_channel(self, by: str):
         """ Returns a list Datasets split by channels
 
         Args:
@@ -135,7 +142,7 @@ class DatasetBase:
         raise NotImplementedError(
             "split_channel function not implemented in used Dataset class!")
 
-    def subset_obs(self, by, value):
+    def subset_obs(self, by: str, value) -> DatasetBase:
         """ Returns a subsetted Dataset defined by certain obs value
 
         Args:
@@ -151,7 +158,7 @@ class DatasetBase:
         raise NotImplementedError(
             "subset_obs function not implemented in used Dataset class!")
 
-    def subset_channel(self, by, value):
+    def subset_channel(self, by: str, value) -> DatasetBase:
         """ Returns a subsetted Dataset defined by certain channel value
 
         Args:
@@ -167,7 +174,7 @@ class DatasetBase:
         raise NotImplementedError(
             "subset_channel function not implemented in used Dataset class!")
 
-    def save(self, filename, file_type='hdf5', overwrite=False):
+    def save(self, filename: str | IO, file_type: str = 'hdf5', overwrite: bool = False) -> None:
         """ Saves the dataset object to a file
 
         Args:
@@ -187,7 +194,8 @@ class DatasetBase:
         elif file_type == 'pkl':
             write_dict_pkl(filename, data_dict)
 
-    def to_dict(self):
+    def to_dict(self) -> dict:
+
         """ Generates a dictionary which contains the information to
         recreate the dataset object. Used for saving to disc
 
