@@ -4,13 +4,17 @@
 generation of crossvalidation splits
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 from copy import deepcopy
 import numpy as np
 from rsatoolbox.util.rdm_utils import add_pattern_index
 from rsatoolbox.util.inference_util import default_k_pattern, default_k_rdm
+if TYPE_CHECKING:
+    from rsatoolbox.rdm import RDMs
 
 
-def sets_leave_one_out_pattern(rdms, pattern_descriptor):
+def sets_leave_one_out_pattern(rdms: RDMs, pattern_descriptor: str) -> tuple[list, list, list]:
     """ generates training and test set combinations by leaving one level
     of pattern_descriptor out as a test set.
     This is only sensible if pattern_descriptor already defines larger groups!
@@ -48,7 +52,10 @@ def sets_leave_one_out_pattern(rdms, pattern_descriptor):
     return train_set, test_set, ceil_set
 
 
-def sets_leave_one_out_rdm(rdms, rdm_descriptor='index'):
+def sets_leave_one_out_rdm(
+        rdms: RDMs,
+        rdm_descriptor: str = 'index',
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by leaving one level
     of rdm_descriptor out as a test set.\
 
@@ -85,8 +92,14 @@ def sets_leave_one_out_rdm(rdms, rdm_descriptor='index'):
     return train_set, test_set, ceil_set
 
 
-def sets_k_fold(rdms, k_rdm=None, k_pattern=None, random=True,
-                pattern_descriptor='index', rdm_descriptor='index'):
+def sets_k_fold(
+        rdms: RDMs,
+        k_rdm: int | None = None,
+        k_pattern: int | None = None,
+        random: bool = True,
+        pattern_descriptor: str = 'index',
+        rdm_descriptor: str = 'index',
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by splitting into k
     similar sized groups. This version splits both over rdms and over patterns
     resulting in k_rdm * k_pattern (training, test) pairs.
@@ -154,7 +167,12 @@ def sets_k_fold(rdms, k_rdm=None, k_pattern=None, random=True,
     return train_set, test_set, ceil_set
 
 
-def sets_k_fold_rdm(rdms, k_rdm=None, random=True, rdm_descriptor='index'):
+def sets_k_fold_rdm(
+        rdms: RDMs,
+        k_rdm: int | None = None,
+        random: bool = True,
+        rdm_descriptor: str = 'index',
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by splitting into k
     similar sized groups. This version splits both over rdms and over patterns
     resulting in k_rdm * k_pattern (training, test) pairs.
@@ -201,8 +219,12 @@ def sets_k_fold_rdm(rdms, k_rdm=None, random=True, rdm_descriptor='index'):
     return train_set, test_set, ceil_set
 
 
-def sets_k_fold_pattern(rdms, pattern_descriptor='index',
-                        k=None, random=False):
+def sets_k_fold_pattern(
+        rdms: RDMs,
+        pattern_descriptor: str = 'index',
+        k: int | None = None,
+        random: bool = False,
+):
     """ generates training and test set combinations by splitting into k
     similar sized groups. This version splits in the given order or
     randomizes the order. For k=1 training and test_set are whole dataset,
@@ -260,7 +282,12 @@ def sets_k_fold_pattern(rdms, pattern_descriptor='index',
     return train_set, test_set, ceil_set
 
 
-def sets_of_k_rdm(rdms, rdm_descriptor='index', k=5, random=False):
+def sets_of_k_rdm(
+        rdms: RDMs,
+        rdm_descriptor: str = 'index',
+        k: int = 5,
+        random: bool = False,
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by splitting into
     groups of k. This version splits in the given order or
     randomizes the order. If the number of patterns is not divisible by k
@@ -287,7 +314,12 @@ def sets_of_k_rdm(rdms, rdm_descriptor='index', k=5, random=False):
                            k=n_groups, random=random)
 
 
-def sets_of_k_pattern(rdms, pattern_descriptor=None, k=5, random=False):
+def sets_of_k_pattern(
+        rdms: RDMs,
+        pattern_descriptor: str | None = None,
+        k: int = 5,
+        random: bool = False,
+):
     """ generates training and test set combinations by splitting into
     groups of k. This version splits in the given order or
     randomizes the order. If the number of patterns is not divisible by k
@@ -313,8 +345,14 @@ def sets_of_k_pattern(rdms, pattern_descriptor=None, k=5, random=False):
                                k=n_groups, random=random)
 
 
-def sets_random(rdms, n_rdm=None, n_pattern=None, n_cv=2,
-                pattern_descriptor='index', rdm_descriptor='index'):
+def sets_random(
+        rdms: RDMs,
+        n_rdm: int | None = None,
+        n_pattern: int | None = None,
+        n_cv: int = 2,
+        pattern_descriptor: str = 'index',
+        rdm_descriptor: str = 'index',
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by selecting random
     test sets of n_rdm RDMs and n_pattern patterns and using the rest of
     the data as the training set.

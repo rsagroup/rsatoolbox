@@ -4,14 +4,23 @@
 calculation of noise ceilings
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from rsatoolbox.util.inference_util import pool_rdm
 from rsatoolbox.rdm import compare
 from .crossvalsets import sets_leave_one_out_rdm
+if TYPE_CHECKING:
+    from rsatoolbox.rdm import RDMs
 
 
-def cv_noise_ceiling(rdms, ceil_set, test_set, method='cosine',
-                     pattern_descriptor='index'):
+def cv_noise_ceiling(
+        rdms: RDMs,
+        ceil_set: list,
+        test_set: list,
+        method: str = 'cosine',
+        pattern_descriptor: str = 'index',
+):
     """ calculates the noise ceiling for crossvalidation.
     The upper bound is calculated by pooling all rdms for the appropriate
     patterns in the testsets.
@@ -51,7 +60,7 @@ def cv_noise_ceiling(rdms, ceil_set, test_set, method='cosine',
     return noise_min, noise_max
 
 
-def boot_noise_ceiling(rdms, method='cosine', rdm_descriptor='index'):
+def boot_noise_ceiling(rdms: RDMs, method: str = 'cosine', rdm_descriptor: str = 'index'):
     """ calculates a noise ceiling by leave one out & full set
 
     Args:

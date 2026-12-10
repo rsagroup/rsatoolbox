@@ -4,6 +4,8 @@
 Result object definition
 """
 
+from __future__ import annotations
+from typing import IO, TYPE_CHECKING
 import numpy as np
 import scipy.stats
 import rsatoolbox.model
@@ -12,6 +14,8 @@ from rsatoolbox.io.pkl import read_dict_pkl, write_dict_pkl
 from rsatoolbox.util.file_io import remove_file
 from rsatoolbox.util.inference_util import extract_variances
 from rsatoolbox.util.inference_util import all_tests, pair_tests, nc_tests, zero_tests
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
 class Result:
@@ -39,8 +43,19 @@ class Result:
 
     """
 
-    def __init__(self, models, evaluations, method, cv_method, noise_ceiling,
-                 variances=None, dof=1, fitter=None, n_rdm=None, n_pattern=None):
+    def __init__(
+            self,
+            models,
+            evaluations: NDArray,
+            method: str,
+            cv_method: str,
+            noise_ceiling,
+            variances: NDArray | None = None,
+            dof: int = 1,
+            fitter=None,
+            n_rdm: int | None = None,
+            n_pattern: int | None = None,
+    ):
         if isinstance(models, rsatoolbox.model.Model):
             models = [models]
         assert len(models) == evaluations.shape[1], 'evaluations shape does' \
@@ -71,7 +86,7 @@ class Result:
             self.diff_var = None
             self.noise_ceil_var = None
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         """ defines string which is printed for the object
         """
         return (f'rsatoolbox.inference.Result\n'
@@ -79,12 +94,12 @@ class Result:
                 f'evaluated using {self.cv_method} of {self.method}'
                 )
 
-    def __str__(self):
+    def __str__(self) -> str:
         """ defines the output of print
         """
         return self.summary()
 
-    def summary(self, test_type='t-test'):
+    def summary(self, test_type: str = 't-test') -> str:
         """
         Human readable summary of the results
 
@@ -138,7 +153,7 @@ class Result:
             summary += 'p-values are based on ranksum tests'
         return summary
 
-    def save(self, filename, file_type='hdf5', overwrite=False):
+    def save(self, filename: str | IO, file_type: str = 'hdf5', overwrite: bool = False) -> None:
         """ saves the results into a file.
 
         Args:
@@ -158,7 +173,7 @@ class Result:
         elif file_type == 'pkl':
             write_dict_pkl(filename, result_dict)
 
-    def to_dict(self):
+    def to_dict(self) -> dict:
         """ Converts the RDMs object into a dict, which can be used for saving
 
         Returns:
@@ -181,7 +196,7 @@ class Result:
             result_dict['models'][key] = self.models[i_model].to_dict()
         return result_dict
 
-    def test_all(self, test_type='t-test'):
+    def test_all(self, test_type: str = 't-test') -> tuple[NDArray, NDArray, NDArray]:
         """ returns all p-values: p_pairwise, p_zero & p_noise
 
         Args:
@@ -195,20 +210,20 @@ class Result:
             noise_ceil_var=self.noise_ceil_var, dof=self.dof)
         return p_pairwise, p_zero, p_noise
 
-    def test_pairwise(self, test_type='t-test'):
+    def test_pairwise(self, test_type: str = 't-test') -> NDArray:
         """returns the pairwise test p-values """
         return pair_tests(self.evaluations, test_type, self.diff_var, self.dof)
 
-    def test_zero(self, test_type='t-test'):
+    def test_zero(self, test_type: str = 't-test') -> NDArray:
         """returns the p-values for the tests against 0 """
         return zero_tests(self.evaluations, test_type, self.model_var, self.dof)
 
-    def test_noise(self, test_type='t-test'):
+    def test_noise(self, test_type: str = 't-test') -> NDArray:
         """returns the p-values for the tests against the noise ceiling"""
         return nc_tests(self.evaluations, self.noise_ceiling,
                         test_type, self.noise_ceil_var, self.dof)
 
-    def get_means(self):
+    def get_means(self) -> NDArray:
         """ returns the mean evaluations per model """
         if self.cv_method == 'fixed':
             perf = np.mean(self.evaluations, axis=0)
@@ -224,13 +239,13 @@ class Result:
             perf = np.mean(perf, axis=0)
         return perf
 
-    def get_sem(self):
+    def get_sem(self) -> NDArray | None:
         """ returns the SEM of the evaluation per model """
         if self.model_var is None:
             return None
         return np.sqrt(np.maximum(self.model_var, 0))
 
-    def get_ci(self, ci_percent, test_type='t-test'):
+    def get_ci(self, ci_percent: float, test_type: str = 't-test'):
         """ returns confidence intervals for the evaluations"""
         prop_cut = (1 - ci_percent) / 2
         if test_type == 'bootstrap':
@@ -252,7 +267,11 @@ class Result:
                   means - std_eval * tdist.ppf(prop_cut, self.dof)]
         return ci
 
-    def get_errorbars(self, eb_type='sem', test_type='t-test'):
+    def get_errorbars(
+            self,
+            eb_type: str = 'sem',
+            test_type: str = 't-test',
+    ):
         """ returns errorbars for the model evaluations"""
         if eb_type.lower() == 'sem':
             errorbar_low = self.get_sem()
@@ -277,12 +296,12 @@ class Result:
         """ returns the variance of the evaluation per model """
         return self.model_var
 
-    def get_noise_ceil(self):
+    def get_noise_ceil(self) -> NDArray:
         """ returns the noise ceiling for the model evaluations """
         return self.noise_ceiling
 
 
-def load_results(filename, file_type=None):
+def load_results(filename: str | IO, file_type: str | None = None) -> Result:
     """ loads a Result object from disc
 
     Args:
@@ -304,7 +323,7 @@ def load_results(filename, file_type=None):
     return result_from_dict(data_dict)
 
 
-def result_from_dict(result_dict):
+def result_from_dict(result_dict: dict) -> Result:
     """ recreate Results object from dictionary
 
     Args:

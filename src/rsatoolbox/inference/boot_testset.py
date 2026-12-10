@@ -6,16 +6,30 @@ variants of taking a bootstrap sample and taking the unsampled patterns as
 a testset
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from rsatoolbox.util.inference_util import input_check_model
 from .bootstrap import bootstrap_sample
 from .bootstrap import bootstrap_sample_rdm
 from .bootstrap import bootstrap_sample_pattern
 from .evaluate import crossval
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from numpy.typing import NDArray
+    from rsatoolbox.model import Model
+    from rsatoolbox.rdm import RDMs
 
 
-def bootstrap_testset(models, data, method='cosine', fitter=None, N=1000,
-                      pattern_descriptor=None, rdm_descriptor=None):
+def bootstrap_testset(
+        models: Model | list[Model],
+        data: RDMs,
+        method: str = 'cosine',
+        fitter: Callable | list[Callable] | None = None,
+        N: int = 1000,
+        pattern_descriptor: str | None = None,
+        rdm_descriptor: str | None = None,
+) -> tuple[NDArray, NDArray, NDArray]:
     """takes a bootstrap sample and evaluates on the rdms and patterns not
     sampled
     also returns the size of each test_set to allow later weighting
@@ -70,8 +84,14 @@ def bootstrap_testset(models, data, method='cosine', fitter=None, N=1000,
     return evaluations, n_rdm, n_pattern
 
 
-def bootstrap_testset_pattern(models, data, method='cosine', fitter=None,
-                              N=1000, pattern_descriptor=None):
+def bootstrap_testset_pattern(
+        models: Model | list[Model],
+        data: RDMs,
+        method: str = 'cosine',
+        fitter: Callable | list[Callable] | None = None,
+        N: int = 1000,
+        pattern_descriptor: str | None = None,
+) -> tuple[NDArray, NDArray]:
     """takes a bootstrap sample and evaluates on the patterns not
     sampled
     also returns the size of each test_set to allow later weighting
@@ -114,8 +134,14 @@ def bootstrap_testset_pattern(models, data, method='cosine', fitter=None,
     return evaluations, n_pattern
 
 
-def bootstrap_testset_rdm(models, data, method='cosine', fitter=None, N=1000,
-                          rdm_descriptor=None):
+def bootstrap_testset_rdm(
+        models: Model | list[Model],
+        data: RDMs,
+        method: str = 'cosine',
+        fitter: Callable | list[Callable] | None = None,
+        N: int = 1000,
+        rdm_descriptor: str | None = None,
+) -> tuple[NDArray, NDArray]:
     """takes a bootstrap sample and evaluates on the patterns not
     sampled
     also returns the size of each test_set to allow later weighting

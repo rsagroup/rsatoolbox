@@ -4,7 +4,7 @@
 evaluate model performance
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, List, Optional
+from typing import TYPE_CHECKING
 import numpy as np
 import tqdm
 from rsatoolbox.rdm import compare
@@ -26,10 +26,10 @@ if TYPE_CHECKING:
 
 
 def eval_dual_bootstrap(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
     method: str = "cosine",
-    fitter: Optional[Callable] = None,
+    fitter: Callable | None = None,
     k_pattern: int = 1,
     k_rdm: int = 1,
     N: int = 1000,
@@ -217,9 +217,9 @@ def eval_dual_bootstrap(
 
 
 def eval_fixed(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
-    theta: Optional[List[NDArray]] = None,
+    theta: list[NDArray] | None = None,
     method: str = "cosine",
     verbose: int = 0,
 ) -> Result:
@@ -266,9 +266,9 @@ def eval_fixed(
 
 
 def eval_bootstrap(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
-    theta: Optional[List[NDArray]] = None,
+    theta: list[NDArray] | None = None,
     method: str = "cosine",
     N: int = 1000,
     pattern_descriptor: str = "index",
@@ -343,9 +343,9 @@ def eval_bootstrap(
 
 
 def eval_bootstrap_pattern(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
-    theta: Optional[List[NDArray]] = None,
+    theta: list[NDArray] | None = None,
     method: str = "cosine",
     N: int = 1000,
     pattern_descriptor: str = "index",
@@ -420,9 +420,9 @@ def eval_bootstrap_pattern(
 
 
 def eval_bootstrap_rdm(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
-    theta: Optional[List[NDArray]] = None,
+    theta: list[NDArray] | None = None,
     method: str = "cosine",
     N: int = 1000,
     rdm_descriptor: str = "index",
@@ -489,13 +489,13 @@ def eval_bootstrap_rdm(
 
 
 def crossval(
-    models: List[Model],
+    models: Model | list[Model],
     rdms: RDMs,
-    train_set: List[Tuple[RDMs, NDArray]],
-    test_set: List[Tuple[RDMs, NDArray]],
-    ceil_set: Optional[List[Tuple[RDMs, NDArray]]] = None,
+    train_set: list[tuple[RDMs, NDArray]],
+    test_set: list[tuple[RDMs, NDArray]],
+    ceil_set: list[tuple[RDMs, NDArray]] | None = None,
     method: str = "cosine",
-    fitter: Optional[List[Callable]] = None,
+    fitter: list[Callable] | None = None,
     pattern_descriptor: str = "index",
     calc_noise_ceil: bool = True,
 ) -> Result:
@@ -564,12 +564,12 @@ def crossval(
 
 
 def bootstrap_crossval(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
     method: str = "cosine",
-    fitter: Optional[Callable] = None,
-    k_pattern: Optional[int] = None,
-    k_rdm: Optional[int] = None,
+    fitter: Callable | None = None,
+    k_pattern: int | None = None,
+    k_rdm: int | None = None,
     N: int = 1000,
     n_cv: int = 2,
     pattern_descriptor: str = "index",
@@ -747,12 +747,12 @@ def bootstrap_crossval(
 
 
 def eval_dual_bootstrap_random(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
     method: str = "cosine",
-    fitter: Optional[List[Callable]] = None,
-    n_pattern: Optional[int] = None,
-    n_rdm: Optional[int] = None,
+    fitter: list[Callable] | None = None,
+    n_pattern: int | None = None,
+    n_rdm: int | None = None,
     N: int = 1000,
     n_cv: int = 2,
     pattern_descriptor: str = "index",
@@ -911,7 +911,7 @@ def eval_dual_bootstrap_random(
     return result
 
 
-def _concat_sampling(sample1, sample2):
+def _concat_sampling(sample1, sample2) -> list:
     """computes an index vector for the sequential sampling with sample1
     and sample2
     """
@@ -921,13 +921,13 @@ def _concat_sampling(sample1, sample2):
 
 def _internal_cv(
     models,
-    sample,
-    pattern_descriptor,
-    rdm_descriptor,
+    sample: RDMs,
+    pattern_descriptor: str,
+    rdm_descriptor: str,
     pattern_idx,
     k_pattern,
     k_rdm,
-    method,
+    method: str,
     fitter,
 ):
     """runs a crossvalidation for use in bootstrap"""
