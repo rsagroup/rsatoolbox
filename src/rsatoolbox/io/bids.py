@@ -5,7 +5,7 @@ from glob import glob
 import json
 import os
 from os.path import join, isdir, relpath, normpath, basename
-from typing import TYPE_CHECKING, List, Optional, Dict, Any
+from typing import TYPE_CHECKING, Any
 from rsatoolbox.io.optional import import_nibabel
 import pandas
 if TYPE_CHECKING:
@@ -15,15 +15,15 @@ if TYPE_CHECKING:
 
 class BidsFile:
 
-    _meta: Optional[BidsJsonFile]
-    sub: Optional[str]
-    ses: Optional[str]
-    run: Optional[str]
-    task: Optional[str]
-    space: Optional[str]
-    modality: Optional[str]
-    derivative: Optional[str]
-    desc: Optional[str]
+    _meta: BidsJsonFile | None
+    sub: str | None
+    ses: str | None
+    run: str | None
+    task: str | None
+    space: str | None
+    modality: str | None
+    derivative: str | None
+    desc: str | None
     suffix: str
     ext: str
 
@@ -33,7 +33,7 @@ class BidsFile:
         self._meta = None
         self._deconstruct()
 
-    def _deconstruct(self):
+    def _deconstruct(self) -> None:
         parts = normpath(self.relpath).split(os.sep)
         fname = basename(self.relpath)
         if parts[0] == 'derivatives':
@@ -56,7 +56,7 @@ class BidsFile:
         self.suffix = suffix_ext.split('.')[0]
         self.ext = '.'.join(suffix_ext.split('.')[1:])
 
-    def _findEntity(self, entity: str, in_fname: str) -> Optional[str]:
+    def _findEntity(self, entity: str, in_fname: str) -> str | None:
         in_fname.split('_')
         for ent_seg in in_fname.split('_'):
             if ent_seg.startswith(f'{entity}-'):
@@ -66,7 +66,7 @@ class BidsFile:
     def fpath(self) -> str:
         return self.layout.abs_path(self)
 
-    def get_meta(self) -> Dict[str, Any]:
+    def get_meta(self) -> dict[str, Any]:
         if self._meta is None:
             self._meta = self.layout.find_meta_for(self)
         return self._meta.get_data()
@@ -83,13 +83,13 @@ class BidsTableFile(BidsFile):
 
 class BidsJsonFile(BidsFile):
 
-    _data: Optional[Dict]
+    _data: dict | None
 
     def __init__(self, relpath: str, layout: BidsLayout) -> None:
         super().__init__(relpath, layout)
         self._data = None
 
-    def get_data(self) -> Dict:
+    def get_data(self) -> dict:
         if self._data is None:
             with open(self.fpath) as fhandle:
                 self._data = json.load(fhandle)
@@ -118,18 +118,18 @@ class BidsMriFile(BidsFile):
 class BidsLayout:
 
     _path: str
-    _nibabel: Optional[Any]
+    _nibabel: Any | None
 
-    def __init__(self, path: str, nibabel: Optional[Any] = None):
+    def __init__(self, path: str, nibabel: Any | None = None):
         self._path = path
         self._nibabel = nibabel
 
     def abs_path(self, file: BidsFile) -> str:
         return join(self._path, file.relpath)
 
-    def _replace(self, base: BidsFile, replace_entities: Dict) -> str:
+    def _replace(self, base: BidsFile, replace_entities: dict) -> str:
 
-        def replace_or_inherit(base: BidsFile, entity: str) -> Optional[str]:
+        def replace_or_inherit(base: BidsFile, entity: str) -> str | None:
             if entity in replace_entities:
                 return replace_entities[entity]
             return getattr(base, entity)
@@ -204,8 +204,8 @@ class BidsLayout:
                 self,
                 derivative: str,
                 desc: str,
-                tasks: Optional[List[str]] = None
-            ) -> List[BidsMriFile]:
+                tasks: list[str] | None = None
+            ) -> list[BidsMriFile]:
         deriv_dir = join(self._path, 'derivatives', derivative)
         if not isdir(deriv_dir):
             raise ValueError(f'Derivative directory not found: {deriv_dir}')

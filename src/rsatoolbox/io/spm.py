@@ -10,7 +10,7 @@ spm.get_info_from_spm_mat()
 ```
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, Dict
+from typing import TYPE_CHECKING
 from os.path import normpath, dirname
 import numpy as np
 from scipy.io import loadmat
@@ -82,7 +82,7 @@ class SpmGlm:
         c = norm_fpath.find('func')
         return base_path + '/' + norm_fpath[c:]
 
-    def get_betas(self, mask: Nifti1Image | NDArray | str) -> Tuple[NDArray, NDArray, Dict]:
+    def get_betas(self, mask: Nifti1Image | NDArray | str) -> tuple[NDArray, NDArray, dict]:
         """
         Samples the beta images of an estimated SPM GLM at the mask locations
         also returns the ResMS values, and the obseration descriptors (run and condition) name
@@ -110,7 +110,7 @@ class SpmGlm:
         info = {'reg_name': self.beta_names[indx], 'run_number': self.run_number[indx]}
         return data[:-1, :], data[-1, :], info
 
-    def get_residuals(self, mask: Nifti1Image | NDArray | str) -> Tuple[NDArray, NDArray, Dict]:
+    def get_residuals(self, mask: Nifti1Image | NDArray | str) -> tuple[NDArray, NDArray, dict]:
         """
         Collects 3d images of a range of GLM residuals
         (typical SPM GLM results) and corresponding metadata

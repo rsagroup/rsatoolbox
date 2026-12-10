@@ -8,7 +8,7 @@ For information on available file types see the meadows
 """
 from __future__ import annotations
 from os.path import basename
-from typing import TYPE_CHECKING, Dict, Union, Tuple, List
+from typing import TYPE_CHECKING
 import json
 import warnings
 from rsatoolbox.io.petnames import PETNAMES
@@ -17,8 +17,8 @@ from scipy.io import loadmat
 from rsatoolbox.rdm.rdms import RDMs
 if TYPE_CHECKING:
     from numpy.typing import NDArray
-    InfoDict = Dict[str, Union[str, int]]
-    RdmsComps = Tuple[NDArray, List[str], List[str], List[str], List[int]]
+    InfoDict = dict[str, str | int]
+    RdmsComps = tuple[NDArray, list[str], list[str], list[str], list[int]]
 
 
 def load_rdms(fpath: str, sort: bool=True) -> RDMs:

@@ -2,7 +2,7 @@
 """
 from __future__ import annotations
 from os.path import relpath, join
-from typing import TYPE_CHECKING, List, Dict, Optional, Tuple
+from typing import TYPE_CHECKING, Any
 import numpy
 from scipy.interpolate import pchip
 from rsatoolbox.io.bids import BidsLayout
@@ -15,7 +15,7 @@ if TYPE_CHECKING:
 
 def find_fmriprep_runs(
         bids_root_path: str,
-        tasks: Optional[List[str]] = None) -> List[FmriprepRun]:
+        tasks: list[str] | None = None) -> list[FmriprepRun]:
     """Find all sub/ses/task/run entries for which there is a preproc_bold file
     """
     bids = BidsLayout(bids_root_path)
@@ -34,38 +34,38 @@ class FmriprepRun:
     boldFile: BidsMriFile
 
     @property
-    def run(self):
+    def run(self) -> str | None:
         return self.boldFile.run
 
     @property
-    def sub(self):
+    def sub(self) -> str | None:
         return self.boldFile.sub
 
     @property
-    def ses(self):
+    def ses(self) -> str | None:
         return self.boldFile.ses
 
     def __init__(self, boldFile: BidsMriFile) -> None:
         self.boldFile = boldFile
 
-    def get_data(self, masked: bool = False):
+    def get_data(self, masked: bool = False) -> NDArray:
         data = self.boldFile.get_data()
         if masked:
             return data[self.get_mask(), :]
         else:
             return data.reshape([-1, data.shape[-1]])
 
-    def get_events(self):
+    def get_events(self) -> DataFrame:
         return self.boldFile.get_events()
 
-    def get_meta(self):
+    def get_meta(self) -> dict[str, Any]:
         return self.boldFile.get_meta()
 
     def get_mask(self) -> NDArray:
         mask_file = self.boldFile.get_mri_sibling(desc='brain', suffix='mask')
         return mask_file.get_data().astype(bool)
 
-    def get_confounds(self, cf_names: Optional[List[str]] = None) -> DataFrame:
+    def get_confounds(self, cf_names: list[str] | None = None) -> DataFrame:
         """_summary_
 
         Returns:
@@ -79,12 +79,12 @@ class FmriprepRun:
         df = confounds_file.get_frame()
         return df[cf_names]
 
-    def get_parcellation(self):
+    def get_parcellation(self) -> NDArray:
         parc_file = self.boldFile.get_mri_sibling(
             desc='aparcaseg', suffix='dseg')
         return parc_file.get_data().astype(int)
 
-    def get_parcellation_labels(self):
+    def get_parcellation_labels(self) -> DataFrame:
         parc_file = self.boldFile.get_mri_sibling(
             desc='aparcaseg', suffix='dseg')
         return parc_file.get_key().get_frame().set_index('index')
@@ -93,7 +93,7 @@ class FmriprepRun:
         self,
         collapse_by_trial_type: bool = False,
         masked: bool = False
-    ) -> Dict:
+    ) -> dict:
         """Get dictionary of dataset, observation and
         channel- level descriptors
 
@@ -109,7 +109,7 @@ class FmriprepRun:
             channel_descriptors=self.get_channel_descriptors(masked)
         )
 
-    def get_dataset_descriptors(self) -> Dict:
+    def get_dataset_descriptors(self) -> dict:
         ds_descs = dict()
         ds_descs['sub'] = self.boldFile.sub
         if self.boldFile.ses:
@@ -122,7 +122,7 @@ class FmriprepRun:
 
     def get_obs_descriptors(
             self, collapse_by_trial_type: bool = False
-    ) -> Dict:
+    ) -> dict:
         obs_descs = dict()
         trial_type = self.boldFile.get_events()['trial_type']
         if collapse_by_trial_type:
@@ -131,7 +131,7 @@ class FmriprepRun:
             obs_descs['trial_type'] = trial_type.values
         return obs_descs
 
-    def get_channel_descriptors(self, masked: bool = False) -> Dict:
+    def get_channel_descriptors(self, masked: bool = False) -> dict:
         parc_ix_3d = self.get_parcellation()
         if masked:
             parc_ix = parc_ix_3d[self.get_mask()]
@@ -151,8 +151,8 @@ def make_design_matrix(
         events: DataFrame,
         tr: float,
         n_vols: int,
-        confounds: Optional[DataFrame]
-) -> Tuple[NDArray, NDArray, int]:
+        confounds: DataFrame | None
+) -> tuple[NDArray, NDArray, int]:
     """Create a matrix of HRF-convolved predictors from BIDS events
 
     Args:

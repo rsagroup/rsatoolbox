@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Optional, Dict, TYPE_CHECKING
+from typing import TYPE_CHECKING
 from os.path import basename
 from rsatoolbox.data.dataset import TemporalDataset
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ def read_epochs(fpath: str) -> TemporalDataset:
 
 def dataset_from_epochs(
             epochs: EpochsFIF,
-            descriptors: Optional[Dict] = None
+            descriptors: dict | None = None
         ) -> TemporalDataset:
     """Create TemporalDataset from MNE epochs object
 
@@ -45,7 +45,7 @@ def dataset_from_epochs(
     )
 
 
-def descriptors_from_bids_filename(fname: str) -> Dict[str, str]:
+def descriptors_from_bids_filename(fname: str) -> dict[str, str]:
     """parse a filename for BIDS-style entities
 
     Args:
