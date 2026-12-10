@@ -1,5 +1,6 @@
 from __future__ import annotations
 from typing import TYPE_CHECKING, Optional
+import inspect
 import math
 import matplotlib.pyplot
 import sklearn.manifold
@@ -107,8 +108,8 @@ def show_2d(
         embedding = MDS(
             n_components=2,
             random_state=seed,
-            dissimilarity='precomputed',
             normalized_stress='auto',
+            **_precomputed_kwarg(MDS),
         )
     elif method == 't-SNE':
         embedding = sklearn.manifold.TSNE(n_components=2)
@@ -240,3 +241,15 @@ def weight_to_matrices(x: NDArray) -> NDArray:
     else:
         raise ValueError('X must have 2 or 3 dimensions')
     return m
+
+
+def _precomputed_kwarg(mds_class) -> dict:
+    """Keyword that makes an MDS class take a precomputed dissimilarity matrix.
+
+    scikit-learn 1.8 renamed MDS(dissimilarity=) to MDS(metric=) and 1.10
+    removed the old name; Weighted_MDS keeps dissimilarity=.
+    """
+    params = inspect.signature(mds_class.__init__).parameters
+    if 'dissimilarity' in params:
+        return {'dissimilarity': 'precomputed'}
+    return {'metric': 'precomputed'}
