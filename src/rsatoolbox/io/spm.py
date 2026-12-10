@@ -1,6 +1,7 @@
 """Handeling SPM (Statistical Parametric Mapping) fMRI data
 
-Utility object that helps to extract time series data, beta coefficients, and residuals from a GLM stored in a SPM.mat file.
+Utility object that helps to extract time series data, beta coefficients, and residuals from a
+GLM stored in a SPM.mat file.
 
 ## Usage
 ```
@@ -150,5 +151,7 @@ class SpmGlm:
         fdata = data.copy()
         for i in range(self.nruns):
             start, end = scan_bounds[i], scan_bounds[i+1]
-            fdata[start:end, :] -= self.filter_matrices[i] @ (self.filter_matrices[i].T @ fdata[start:end, :])
+            fdata[start:end, :] -= self.filter_matrices[i] @ (
+                self.filter_matrices[i].T @ fdata[start:end, :]
+            )
         return fdata

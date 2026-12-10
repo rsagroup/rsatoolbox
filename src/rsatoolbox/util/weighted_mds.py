@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Weighted MDS
 
 + Weighted_MDS:       an MDS class that incorporates weighting

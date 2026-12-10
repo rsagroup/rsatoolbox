@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 boostrap-testset evaluation methods
 variants of taking a bootstrap sample and taking the unsampled patterns as

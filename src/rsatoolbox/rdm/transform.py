@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """ transforms, which can be applied to RDMs
 """
 from __future__ import annotations

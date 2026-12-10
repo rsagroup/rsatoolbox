@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Computes and projects data onto a subspace defined by a set of components.
 RDMs can then be visualized in that subspace.

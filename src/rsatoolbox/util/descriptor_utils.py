@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Descriptor handling.
 Note: descriptor is assumed to be a list, to accommodate objects that don't fit well into strings,

@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Calculation of RDMs from unbalanced datasets, i.e. datasets with different
 channels or numbers of measurements per dissimilarity

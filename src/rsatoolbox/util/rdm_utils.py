@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Collection of helper methods for rdm module
 """
 from __future__ import annotations

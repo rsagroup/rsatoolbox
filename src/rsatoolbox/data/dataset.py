@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Definition of RSA Dataset class and TemporalDataset
 """
@@ -1000,25 +999,30 @@ def _frame_labels(values: NDArray, labels: tuple | None) -> tuple[NDArray, dict]
 
 
 def _framing_combinations(obs_descriptors: dict, cond_descriptor: str) -> list[tuple]:
-    """Returns the combinations of the non-condition obs_descriptors that occur in the data, in order of
-    first appearance, as a list of tuples (one value per non-condition descriptor). Only observed
-    combinations are used, so no framing pattern is created for e.g. a run/fold pair that does not exist.
-    With no other descriptors there is a single empty combination, i.e. one copy of each framing pattern."""
+    """Returns the combinations of the non-condition obs_descriptors that occur in the data, in
+    order of first appearance, as a list of tuples (one value per non-condition descriptor). Only
+    observed combinations are used, so no framing pattern is created for e.g. a run/fold pair that
+    does not exist. With no other descriptors there is a single empty combination, i.e. one copy of
+    each framing pattern."""
     other_descriptors = [key for key in obs_descriptors if key != cond_descriptor]
-    columns = [[_hashable(v) for v in np.asarray(obs_descriptors[key]).tolist()] for key in other_descriptors]
+    columns = [
+        [_hashable(v) for v in np.asarray(obs_descriptors[key]).tolist()]
+        for key in other_descriptors
+    ]
     if not columns:
         return [()]
     return list(dict.fromkeys(zip(*columns)))
 
 
 def _hashable(value):
-    """Turns the nested lists of a multi-column descriptor row into tuples so it can be a dict key."""
+    """Turns the nested lists of a multi-column descriptor row into tuples so it can be a dict
+    key."""
     return tuple(_hashable(v) for v in value) if isinstance(value, list) else value
 
 
 def _all_c_value(patterns: NDArray, noise: NDArray, all_c_scale: float) -> float:
-    """Value c of the all-c pattern: its whitened norm is all_c_scale times the mean whitened norm of
-    the condition patterns."""
+    """Value c of the all-c pattern: its whitened norm is all_c_scale times the mean whitened norm
+    of the condition patterns."""
     noise_sqrt = np.real(sqrtm(noise))
     mean_norm = np.mean(np.linalg.norm(patterns @ noise_sqrt, axis=1))
     return mean_norm * all_c_scale / np.linalg.norm(np.ones(patterns.shape[1]) @ noise_sqrt)

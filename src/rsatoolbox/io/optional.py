@@ -14,11 +14,11 @@ def import_nibabel(mock=None):
     MRI files. Used by the BIDS functionality.
 
     Args:
-        mock (Mock, optional): When testing, a Mock object 
+        mock (Mock, optional): When testing, a Mock object
         can be injected here. Defaults to None.
 
     Raises:
-        OptionalImportMissingException: Raised when the dependency 
+        OptionalImportMissingException: Raised when the dependency
         is not installed
 
     Returns:
@@ -36,15 +36,15 @@ def import_nibabel(mock=None):
 def import_nitools(mock=None):
     """Try to access the neuroimagingtools module or raise an exception.
 
-    Neuroimagingtools is an open source python library for efficient 
+    Neuroimagingtools is an open source python library for efficient
     access to Nifti, Gifti and Cifti files. Used by the SpmGlm class.
 
     Args:
-        mock (Mock, optional): When testing, a Mock object 
+        mock (Mock, optional): When testing, a Mock object
         can be injected here. Defaults to None.
 
     Raises:
-        OptionalImportMissingException: Raised when the dependency 
+        OptionalImportMissingException: Raised when the dependency
         is not installed
 
     Returns:

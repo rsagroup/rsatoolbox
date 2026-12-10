@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """Helpers to create RDMs and RKMs at the end of calculations"""
 
 from __future__ import annotations

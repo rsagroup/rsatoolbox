@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Functions for estimating the precision matrix based on the covariance of
 either the residuals (temporal based precision matrix) or of the measurements
@@ -475,17 +474,18 @@ def sigmak_from_measurements(
         noise: NDArray | None = None,
 ) -> NDArray:
     """
-    Estimates sigma_k, the matrix encoding the noise variance/covariance among the k conditions when two
-    conditions are measured in the same partition (e.g., due to shared fMRI noise
-    from the sluggishness of the HRF when two conditions are adjacent in time). If a noise matrix is provided,
-    prewhitening is performed on the data before computing sigma_k (make sure to do this if using
-    Mahalanobis or crossnobis distance). Assumes that sigma_k is constant across partitions, implementing
-    equation 36 from Diedrichsen et al. (2016), "On the distribution of cross-validated Mahalanobis distances."
+    Estimates sigma_k, the matrix encoding the noise variance/covariance among the k conditions
+    when two conditions are measured in the same partition (e.g., due to shared fMRI noise from the
+    sluggishness of the HRF when two conditions are adjacent in time). If a noise matrix is
+    provided, prewhitening is performed on the data before computing sigma_k (make sure to do this
+    if using Mahalanobis or crossnobis distance). Assumes that sigma_k is constant across
+    partitions, implementing equation 36 from Diedrichsen et al. (2016), "On the distribution of
+    cross-validated Mahalanobis distances."
 
-    The conditions are sorted by label, as in the RDMs from calc_rdm, so the result fits those RDMs as
-    they are. If you select or reorder the RDMs' patterns afterwards (e.g. with subset_pattern or
-    sort_by), this sigma_k no longer matches them: estimate it from the matching subset of the dataset
-    instead (e.g. with subset_obs).
+    The conditions are sorted by label, as in the RDMs from calc_rdm, so the result fits those RDMs
+    as they are. If you select or reorder the RDMs' patterns afterwards (e.g. with subset_pattern or
+    sort_by), this sigma_k no longer matches them: estimate it from the matching subset of the
+    dataset instead (e.g. with subset_obs).
 
     Args:
         dataset(data.Dataset):
@@ -520,7 +520,8 @@ def sigmak_from_measurements(
     n_cond = len(conds)
     cv_folds = np.unique(np.array(dataset_whitened.obs_descriptors[cv_descriptor]))
 
-    pair_counts = np.zeros((n_cond, n_cond))  # tally how many partitions each condition pair occurs in
+    # tally how many partitions each condition pair occurs in
+    pair_counts = np.zeros((n_cond, n_cond))
 
     # Compute sigma_k per partition, then average
     sigma_ks = []

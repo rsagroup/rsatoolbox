@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 This code was initially inspired by the following :
 https://github.com/machow/pysearchlight
