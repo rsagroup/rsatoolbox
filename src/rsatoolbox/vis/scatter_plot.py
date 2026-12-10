@@ -109,6 +109,8 @@ def show_2d(
             n_components=2,
             random_state=seed,
             normalized_stress='auto',
+            # workaround for versioning and vendoring of MDS class
+            # - should properly integrate or delegate MDS
             **_precomputed_kwarg(MDS),
         )
     elif method == 't-SNE':
@@ -246,10 +248,11 @@ def weight_to_matrices(x: NDArray) -> NDArray:
 def _precomputed_kwarg(mds_class) -> dict:
     """Keyword that makes an MDS class take a precomputed dissimilarity matrix.
 
-    scikit-learn 1.8 renamed MDS(dissimilarity=) to MDS(metric=) and 1.10
-    removed the old name; Weighted_MDS keeps dissimilarity=.
+    scikit-learn 1.8 renamed MDS(dissimilarity=) to MDS(metric=), moved the
+    old boolean metric= to metric_mds=, and 1.10 removed dissimilarity=.
+    Weighted_MDS keeps dissimilarity=.
     """
     params = inspect.signature(mds_class.__init__).parameters
-    if 'dissimilarity' in params:
-        return {'dissimilarity': 'precomputed'}
-    return {'metric': 'precomputed'}
+    if 'metric_mds' in params:
+        return {'metric': 'precomputed'}
+    return {'dissimilarity': 'precomputed'}

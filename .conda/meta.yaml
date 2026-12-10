@@ -30,7 +30,7 @@ requirements:
     - {{ pin_compatible('numpy') }}
     - {{ pin_compatible('scipy') }}
     - pandas
-    - scikit-learn <1.10
+    - scikit-learn
     - scikit-image
     - matplotlib-base
     - h5py
