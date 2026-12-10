@@ -6,6 +6,7 @@ TODO:
 1. labeling option binary or indicators
 2.
 """
+from __future__ import annotations
 import bisect
 import operator as op
 from functools import reduce
@@ -15,7 +16,7 @@ import networkx as nx
 import matplotlib.pyplot as plt
 
 
-def ncr(n, r):
+def ncr(n: int, r: int) -> int:
     """Calculates n choose r nCr.
 
     Parameters
@@ -37,7 +38,7 @@ def ncr(n, r):
     return numer // denom
 
 
-def get_node_position(index, num_models):
+def get_node_position(index: int, num_models: int):
     """Get node position of a family member in model family graph visualization
 
     Parameters
@@ -73,8 +74,14 @@ def get_node_position(index, num_models):
     return pos
 
 
-def show_family_graph(model_family, results, node_labels='presence',
-                      node_property="color", method='corr', **kwargs):
+def show_family_graph(
+        model_family,
+        results,
+        node_labels: str = 'presence',
+        node_property: str = "color",
+        method: str = 'corr',
+        **kwargs,
+) -> None:
     """visualizes the model family results in a graph
 
     Parameters

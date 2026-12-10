@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 import inspect
 import math
 import matplotlib.pyplot
@@ -19,8 +19,8 @@ seed = numpy.random.RandomState(seed=1)
 def show_scatter(
         rdms: RDMs,
         coords: NDArray,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a 2-dimensional scatter plot based on the provided coordinates
@@ -82,9 +82,9 @@ def show_scatter(
 def show_2d(
         rdms: RDMs,
         method: str,
-        weights: Optional[NDArray]=None,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        weights: NDArray | None=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a scatter plot of the RDMs reduced to two dimensions
@@ -136,9 +136,9 @@ def show_2d(
 
 def show_MDS(
         rdms: RDMs,
-        weights: Optional[NDArray]=None,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        weights: NDArray | None=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a scatter plot based on Multidimensional Scaling dimensionality reduction
@@ -167,8 +167,8 @@ def show_MDS(
 
 def show_tSNE(
         rdms: RDMs,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a scatter plot based on t-SNE dimensionality reduction
@@ -195,8 +195,8 @@ def show_tSNE(
 
 def show_iso(
         rdms: RDMs,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a scatter plot based on Isomap dimensionality reduction
@@ -245,7 +245,7 @@ def weight_to_matrices(x: NDArray) -> NDArray:
     return m
 
 
-def _precomputed_kwarg(mds_class) -> dict:
+def _precomputed_kwarg(mds_class: type) -> dict:
     """Keyword that makes an MDS class take a precomputed dissimilarity matrix.
 
     scikit-learn 1.8 renamed MDS(dissimilarity=) to MDS(metric=), moved the

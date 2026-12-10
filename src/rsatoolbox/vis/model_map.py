@@ -2,8 +2,9 @@
 """
 Created on Thu Sep 17 17:09:00 2020
 """
-
+from __future__ import annotations
 import sys
+from typing import TYPE_CHECKING
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import cm
@@ -13,6 +14,9 @@ from tqdm import trange
 
 from rsatoolbox.util.inference_util import get_errorbars, all_tests
 from rsatoolbox.util.rdm_utils import batch_to_vectors
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+    from rsatoolbox.rdm import RDMs
 
 fs_small, fs, fs_large = 12, 18, 22
 fig_width, dpi = 10, 300
@@ -23,13 +27,22 @@ fig_width, dpi = 10, 300
 # rc('text', usetex=True)
 
 
-def map_model_comparison(result, rdms_data=None,
-                         colors=None, alpha=0.01, test_type='t-test',
-                         test_pair_comparisons=True, bias_correction=True,
-                         multiple_pair_testing='fdr', test_above_0=True,
-                         test_below_noise_ceil=True, error_bars='ci99',
-                         label_orientation='tangential', fliplr=False,
-                         verbose=0):
+def map_model_comparison(
+        result,
+        rdms_data: RDMs | None = None,
+        colors=None,
+        alpha: float = 0.01,
+        test_type: str = 't-test',
+        test_pair_comparisons=True,
+        bias_correction: bool = True,
+        multiple_pair_testing: str = 'fdr',
+        test_above_0=True,
+        test_below_noise_ceil=True,
+        error_bars: str = 'ci99',
+        label_orientation: str = 'tangential',
+        fliplr: bool = False,
+        verbose: int = 0,
+) -> None:
     """ Maps the model RDMs around the data RDM to reveal the pairwise
     similarities among the model-predicted RDMs along with each
     model-predicted RDM's similarity to the data RDM. The model map
@@ -452,7 +465,7 @@ def plot_model_map(locs2d, significant, model_significant, model_below_lower_bou
     plt.axis('off')
 
 
-def _parse_colors(colors, n_models):
+def _parse_colors(colors, n_models: int):
     """ parses a color argument into an array of RGB values
     """
     if colors is None:  # no color passed...
@@ -564,7 +577,7 @@ def _get_description(test_pair_comparisons, multiple_pair_testing, error_bars,
     return inference_descr
 
 
-def custom_MDS(rdm_dists, n_init=100, n_iter=500, verbose=0):
+def custom_MDS(rdm_dists: NDArray, n_init: int = 100, n_iter: int = 500, verbose: int = 0):
     """ Custom multidimensional scaling
 
     Performs multidimensional scaling (MDS) using the metric stress cost
@@ -688,7 +701,7 @@ def place_model(model_i, locs2d, rdm_dists, n_scales=3, two=2):
     return cand_locs[best_angle_i, :]
 
 
-def plot_model_map_elastic(locs2d, rdm_dists, names, colors=None):
+def plot_model_map_elastic(locs2d, rdm_dists: NDArray, names, colors=None) -> None:
     """ Plots the models with an indiciation how strongly their distances were
     distorted.
     """
@@ -812,7 +825,7 @@ def show_Shepard_plot(locs2d, rdm_dists, colors=None):
     return r, r_model_data, Spearman_r_model_data
 
 
-def _correct_model_dist(rdms_data, method='corr'):
+def _correct_model_dist(rdms_data: RDMs | None, method: str = 'corr'):
     if rdms_data is None:
         print('No data RDMs passed. Omitting noise correction.'
               + ' Data-model RDM distances will be positively biased.')

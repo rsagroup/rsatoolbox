@@ -6,7 +6,6 @@ Created on 2020-09-17
 @author: caiw
 """
 
-from typing import Tuple, List, Union, Dict, Optional
 
 import numpy as np
 from numpy import fill_diagonal, array
@@ -23,7 +22,7 @@ from rsatoolbox.util.matrix import square_category_binary_mask, \
 from rsatoolbox.util.rdm_utils import category_condition_idxs
 
 
-_Colour = Tuple[float, float, float]
+_Colour = tuple[float, float, float]
 
 _default_colour = "#107ab0"  # xkcd:nice blue
 _legend_linespacing = 0.02
@@ -33,10 +32,10 @@ def rdm_comparison_scatterplot(rdms,
                                show_marginal_distributions: bool = True,
                                show_identity_line: bool = True,
                                show_legend: bool = True,
-                               highlight_selector: Union[str, List[int]] = None,
-                               highlight_categories: List = None,
-                               colors: Dict[str, _Colour] = None,
-                               axlim: Tuple[float, float] = None,
+                               highlight_selector: str | list[int] = None,
+                               highlight_categories: list = None,
+                               colors: dict[str, _Colour] = None,
+                               axlim: tuple[float, float] = None,
                                hist_bins: int = 30,
                                ):
     """
@@ -88,7 +87,7 @@ def rdm_comparison_scatterplot(rdms,
     """
 
     rdms_x, rdms_y = _handle_args_rdms(rdms)
-    category_idxs: Optional[Dict[str, List[int]]]
+    category_idxs: dict[str, list[int]] | None
     category_idxs = _handle_args_highlight_categories(highlight_selector,
                                                       highlight_categories,
                                                       rdms_x)
@@ -121,7 +120,7 @@ def rdm_comparison_scatterplot(rdms,
     # and those in the last row.
     reference_axis = None
     # Remember axes for scatter plots now so we can draw to them all later
-    scatter_axes: List[Axes] = []
+    scatter_axes: list[Axes] = []
     for scatter_col_idx, rdm_for_col in enumerate(rdms_x):
         is_leftmost_col = (scatter_col_idx == 0)
         if show_marginal_distributions:
@@ -184,7 +183,7 @@ def rdm_comparison_scatterplot(rdms,
 def _handle_args_highlight_categories(highlight_category_selector,
                                       highlight_categories,
                                       reference_rdms
-                                      ) -> Optional[Dict[str, List[int]]]:
+                                      ) -> dict[str, list[int]] | None:
     # Handle category highlighting args
     _msg_arg_highlight = "Arguments `highlight_selector` and " \
                          "`highlight_categories` must be compatible."
@@ -234,7 +233,7 @@ def _handle_args_rdms(rdms):
     return rdms_x, rdms_y
 
 
-def _format_sub_axes(sub_axis, is_bottom_row: bool, is_leftmost_col: bool):
+def _format_sub_axes(sub_axis, is_bottom_row: bool, is_leftmost_col: bool) -> None:
     # Square axes
     # sub_axis.set_aspect('equal', adjustable='box')
 
@@ -249,7 +248,7 @@ def _format_sub_axes(sub_axis, is_bottom_row: bool, is_leftmost_col: bool):
         pyplot.setp(sub_axis.get_yticklabels(), visible=False)
 
 
-def _set_axes_limits(axlim, reference_axis):
+def _set_axes_limits(axlim, reference_axis) -> None:
     reference_axis.set_xlim(axlim[0], axlim[1])
     reference_axis.set_ylim(axlim[0], axlim[1])
 
@@ -287,7 +286,7 @@ def _set_up_gridspec(n_rdms_x, n_rdms_y,
 
 
 def _do_scatter_plot(sub_axis, rdm_for_row, rdm_for_col, highlight_categories,
-                     category_idxs, highlight_category_selector, colors):
+                     category_idxs, highlight_category_selector, colors) -> None:
 
     # First plot dissimilarities within all stimuli
     full_marker_size = rcParams["lines.markersize"] ** 2
@@ -338,7 +337,7 @@ def _do_scatter_plot(sub_axis, rdm_for_row, rdm_for_col, highlight_categories,
                              cmap=None)
 
 
-def _do_show_identity_line(reference_axis, scatter_axes):
+def _do_show_identity_line(reference_axis, scatter_axes) -> None:
     for ax in scatter_axes:
         # Prevent autoscale, else plotting from the origin causes the axes to
         # rescale
@@ -352,7 +351,7 @@ def _do_show_identity_line(reference_axis, scatter_axes):
 def _do_show_marginal_distributions(fig, reference_axis, gridspec,
                                     rdms_x, rdms_y, hist_bins,
                                     highlight_categories, category_idxs,
-                                    colors):
+                                    colors) -> None:
 
     # Add marginal distributions along the x axis
     reference_hist = None
@@ -446,7 +445,7 @@ def _do_show_marginal_distributions(fig, reference_axis, gridspec,
     reference_hist.set_xlim(hist_axis.get_xlim()[::-1])
 
 
-def _do_show_legend(highlight_categories, colors):
+def _do_show_legend(highlight_categories, colors) -> None:
     colours_between = _colours_between_categories(highlight_categories, colors)
     legend_text = [("All dissimilarities", _default_colour)]
     for category_name, colour in colors.items():
@@ -468,12 +467,12 @@ def _do_show_legend(highlight_categories, colors):
 
 
 def _get_within_category_idxs(
-        highlight_categories: List[str],
-        category_idxs: Dict[str, List[int]],
-        n_cond: int) -> Dict[str, List[int]]:
+        highlight_categories: list[str],
+        category_idxs: dict[str, list[int]],
+        n_cond: int) -> dict[str, list[int]]:
 
     # category name -> [idxs]
-    idxs_within: Dict[str, List[int]] = {}
+    idxs_within: dict[str, list[int]] = {}
 
     for category_name in highlight_categories:
         # Get UTV binary mask for within-category dissims
@@ -488,9 +487,9 @@ def _get_within_category_idxs(
 
 
 def _get_between_category_idxs(category_idxs, highlight_categories, n_cond
-                               ) -> Dict[frozenset, List[int]]:
+                               ) -> dict[frozenset, list[int]]:
     # {category1, category2} -> [idxs]
-    idxs_between: Dict[frozenset, List[int]] = {}
+    idxs_between: dict[frozenset, list[int]] = {}
     exhausted_categories = []
     for category_1_name in highlight_categories:
         for category_2_name in highlight_categories:
@@ -523,7 +522,7 @@ def _split_dissimilarities_within_between(
 
     # Within categories
     # category name -> (xs, ys)
-    within_category_dissims: Dict[str, Tuple[List[float], List[float]]]
+    within_category_dissims: dict[str, tuple[list[float], list[float]]]
     within_category_dissims = {
         category_name: (
             dissimilarities_for_col[idxs],  # x
@@ -534,7 +533,7 @@ def _split_dissimilarities_within_between(
 
     # Between categories
     # {category1, category2} -> (xs, ys)
-    between_category_dissims: Dict[frozenset, Tuple[List[float], List[float]]]
+    between_category_dissims: dict[frozenset, tuple[list[float], list[float]]]
     between_category_dissims = {
         categories: (
                 dissimilarities_for_col[idxs],  # x
@@ -548,7 +547,7 @@ def _split_dissimilarities_within_between(
 def _colours_between_categories(highlight_categories, colours):
 
     # {category1, category2} -> colour
-    between_category_colours: Dict[frozenset, _Colour] = {}
+    between_category_colours: dict[frozenset, _Colour] = {}
 
     exhausted_categories = []
     for category_1_name in highlight_categories:

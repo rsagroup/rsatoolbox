@@ -4,7 +4,9 @@
 Barplot for model comparison based on a results file
 """
 
+from __future__ import annotations
 import warnings
+from typing import TYPE_CHECKING
 import numpy as np
 import matplotlib.pyplot as plt
 from matplotlib import patches
@@ -16,15 +18,23 @@ from networkx.algorithms.clique import find_cliques as maximal_cliques
 from scipy.spatial.distance import squareform
 from rsatoolbox.util.inference_util import all_tests, get_errorbars
 from rsatoolbox.util.rdm_utils import batch_to_vectors
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+    from numpy.typing import NDArray
 
 
-def plot_model_comparison(result, sort=False, colors=None,
-                          alpha=0.01, test_pair_comparisons=True,
-                          multiple_pair_testing='fdr',
-                          test_above_0=True,
-                          test_below_noise_ceil=True,
-                          error_bars='sem',
-                          test_type='t-test'):
+def plot_model_comparison(
+        result,
+        sort=False,
+        colors=None,
+        alpha: float = 0.01,
+        test_pair_comparisons=True,
+        multiple_pair_testing: str = 'fdr',
+        test_above_0=True,
+        test_below_noise_ceil=True,
+        error_bars='sem',
+        test_type: str = 't-test',
+):
     """ Plots the results of RSA inference on a set of models as a bar graph
     with one bar for each model indicating its predictive performance. The
     function also shows the noise ceiling whose upper edge is an upper bound
@@ -501,7 +511,7 @@ def plot_model_comparison(result, sort=False, colors=None,
     return fig, ax, axbar
 
 
-def plot_nili_bars(axbar, significant, version=1):
+def plot_nili_bars(axbar: Axes, significant, version: int = 1) -> None:
     """ plots the results of the pairwise inferential model comparisons in the
     form of a set of black horizontal bars connecting significantly different
     models as in the 2014 RSA Toolbox (Nili et al. 2014).
@@ -551,8 +561,15 @@ def plot_nili_bars(axbar, significant, version=1):
     axbar.set_ylim((0, k))
 
 
-def plot_golan_wings(axbar, significant, perf, sort, colors=None,
-                     always_black=False, version=3):
+def plot_golan_wings(
+        axbar: Axes,
+        significant,
+        perf: NDArray,
+        sort,
+        colors=None,
+        always_black: bool = False,
+        version: int = 3,
+) -> None:
     """ Plots the results of the pairwise inferential model comparisons in the
     form of black horizontal bars with a tick mark at the reference model and
     a circular bulge at each significantly different model similar to the
@@ -649,7 +666,7 @@ def plot_golan_wings(axbar, significant, perf, sort, colors=None,
             k += 1
 
 
-def plot_arrows(axbar, significant):
+def plot_arrows(axbar: Axes, significant) -> None:
     """ Summarizes the significances with arrows. The argument significant is
     a binary matrix of pairwise model comparisons. A nonzero value (or True)
     indicates that the model specified by the row index beats the model
@@ -803,7 +820,7 @@ def plot_arrows(axbar, significant):
     axbar.set_ylim((0, max(expected_n_lines, h)))
 
 
-def draw_hor_arrow(ax, x1, x2, y, style, ah_L, ah_R):
+def draw_hor_arrow(ax: Axes, x1: float, x2: float, y: float, style, ah_L, ah_R) -> None:
     """
     Draws a horizontal arrow from (x1, y) to (x2, y) if style is '->' and
     in the reverse direction if style is '<-'. If style is '<->', this
@@ -828,7 +845,7 @@ def draw_hor_arrow(ax, x1, x2, y, style, ah_L, ah_R):
         ax.plot(x2-d*s, y, 'k', markersize=ms_a, marker=mr)
 
 
-def plot_cliques(axbar, significant):
+def plot_cliques(axbar: Axes, significant) -> None:
     """ plots the results of the pairwise inferential model comparisons in the
     form of a set of maximal cliques of models that are not significantly
     different in performance. One bar is drawn for each clique with open
@@ -868,9 +885,17 @@ def plot_cliques(axbar, significant):
     axbar.set_ylim((0, max(expected_n_lines, h)))
 
 
-def _get_model_comp_descr(test_type, n_models, multiple_pair_testing, alpha,
-                          n_bootstraps, cv_method, error_bars,
-                          test_above_0, test_below_noise_ceil):
+def _get_model_comp_descr(
+        test_type: str,
+        n_models: int,
+        multiple_pair_testing: str,
+        alpha: float,
+        n_bootstraps: int,
+        cv_method: str,
+        error_bars,
+        test_above_0,
+        test_below_noise_ceil,
+) -> str:
     """constructs the statistics description from the parts
 
     Args:
@@ -965,7 +990,7 @@ def _get_model_comp_descr(test_type, n_models, multiple_pair_testing, alpha,
     return model_comp_descr
 
 
-def _get_y_label(method) -> str:
+def _get_y_label(method: str) -> str:
     """ generates y-label string
 
     Args:

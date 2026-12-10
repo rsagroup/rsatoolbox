@@ -9,7 +9,8 @@ public API:
 from __future__ import annotations
 import itertools
 from pathlib import Path
-from typing import TYPE_CHECKING, Union, Tuple, Optional, Literal, Dict, Any, List, Iterator
+from typing import TYPE_CHECKING, Literal, Any
+from collections.abc import Iterator
 from enum import Enum
 from math import ceil
 import numpy as np
@@ -33,7 +34,7 @@ if TYPE_CHECKING:
     from matplotlib.image import AxesImage
     from matplotlib.axis import XAxis, YAxis
     from numpy.typing import NDArray, ArrayLike
-    ArrayOrRdmDescriptor = NDArray | Tuple[str, str]
+    ArrayOrRdmDescriptor = NDArray | tuple[str, str]
 
 
 class Axis(Enum):
@@ -53,28 +54,28 @@ class Symmetry(Enum):
 
 def show_rdm(
     rdms: RMs,
-    pattern_descriptor: Optional[str] = None,
-    cmap: Union[str, Colormap] = 'bone_r',
-    rdm_descriptor: Optional[str] = None,
-    n_column: Optional[int] = None,
-    n_row: Optional[int] = None,
-    show_colorbar: Optional[str] = None,
-    gridlines: Optional[ArrayLike] = None,
-    num_pattern_groups: Optional[int] = None,
-    figsize: Optional[Tuple[float, float]] = None,
+    pattern_descriptor: str | None = None,
+    cmap: str | Colormap = 'bone_r',
+    rdm_descriptor: str | None = None,
+    n_column: int | None = None,
+    n_row: int | None = None,
+    show_colorbar: str | None = None,
+    gridlines: ArrayLike | None = None,
+    num_pattern_groups: int | None = None,
+    figsize: tuple[float, float] | None = None,
     nanmask: NDArray | str | None = "auto",
-    style: Optional[Union[str, Path]] = None,
-    vmin: Optional[float] = None,
-    vmax: Optional[float] = None,
+    style: str | Path | None = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
     icon_spacing: float = 1.0,
     linewidth: float = 0.5,
-    overlay: Optional[ArrayOrRdmDescriptor] = None,
+    overlay: ArrayOrRdmDescriptor | None = None,
     overlay_color: str = '#00ff0050',
     overlay_symmetry: Symmetry = Symmetry.BOTH,
-    contour: Optional[ArrayOrRdmDescriptor] = None,
+    contour: ArrayOrRdmDescriptor | None = None,
     contour_color: str = 'red',
     contour_symmetry: Symmetry = Symmetry.BOTH,
-) -> Tuple[Figure, NDArray, Dict[int, Dict[str, Any]]]:
+) -> tuple[Figure, NDArray, dict[int, dict[str, Any]]]:
     """show_rdm. Heatmap figure for RDMs instance, with one panel per RDM.
 
     Args:
@@ -145,7 +146,7 @@ def show_rdm(
     return _plot_multi_rdm(conf)
 
 
-def _plot_multi_rdm(conf: MultiRdmPlot) -> Tuple[Figure, NDArray, Dict[int, Dict[str, Any]]]:
+def _plot_multi_rdm(conf: MultiRdmPlot) -> tuple[Figure, NDArray, dict[int, dict[str, Any]]]:
     # A dictionary of figure element handles
     handles = dict()
     handles[-1] = dict()  # fig level handles
@@ -250,17 +251,17 @@ def _rdm_colorbar(mappable: ScalarMappable, fig: Figure, ax: Axes, title: str) -
 
 def show_rdm_panel(
     rdms: RMs,
-    ax: Optional[Axes] = None,
-    cmap: Union[str, Colormap] = 'bone_r',
-    nanmask: Optional[NDArray] = None,
-    rdm_descriptor: Optional[str] = None,
-    gridlines: Optional[ArrayLike] = None,
-    vmin: Optional[float] = None,
-    vmax: Optional[float] = None,
-    overlay: Optional[NDArray] = None,
+    ax: Axes | None = None,
+    cmap: str | Colormap = 'bone_r',
+    nanmask: NDArray | None = None,
+    rdm_descriptor: str | None = None,
+    gridlines: ArrayLike | None = None,
+    vmin: float | None = None,
+    vmax: float | None = None,
+    overlay: NDArray | None = None,
     overlay_color: str = '#00ff0050',
     overlay_symmetry: Symmetry = Symmetry.BOTH,
-    contour: Optional[NDArray] = None,
+    contour: NDArray | None = None,
     contour_color: str = 'red',
     contour_symmetry: Symmetry = Symmetry.BOTH
 ) -> AxesImage:
@@ -397,7 +398,7 @@ def _mask_from_vector(vector: NDArray, triangles: Symmetry) -> NDArray:
         return np.triu(mask)
 
 
-def _contour_coords(mask: NDArray, offset: float) -> Iterator[Tuple[float, float, float, float]]:
+def _contour_coords(mask: NDArray, offset: float) -> Iterator[tuple[float, float, float, float]]:
     """Determine filled edges for the given mask
 
     Returns a tuple of x1, y1, x2, y2 coordinates for each line.
@@ -426,7 +427,7 @@ def _contour_coords(mask: NDArray, offset: float) -> Iterator[Tuple[float, float
                 yield (x+x1+offset, y+y1+offset, x+x2+offset, y+y2+offset)
 
 
-def _add_descriptor_labels(which_axis: Axis, ax: Axes, conf: MultiRdmPlot) -> List:
+def _add_descriptor_labels(which_axis: Axis, ax: Axes, conf: MultiRdmPlot) -> list:
     """_add_descriptor_labels.
 
     Args:
@@ -476,10 +477,10 @@ def _add_descriptor_labels(which_axis: Axis, ax: Axes, conf: MultiRdmPlot) -> Li
 
 def _add_descriptor_text(
     descriptor_arr: ArrayLike,
-    axis: Union[XAxis, YAxis],
+    axis: XAxis | YAxis,
     horizontalalignment: str = "center",
     is_x_axis: bool = False,
-) -> List[Text]:
+) -> list[Text]:
     """_add_descriptor_text. Used internally by _add_descriptor_labels to add vanilla
     Matplotlib-based text labels to the X or Y axis.
 
@@ -517,8 +518,8 @@ def _add_descriptor_icons(
     descriptor_arr: ArrayLike,
     icon_method: str,
     n_cond: int,
-    ax: Optional[Axes] = None,
-    num_pattern_groups: Optional[int] = None,
+    ax: Axes | None = None,
+    num_pattern_groups: int | None = None,
     icon_spacing: float = 1.0,
     linewidth: float = 0.5,
 ) -> list:
@@ -575,19 +576,19 @@ class MultiRdmPlot:
     """
 
     rdms: RMs
-    pattern_descriptor: Optional[str]
-    cmap: Union[str, Colormap]
+    pattern_descriptor: str | None
+    cmap: str | Colormap
     rdm_descriptor: str
     n_column: int
     n_row: int
-    show_colorbar: Optional[Literal["panel"] | Literal["figure"]]
+    show_colorbar: Literal["panel"] | Literal["figure"] | None
     gridlines: NDArray
     num_pattern_groups: int
-    figsize: Tuple[float, float]
+    figsize: tuple[float, float]
     nanmask: NDArray
     style: Path
-    vmin: Optional[float]
-    vmax: Optional[float]
+    vmin: float | None
+    vmax: float | None
     icon_spacing: float
     linewidth: float
     n_panel: int
@@ -601,33 +602,33 @@ class MultiRdmPlot:
     overlay_mask: NDArray
     contour_mask: NDArray
 
-    fig: Optional[Figure]
-    ax: Optional[NDArray]
-    handles: Optional[Dict[int, Dict[str, Any]]]
+    fig: Figure | None
+    ax: NDArray | None
+    handles: dict[int, dict[str, Any]] | None
 
     @classmethod
     def from_show_rdm_args(
         cls,
         rdm: RMs,
-        pattern_descriptor: Optional[str],
-        cmap: Union[str, Colormap],
-        rdm_descriptor: Optional[str],
-        n_column: Optional[int],
-        n_row: Optional[int],
-        show_colorbar: Optional[str],
-        gridlines: Optional[ArrayLike],
-        num_pattern_groups: Optional[int],
-        figsize: Optional[Tuple[float, float]],
+        pattern_descriptor: str | None,
+        cmap: str | Colormap,
+        rdm_descriptor: str | None,
+        n_column: int | None,
+        n_row: int | None,
+        show_colorbar: str | None,
+        gridlines: ArrayLike | None,
+        num_pattern_groups: int | None,
+        figsize: tuple[float, float] | None,
         nanmask: NDArray | str | None,
-        style: Optional[Union[str, Path]],
-        vmin: Optional[float],
-        vmax: Optional[float],
+        style: str | Path | None,
+        vmin: float | None,
+        vmax: float | None,
         icon_spacing: float,
         linewidth: float,
-        overlay: Optional[Tuple[str, str] | NDArray],
+        overlay: tuple[str, str] | NDArray | None,
         overlay_color: str,
         overlay_symmetry: Symmetry,
-        contour: Optional[Tuple[str, str] | NDArray],
+        contour: tuple[str, str] | NDArray | None,
         contour_color: str,
         contour_symmetry: Symmetry
     ) -> MultiRdmPlot:
@@ -681,7 +682,7 @@ class MultiRdmPlot:
         conf.contour_mask = _mask_from_vector(conf.contour, conf.contour_symmetry)
         return conf
 
-    def interpret_rdm_arg(self, val: Optional[ArrayOrRdmDescriptor], rdms: RMs) -> NDArray:
+    def interpret_rdm_arg(self, val: ArrayOrRdmDescriptor | None, rdms: RMs) -> NDArray:
         """Resolve argument that can be an rdm descriptor key/value pair or a utv
         """
         if val is None:
@@ -694,10 +695,10 @@ class MultiRdmPlot:
     @classmethod
     def determine_rows_cols_panels(
             cls,
-            n_row: Optional[int],
-            n_column: Optional[int],
+            n_row: int | None,
+            n_column: int | None,
             n_panel: int
-    ) -> Tuple[int, int]:
+    ) -> tuple[int, int]:
         """Choose the number of rows and columns of panels
         """
         if (n_column is None) and (n_row is None):
@@ -728,7 +729,7 @@ class MultiRdmPlot:
         return nanmask
 
     @classmethod
-    def calc_figsize(cls, n_column: int, n_row: int) -> Tuple[float, float]:
+    def calc_figsize(cls, n_column: int, n_row: int) -> tuple[float, float]:
         """"
          scale with number of RDMs, up to (intersection of A4 and us letter)
         """
@@ -792,13 +793,13 @@ class MultiRdmPlot:
         self.contour_color = 'red'
         self.contour_symmetry = Symmetry.BOTH
 
-    def addOverlay(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry):
+    def addOverlay(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry) -> None:
         self.overlay = self.interpret_rdm_arg(mask, self.rdms)
         self.overlay_color = color
         self.overlay_symmetry = triangles
         self.overlay_mask = _mask_from_vector(self.overlay, triangles)
 
-    def addContour(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry):
+    def addContour(self, mask: ArrayOrRdmDescriptor, color: str, triangles: Symmetry) -> None:
         self.contour = self.interpret_rdm_arg(mask, self.rdms)
         self.contour_color = color
         self.contour_symmetry = triangles
@@ -814,12 +815,12 @@ class SingleRdmPlot:
     """
 
     rdms: RMs
-    cmap: Union[str, Colormap]
+    cmap: str | Colormap
     rdm_descriptor: str
     gridlines: ArrayLike
     nanmask: NDArray
-    vmin: Optional[float]
-    vmax: Optional[float]
+    vmin: float | None
+    vmax: float | None
     title: str
     overlay: NDArray
     overlay_color: str
@@ -830,24 +831,24 @@ class SingleRdmPlot:
     overlay_mask: NDArray
     contour_mask: NDArray
 
-    fig: Optional[Figure]
-    ax: Optional[NDArray]
-    handles: Optional[Dict[int, Dict[str, Any]]]
+    fig: Figure | None
+    ax: NDArray | None
+    handles: dict[int, dict[str, Any]] | None
 
     @classmethod
     def from_show_rdm_panel_args(
         cls,
         rdms: RMs,
-        cmap: Union[str, Colormap],
-        nanmask: Optional[NDArray],
-        rdm_descriptor: Optional[str],
-        gridlines: Optional[ArrayLike],
-        vmin: Optional[float],
-        vmax: Optional[float],
-        overlay: Optional[NDArray],
+        cmap: str | Colormap,
+        nanmask: NDArray | None,
+        rdm_descriptor: str | None,
+        gridlines: ArrayLike | None,
+        vmin: float | None,
+        vmax: float | None,
+        overlay: NDArray | None,
         overlay_color: str,
         overlay_symmetry: Symmetry,
-        contour: Optional[NDArray],
+        contour: NDArray | None,
         contour_color: str,
         contour_symmetry: Symmetry
     ) -> SingleRdmPlot:
@@ -882,7 +883,7 @@ class SingleRdmPlot:
         conf.contour_mask = _mask_from_vector(conf.contour, conf.contour_symmetry)
         return conf
 
-    def interpret_rdm_arg(self, val: Optional[ArrayOrRdmDescriptor], rdms: RMs) -> NDArray:
+    def interpret_rdm_arg(self, val: ArrayOrRdmDescriptor | None, rdms: RMs) -> NDArray:
         """Resolve argument that can be an rdm descriptor key/value pair or a utv
         """
         if val is None:

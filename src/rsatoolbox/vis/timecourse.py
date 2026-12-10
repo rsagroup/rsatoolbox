@@ -4,7 +4,7 @@ See demo_meg_mne for an example.
 """
 # pylint: disable=too-many-statements,unused-argument,too-many-locals
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, List, Optional, Dict
+from typing import TYPE_CHECKING
 import matplotlib.pyplot as plt
 import numpy as np
 if TYPE_CHECKING:
@@ -18,12 +18,12 @@ def plot_timecourse(
         rdms_data: RDMs,
         descriptor: str,
         n_t_display: int = 20,
-        fig_width: Optional[int] = None,
-        timecourse_plot_rel_height: Optional[int] = None,
-        time_formatted: Optional[List[str]] = None,
-        colored_conditions: Optional[list] = None,
-        plot_individual_dissimilarities: Optional[bool] = None,
-) -> Tuple[Figure, List[Axes]]:
+        fig_width: int | None = None,
+        timecourse_plot_rel_height: int | None = None,
+        time_formatted: list[str] | None = None,
+        colored_conditions: list | None = None,
+        plot_individual_dissimilarities: bool | None = None,
+) -> tuple[Figure, list[Axes]]:
     """ plots the RDM movie for a given descriptor
 
     Args:
@@ -86,7 +86,7 @@ def plot_timecourse(
     for i, t in enumerate(unique_time):
         dissimilarities_mean[:, i] = np.mean(rdms_data.dissimilarities[t == time, :], axis=0)
 
-    def _plot_mean_dissimilarities(labels=False):
+    def _plot_mean_dissimilarities(labels: bool = False) -> None:
         for i, (pairwise_name, idx) in enumerate(color_index.items()):
             mn = np.mean(dissimilarities_mean[idx, :], axis=0)
             n = np.sqrt(dissimilarities_mean.shape[0])
@@ -96,7 +96,7 @@ def plot_timecourse(
             label = pairwise_name if labels else None
             tc_ax.plot(unique_time, mn, color=colors[i], linewidth=2, label=label)
 
-    def _plot_individual_dissimilarities():
+    def _plot_individual_dissimilarities() -> None:
         for i, (_, idx) in enumerate(color_index.items()):
             a = max(1/255., 1/n_dissimilarity_elements)
             tc_ax.plot(unique_time, dissimilarities_mean[idx, :].T, color=colors[i], alpha=a)
@@ -147,10 +147,10 @@ def unsquareform(a: NDArray) -> NDArray:
 
 
 def _map_colors(
-        colored_conditions: Optional[list],
-        plot_individual_dissimilarities: Optional[bool],
+        colored_conditions: list | None,
+        plot_individual_dissimilarities: bool | None,
         rdms: RDMs
-) -> Tuple[bool, Dict[str, NDArray]]:
+) -> tuple[bool, dict[str, NDArray]]:
     n_dissimilarity_elements = rdms.dissimilarities.shape[1]
     # color mapping from colored conditions
     if colored_conditions is not None:
