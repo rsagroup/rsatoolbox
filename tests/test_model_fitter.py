@@ -22,9 +22,9 @@ class TestFitter(TestCase):
         neighbouring conditions, which shifts the best weights clearly away
         from those for the default sigma_k.
         """
-        from rsatoolbox.model import ModelWeighted
         from rsatoolbox.model.fitter import fit_optimize, fit_regress
-        from rsatoolbox.rdm import RDMs
+        from rsatoolbox.model.model import ModelWeighted
+        from rsatoolbox.rdm.rdms import RDMs
         rng = np.random.default_rng(0)
         models = RDMs(rng.random((2, 15)))
         data = RDMs(np.array([0.7, 0.3]) @ models.dissimilarities
@@ -46,9 +46,9 @@ class TestFitter(TestCase):
         need to compute V themselves and pass it to compare, for this test to
         keep passing.
         """
-        from rsatoolbox.model import ModelWeighted
         from rsatoolbox.model.fitter import fit_optimize
-        from rsatoolbox.rdm import RDMs
+        from rsatoolbox.model.model import ModelWeighted
+        from rsatoolbox.rdm.rdms import RDMs
         rng = np.random.default_rng(0)
         model = ModelWeighted('weighted', RDMs(rng.random((2, 15))))
         data = RDMs(rng.random((3, 15)))
@@ -60,11 +60,11 @@ class TestFitter(TestCase):
         """sigma_k has a row and column per pattern and can't follow a selection of
         patterns (as in crossvalidation or a pattern bootstrap), so the fitters refuse
         the combination"""
-        from rsatoolbox.rdm import RDMs
-        from rsatoolbox.model import ModelWeighted
         from rsatoolbox.model.fitter import (
             fit_select, fit_optimize, fit_optimize_positive,
             fit_interpolate, fit_regress, fit_regress_nn)
+        from rsatoolbox.model.model import ModelWeighted
+        from rsatoolbox.rdm.rdms import RDMs
         rng = np.random.default_rng(0)
         model = ModelWeighted('m', RDMs(rng.random((2, 15))))
         data = RDMs(rng.random((1, 15))).subsample_pattern('index', [0, 1, 2, 3])

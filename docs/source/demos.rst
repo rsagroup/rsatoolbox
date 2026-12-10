@@ -32,6 +32,7 @@ Miscellaneous
 * :doc:`/rescale_partials`
 * :doc:`/demo_unbalanced`
 * :doc:`/demo_framed_rsa`
+* :doc:`/demo_inner_product`
 * :doc:`/demo_flexible_models`
 * :doc:`/demo_riemannian`
 * :doc:`/demo_sim_crossval`

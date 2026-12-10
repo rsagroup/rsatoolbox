@@ -297,7 +297,8 @@ class TestCalcUnbalancedRDM(unittest.TestCase):
     def test_calc_poisson_object(self):
         """Priors set with a Poisson object give the same RDM as the deprecated
         separate arguments, and are kept as descriptors"""
-        from rsatoolbox.rdm import calc_rdm_unbalanced, Poisson
+        from rsatoolbox.rdm.calc_unbalanced import calc_rdm_unbalanced
+        from rsatoolbox.rdm.measures import Poisson
         with self.assertWarns(DeprecationWarning):
             old = calc_rdm_unbalanced(self.test_data, descriptor='conds', method='poisson',
                                       prior_lambda=2, prior_weight=0.5)
@@ -311,7 +312,7 @@ class TestCalcUnbalancedRDM(unittest.TestCase):
     def test_calc_cv_descriptor_recorded(self):
         """With crossvalidation, the RDMs record the name of the crossvalidation
         descriptor and the number of folds; without, they record neither"""
-        from rsatoolbox.rdm import calc_rdm_unbalanced
+        from rsatoolbox.rdm.calc_unbalanced import calc_rdm_unbalanced
         crossvalidated = calc_rdm_unbalanced(
             self.test_data, method='crossnobis', descriptor='conds', cv_descriptor='fold')
         self.assertEqual(crossvalidated.descriptors['cv_descriptor'], 'fold')
@@ -322,7 +323,7 @@ class TestCalcUnbalancedRDM(unittest.TestCase):
 
     def test_calc_labels(self):
         """The RDMs are labelled with the name of the method"""
-        from rsatoolbox.rdm import calc_rdm_unbalanced
+        from rsatoolbox.rdm.calc_unbalanced import calc_rdm_unbalanced
         for method in ALL_METHODS:
             with self.subTest(method=method):
                 rdm = calc_rdm_unbalanced(self.test_data, method=method, descriptor='conds',

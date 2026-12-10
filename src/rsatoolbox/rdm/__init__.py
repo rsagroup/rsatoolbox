@@ -3,6 +3,9 @@ from .rdms import concat
 from .rdms import get_categorical_rdm
 from .rdms import load_rdm
 from .rdms import rdms_from_dict
+from .rkms import RKMs
+from .rkms import load_rkm
+from .rkms import rkms_from_dict
 from .transform import rank_transform
 from .transform import sqrt_transform
 from .transform import positive_transform
@@ -16,8 +19,8 @@ from .calc import calc_rdm_euclidean
 from .calc import calc_rdm_mahalanobis
 from .calc import calc_rdm_crossnobis
 from .calc import calc_rdm_correlation
+from .calc import calc_rkm
 from .calc_unbalanced import calc_rdm_unbalanced
-from .measures import DissimilarityMeasure
 from .measures import Euclidean
 from .measures import Correlation
 from .measures import Mahalanobis
@@ -25,6 +28,7 @@ from .measures import Crossnobis
 from .measures import Minkowski
 from .measures import Poisson
 from .measures import PoissonCV
+from .measures import InnerProduct
 from .compare import compare
 from .compare import compare_correlation
 from .compare import compare_cosine

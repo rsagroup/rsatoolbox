@@ -1,9 +1,12 @@
-"""Dissimilarity measures
+"""Dissimilarity measures and kernel measures
 
 Each dissimilarity measure that calc_rdm supports has a class here. Pass one
 of these objects as the method of calc_rdm to set the parameters of the
 measure, e.g. calc_rdm(dataset, method=Minkowski(degree=1)). Passing the name
 of the measure instead, e.g. method='minkowski', uses the default parameters.
+
+The kernel measures work the same way for calc_rkm, e.g.
+calc_rkm(dataset, method=InnerProduct(remove_mean=True)).
 """
 from __future__ import annotations
 from dataclasses import dataclass
@@ -136,9 +139,9 @@ def _resolve_method(
         return method
     if priors_given:
         warnings.warn(
-            'prior_lambda and prior_weight are deprecated; pass '
-            'method=Poisson(prior_lambda=..., prior_weight=...) or PoissonCV(...) '
-            'instead.', DeprecationWarning, stacklevel=3)
+            'prior_lambda and prior_weight are deprecated and will be removed in '
+            'rsatoolbox 1.1; use method=Poisson(prior_lambda=..., prior_weight=...) '
+            'or PoissonCV(...) instead', DeprecationWarning, stacklevel=3)
     measure_class = _MEASURES.get(method)
     if measure_class is None:
         raise ValueError(f'Unknown method: {method}')
@@ -149,4 +152,50 @@ def _resolve_method(
         if prior_weight is not None:
             priors['prior_weight'] = prior_weight
         return measure_class(**priors)
+    return measure_class()
+
+
+@dataclass(frozen=True)
+class KernelMeasure:
+    """Base class for kernel measures
+
+    Subclasses define the name of the measure, which is the method name
+    calc_rkm accepts for it; the label that RKMs computed with it carry as
+    their kernel_measure; and their parameters, if any, as dataclass fields.
+    """
+    name: ClassVar[str]
+    label: ClassVar[str]
+
+
+@dataclass(frozen=True)
+class InnerProduct(KernelMeasure):
+    """Inner product of two patterns, summed over channels
+
+    Not divided by the number of channels.
+
+    Args:
+        remove_mean (bool): whether to remove each pattern's mean across
+            channels before taking the inner products
+    """
+    name: ClassVar[str] = 'inner_product'
+    label: ClassVar[str] = 'inner product'
+    remove_mean: bool = False
+
+
+_KERNEL_MEASURES = {
+    measure.name: measure
+    for measure in (InnerProduct,)
+}
+
+
+def _resolve_kernel_method(method: str | KernelMeasure) -> KernelMeasure:
+    """The kernel measure that calc_rkm's method argument asks for
+
+    A name gives the measure with its default parameters.
+    """
+    if isinstance(method, KernelMeasure):
+        return method
+    measure_class = _KERNEL_MEASURES.get(method)
+    if measure_class is None:
+        raise ValueError(f'Unknown kernel method: {method}')
     return measure_class()

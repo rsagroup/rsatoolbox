@@ -20,7 +20,8 @@ class TestCompareWhitened(TestCase):
         correlated noise, and several RDMs on each side, so that every pair of
         RDMs is compared.
         """
-        from rsatoolbox.rdm import RDMs, compare, get_v
+        from rsatoolbox.rdm.compare import compare, get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rng = np.random.default_rng(0)
         rdms1 = RDMs(rng.random((2, 6)))
         rdms2 = RDMs(rng.random((3, 6)))
@@ -40,7 +41,8 @@ class TestCompareWhitened(TestCase):
         The two describe the same noise model in different forms. If both
         are given, it's unclear which one should be used.
         """
-        from rsatoolbox.rdm import RDMs, compare, get_v
+        from rsatoolbox.rdm.compare import compare, get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rdms = RDMs(np.random.default_rng(0).random((2, 6)))
         for method in ['corr_cov', 'cosine_cov']:
             with self.assertRaises(ValueError):
@@ -52,7 +54,8 @@ class TestCompareWhitened(TestCase):
         compare also accepts numpy arrays (one row per RDM) instead of RDMs
         objects. Checked with the default noise model and with a given V.
         """
-        from rsatoolbox.rdm import RDMs, compare, get_v
+        from rsatoolbox.rdm.compare import compare, get_v
+        from rsatoolbox.rdm.rdms import RDMs
         rng = np.random.default_rng(0)
         vectors1 = rng.random((2, 6))
         vectors2 = rng.random((3, 6))

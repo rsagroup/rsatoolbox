@@ -39,7 +39,9 @@ def _check_demean(matrix):
         dof = matrix.shape[0] - 1
     elif matrix.ndim == 3:
         matrix -= np.mean(matrix, axis=2, keepdims=True)
-        dof = (matrix.shape[0] - 1) * matrix.shape[2]
+        # matrix is n_cond x n_channel x n_rep, with one mean removed per condition:
+        # dof = n_cond * (n_rep - 1)
+        dof = matrix.shape[0] * (matrix.shape[2] - 1)
         matrix = matrix.transpose(0, 2, 1).reshape(
             matrix.shape[0] * matrix.shape[2], matrix.shape[1])
     else:
@@ -159,29 +161,24 @@ def _covariance_eye(matrix, dof):
     return s_shrink
 
 
-def _covariance_diag(matrix, dof):
-    """
-    computes the sample covariance matrix from a 2d-array.
-    matrix should be demeaned before!
+def _covariance_diag(matrix: ndarray, dof: int) -> ndarray:
+    """Shrinkage estimate of the covariance matrix towards its diagonal
 
-    Computes an optimal shrinkage estimate of a sample covariance matrix
-    as described by the following publication:
+    Keeps the sample variances and shrinks the sample covariances towards zero
+    by a factor 1 - lambda. The shrinkage intensity lambda is estimated from the
+    data.
 
-    Schäfer, J., & Strimmer, K. (2005). "A Shrinkage Approach to Large-Scale
-    Covariance Matrix Estimation and Implications for Functional Genomics.""
+    See e.g. Schäfer & Strimmer (2005)
 
     Args:
-        matrix (np.ndarray):
-            n_conditions x n_channels
+        matrix (numpy.ndarray): n_observations x n_channels residuals,
+            already demeaned
+        dof (int): degrees of freedom of the residuals, e.g. n_observations - 1,
+            or n_observations - n_conditions after removing the condition means
 
     Returns:
-        numpy.ndarray, numpy.ndarray:
-            s_mean: n_channels x n_channels sample covariance matrix
-
-            xt_x:
-            Einstein summation form of the matrix product
-            of the 2d-array with itself
-
+        numpy.ndarray: n_channels x n_channels shrinkage estimate of the
+            covariance matrix
     """
     s_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
     s2_sum = np.zeros((matrix.shape[1], matrix.shape[1]))
@@ -192,8 +189,8 @@ def _covariance_diag(matrix, dof):
     s = s_sum / dof
     var = np.diag(s)
     std = np.sqrt(var)
-    s_mean = s_sum / np.expand_dims(std, 0) / np.expand_dims(std, 1) / (matrix.shape[0] - 1)
-    s2_mean = s2_sum / np.expand_dims(var, 0) / np.expand_dims(var, 1) / (matrix.shape[0] - 1)
+    s_mean = s_sum / np.expand_dims(std, 0) / np.expand_dims(std, 1) / dof
+    s2_mean = s2_sum / np.expand_dims(var, 0) / np.expand_dims(var, 1) / dof
     var_hat = matrix.shape[0] / dof ** 2 \
               * (s2_mean - s_mean ** 2)
     mask = ~np.eye(s.shape[0], dtype=bool)
