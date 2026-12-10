@@ -612,7 +612,7 @@ def custom_MDS(rdm_dists: NDArray, n_init: int = 100, n_iter: int = 500, verbose
     else:
         iterator = range(n_init)
     for _ in iterator:
-        locs2d = np.full((n_models + 1, 2), np.NaN)
+        locs2d = np.full((n_models + 1, 2), np.nan)
         # place data RDM at the origin and the best model straight above it
         locs2d[0] = 0, 0
         # ...and best model straight above it
