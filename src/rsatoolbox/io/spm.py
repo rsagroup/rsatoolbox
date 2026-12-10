@@ -73,7 +73,7 @@ class SpmGlm:
         path separator may have changed. This method fixes these.
 
         Args:
-            fpath (str): SPM-style file path and number from unknown OS
+            fpath: SPM-style file path and number from unknown OS
 
         Returns:
             str: SPM-style file path
@@ -89,7 +89,7 @@ class SpmGlm:
         also returns the ResMS values, and the obseration descriptors (run and condition) name
 
         Args:
-            mask (ndarray or nibabel nifti1image):
+            mask:
                 Indicates which voxels to extract
                 Could be a binary 3d-array or a nifti image of the same size as the data
                 Or a 3xP array of coordinates to extract (in mm space)
@@ -141,7 +141,7 @@ class SpmGlm:
         Does high pass-filtering and temporal weighting of the data (indentical to spm_filter)
 
         Args:
-            data (ndarray): 2d array of time series data (TxP)
+            data: 2d array of time series data (TxP)
         Returns:
             data (ndarray): 2d array of time series data (TxP)
         """

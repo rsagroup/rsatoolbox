@@ -27,13 +27,13 @@ def cv_noise_ceiling(
     from ceil_set for training.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): complete data
-        ceil_set(list): a list of the training RDMs with 2-tuple entries:
+        rdms: complete data
+        ceil_set: a list of the training RDMs with 2-tuple entries:
             (RDMs, pattern_idx)
-        test_set(list): a list of the test RDMs with 2-tuple entries:
+        test_set: a list of the test RDMs with 2-tuple entries:
             (RDMs, pattern_idx)
-        method(string): comparison method to use
-        pattern_descriptor(string): descriptor to group patterns
+        method: comparison method to use
+        pattern_descriptor: descriptor to group patterns
 
     Returns:
         list: lower nc-bound, upper nc-bound
@@ -63,9 +63,9 @@ def boot_noise_ceiling(rdms: RDMs, method: str = 'cosine', rdm_descriptor: str =
     """ calculates a noise ceiling by leave one out & full set
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): data to calculate noise ceiling
-        method(string): comparison method to use
-        rdm_descriptor(string): descriptor to group rdms
+        rdms: data to calculate noise ceiling
+        method: comparison method to use
+        rdm_descriptor: descriptor to group rdms
 
     Returns:
         list: [lower nc-bound, upper nc-bound]

@@ -35,12 +35,12 @@ def bootstrap_testset(
     or selection if this is desired.
 
     Args:
-        models(rsatoolbox.model.Model): Models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
+        models: Models to be evaluated
+        data: RDM data to use
+        method: comparison method to use
+        fitter: fitting function
+        pattern_descriptor: descriptor to group patterns
+        rdm_descriptor: descriptor to group rdms
 
     Returns:
         numpy.ndarray: vector of evaluations of length N
@@ -97,11 +97,11 @@ def bootstrap_testset_pattern(
     or selection if this is desired.
 
     Args:
-        models(rsatoolbox.model.Model): Model to be evaluated
+        models: Model to be evaluated
         datat(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function for the model
-        pattern_descriptor(string): descriptor to group patterns
+        method: comparison method to use
+        fitter: fitting function for the model
+        pattern_descriptor: descriptor to group patterns
 
     Returns:
         numpy.ndarray: vector of evaluations of length
@@ -149,8 +149,8 @@ def bootstrap_testset_rdm(
     Args:
         model(rsatoolbox.model.Model): Model to be evaluated
         datat(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function for the model
+        method: comparison method to use
+        fitter: fitting function for the model
         pattern_descriptor(string): descriptor to group patterns
 
     Returns:

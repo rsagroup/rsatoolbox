@@ -11,7 +11,7 @@ def read_epochs(fpath: str) -> TemporalDataset:
     """Create TemporalDataset from epochs in mne FIF file
 
     Args:
-        fpath (str): Full path to epochs file
+        fpath: Full path to epochs file
 
     Returns:
         TemporalDataset: dataset with epochs
@@ -50,7 +50,7 @@ def descriptors_from_bids_filename(fname: str) -> dict[str, str]:
     """parse a filename for BIDS-style entities
 
     Args:
-        fname (str): filename
+        fname: filename
 
     Returns:
         Dict[str, str]: sub, run or task descriptors

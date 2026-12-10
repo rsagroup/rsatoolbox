@@ -44,23 +44,23 @@ def rdm_comparison_scatterplot(rdms,
             each other.
             If two RDMs objects supplied (as list, tuple, etc.), each RDM in the
             first is compared against each RDM in the second
-        show_marginal_distributions (bool):
+        show_marginal_distributions:
             True (default): Show marginal distributions.
             False: Don't.
-        show_identity_line (bool):
+        show_identity_line:
             True (default): Show identity line in each graph.
             False: Don't.
-        show_legend (bool):
+        show_legend:
             True (default): Show a coloured legend for highlighted groups.
             False: Don't.
             Only honoured alongside `highlight_categories`.
-        highlight_selector (Optional. str or List[int]):
+        highlight_selector:
             EITHER: A RDMs.pattern_descriptor defining category labelling for
                     conditions.
                 OR: A list of ints providing category labels for each condition.
             If None or not supplied, no categories will be highlighted, in which
             case `highlight_categories` must also be None.
-        highlight_categories (Optional. List):
+        highlight_categories:
             List of category labels to highlight. Must be compatible with
             `highlight_selector`.
             Colours within each and between each pair of categories will be
@@ -71,11 +71,11 @@ def rdm_comparison_scatterplot(rdms,
             between category colours.
             If None (the default), default colours will be selected.
             Only used if `highlight_categories` is not None.
-        axlim (Optional. Tuple[float, float]):
+        axlim:
             Set the axis limits for the figure.
             If None or not supplied, axis limits will be automatically
             determined.
-        hist_bins (int, default 30):
+        hist_bins:
             The number of bins to use in the histogram.
 
     Returns:

@@ -41,13 +41,13 @@ def compare(
     with RDMs.
 
     Args:
-        rdm1 (rsatoolbox.rdm.rms.RMs):
+        rdm1:
             first set of RDMs or RKMs
 
-        rdm2 (rsatoolbox.rdm.rms.RMs):
+        rdm2:
             second set, of the same kind as rdm1
 
-        method (string): which method to use, options are:
+        method: which method to use, options are:
 
             'cosine' = cosine similarity
 
@@ -72,13 +72,13 @@ def compare(
 
             'bures_metric' = distances based on bures similarity, which is a metric
 
-        v (numpy.ndarray or scipy.sparse.spmatrix):
+        v:
             Variance-covariance matrix of the dissimilarity estimates, calculated using get_v.
             Used only for methods 'corr_cov' and 'cosine_cov'.
             For RDMs of framed data (see Dataset.frame), these methods leave out
             the distance between the two frame patterns, which has no noise.
 
-        sigma_k (numpy.ndarray):
+        sigma_k:
             Noise covariance between the conditions, from which V is computed
             with get_v. Used only for methods 'corr_cov' and 'cosine_cov';
             pass either sigma_k or v, not both.
@@ -126,9 +126,9 @@ def compare_cosine(rdm1: RMs, rdm2: RMs) -> NDArray:
     """Calculates the cosine similarities between two RDMs objects
 
     Args:
-        rdm1 (rsatoolbox.rdm.rms.RMs):
+        rdm1:
             first set of RDMs or RKMs
-        rdm2 (rsatoolbox.rdm.rms.RMs):
+        rdm2:
             second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist
@@ -144,9 +144,9 @@ def compare_correlation(rdm1: RMs, rdm2: RMs) -> NDArray:
     """Calculates the correlations between two RDMs objects
 
     Args:
-        rdm1 (rsatoolbox.rdm.rms.RMs):
+        rdm1:
             first set of RDMs or RKMs
-        rdm2 (rsatoolbox.rdm.rms.RMs):
+        rdm2:
             second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
@@ -173,11 +173,11 @@ def compare_cosine_cov_weighted(
     frame patterns is left out, since it has no noise.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
+        rdm1:
             first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
+        rdm2:
             second set of RDMs
-        v (numpy.ndarray or scipy.sparse.spmatrix):
+        v:
             Variance-covariance matrix of the dissimilarity estimates, calculated
             using get_v. Without it, the V of independent, equally noisy
             conditions is used.
@@ -206,11 +206,11 @@ def compare_correlation_cov_weighted(
     frame patterns is left out, since it has no noise.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
+        rdm1:
             first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
+        rdm2:
             second set of RDMs
-        v (numpy.ndarray or scipy.sparse.spmatrix):
+        v:
             Variance-covariance matrix of the dissimilarity estimates, calculated
             using get_v. Without it, the V of independent, equally noisy
             conditions is used.
@@ -236,9 +236,9 @@ def compare_spearman(rdm1: RMs, rdm2: RMs) -> NDArray:
     some tied dissimilarities)
 
     Args:
-        rdm1 (rsatoolbox.rdm.rms.RMs):
+        rdm1:
             first set of RDMs or RKMs
-        rdm2 (rsatoolbox.rdm.rms.RMs):
+        rdm2:
             second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
@@ -261,9 +261,9 @@ def compare_rho_a(rdm1: RMs, rdm2: RMs) -> NDArray:
     even when some or all models predict some tied dissimilarities)
 
     Args:
-        rdm1 (rsatoolbox.rdm.rms.RMs):
+        rdm1:
             first set of RDMs or RKMs
-        rdm2 (rsatoolbox.rdm.rms.RMs):
+        rdm2:
             second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
@@ -287,9 +287,9 @@ def compare_kendall_tau(rdm1: RMs, rdm2: RMs) -> NDArray:
     implementation from scipy.
 
     Args:
-        rdm1 (rsatoolbox.rdm.rms.RMs):
+        rdm1:
             first set of RDMs or RKMs
-        rdm2 (rsatoolbox.rdm.rms.RMs):
+        rdm2:
             second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
@@ -307,9 +307,9 @@ def compare_kendall_tau_a(rdm1: RMs, rdm2: RMs) -> NDArray[float64]:
     some tied dissimilarities). We here use the implementation from scipy.
 
     Args:
-        rdm1 (rsatoolbox.rdm.rms.RMs):
+        rdm1:
             first set of RDMs or RKMs
-        rdm2 (rsatoolbox.rdm.rms.RMs):
+        rdm2:
             second set, of the same kind as rdm1
     Returns:
         numpy.ndarray: dist:
@@ -326,9 +326,9 @@ def compare_neg_riemannian_distance(
     """Calculates the negative Riemannian distance between two RDMs objects.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
+        rdm1:
             first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
+        rdm2:
             second set of RDMs
     Returns:
         numpy.ndarray: dist:
@@ -358,9 +358,9 @@ def compare_bures_similarity(rdm1: RDMs, rdm2: RDMs) -> NDArray:
     """calculates the Bures similarity between two RDMs objects.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
+        rdm1:
             first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
+        rdm2:
             second set of RDMs
     Returns:
         numpy.ndarray: dist:
@@ -382,9 +382,9 @@ def compare_bures_metric(rdm1: RDMs, rdm2: RDMs) -> NDArray:
     """calculates the squared Bures metric between two RDMs objects.
 
     Args:
-        rdm1 (rsatoolbox.rdm.RDMs):
+        rdm1:
             first set of RDMs
-        rdm2 (rsatoolbox.rdm.RDMs):
+        rdm2:
             second set of RDMs
     Returns:
         numpy.ndarray: dist:
@@ -413,11 +413,11 @@ def _all_combinations(
     and v2 in vectors2 and puts the results into an array
 
     Args:
-        vectors1 (numpy.ndarray):
+        vectors1:
             first set of values
-        vectors1 (numpy.ndarray):
+        vectors1:
             second set of values
-        func (function):
+        func:
             function to be applied, should take two input vectors
             and return one scalar
     Returns:
@@ -440,17 +440,17 @@ def _cosine_cov_weighted_slow(
     after whitening by their covariance.
 
     Args:
-        vector1 (numpy.ndarray):
+        vector1:
             first vectors (2D)
-        vector2 (numpy.ndarray):
+        vector2:
             second vectors (2D)
-        v (numpy.ndarray or scipy.sparse.spmatrix):
+        v:
             variance-covariance matrix of the dissimilarity estimates, for the
             full RDM vectors (before NaN entries were removed), as computed
             by get_v. Required: this path is for a V supplied by the caller;
             without one, _cosine_cov_weighted uses the faster equivalent
             computation for the default V.
-        include (numpy.ndarray):
+        include:
             boolean vector over the RDM entries, True for the entries used:
             not NaN and not excluded, as returned by _comparable_vectors
 
@@ -489,13 +489,13 @@ def _cosine_cov_weighted(
     Otherwise reverts to _cosine_cov_weighted_slow.
 
     Args:
-        vector1 (numpy.ndarray):
+        vector1:
             first vectors (2D)
-        vector2 (numpy.ndarray):
+        vector2:
             second vectors (2D)
-        v (numpy.ndarray or scipy.sparse.spmatrix):
+        v:
             variance-covariance matrix between dissimilarity estimates
-        include (numpy.ndarray):
+        include:
             boolean vector over the RDM entries, True for the entries used:
             not NaN and not excluded, as returned by _comparable_vectors.
             Defaults to all entries.
@@ -525,9 +525,9 @@ def _cov_weighting(vector: NDArray, include: NDArray, use_sparse: bool | None = 
     only there once, they are multipled by 2
 
     Args:
-        vector (numpy.ndarray):
+        vector:
             RDM vectors (2D) N x n_dist
-        include (numpy.ndarray):
+        include:
             boolean vector over the full RDM entries, True for the entries
             present in vector
 
@@ -586,9 +586,9 @@ def _cosine(vector1: NDArray, vector2: NDArray) -> NDArray:
     """computes the cosine angles between two sets of vectors
 
     Args:
-        vector1 (numpy.ndarray):
+        vector1:
             first vectors (2D)
-        vector2 (numpy.ndarray):
+        vector2:
             second vectors (2D)
     Returns:
         numpy.ndarray: n_vectors1 x n_vectors2 cosine similarities, one for
@@ -622,11 +622,11 @@ def _riemannian_distance(vec_G1: NDArray, vec_G2: NDArray, sigma_k: NDArray) -> 
     """computes the Riemannian distance between two vectorized second moments
 
     Args:
-        vec_G1 (numpy.ndarray):
+        vec_G1:
             first vectorized second-moment
-        vec_G2 (numpy.ndarray):
+        vec_G2:
             second vectorized second-moment
-        sigma_k (numpy.ndarray):
+        sigma_k:
             pattern covariance, for the differences to the first condition
 
     Returns:
@@ -650,9 +650,9 @@ def _kendall_tau(vector1: NDArray, vector2: NDArray) -> float:
     """computes the kendall-tau between two vectors
 
     Args:
-        vector1 (numpy.ndarray):
+        vector1:
             first vector
-        vector2 (numpy.ndarray):
+        vector2:
             second vector
     Returns:
         tau (float):
@@ -668,9 +668,9 @@ def _tau_a(vector1: NDArray, vector2: NDArray) -> float:
     based on modifying scipy.stats.kendalltau
 
     Args:
-        vector1 (numpy.ndarray):
+        vector1:
             first vector
-        vector2 (numpy.ndarray):
+        vector2:
             second vector
     Returns:
         tau (float):
@@ -728,9 +728,9 @@ def get_v(
     """Estimates V, the variance-covariance matrix of the dissimilarity estimates.
 
     Args:
-        n_cond(int): number of experimental conditions defining the RDM entries.
+        n_cond: number of experimental conditions defining the RDM entries.
             Optional when rdm is given: then it is taken from the RDM.
-        sigma_k(np.array): covariance matrix between experimental conditions.
+        sigma_k: covariance matrix between experimental conditions.
             Leave blank to default to identity matrix,
             or provide a 1-D vector to create diagonal matrix with specified diagonal.
         rdm: if given, incorporates the estimated distances between patterns into the V estimate.
@@ -740,7 +740,7 @@ def get_v(
             The signal-dependent part of V derived here holds for squared Euclidean,
             squared Mahalanobis and crossnobis distances. For other measures it warns;
             for crossvalidated Poisson RDMs use get_v_poisson instead.
-        rdm_mask(np.array): n_cond x n_cond symmetric mask of the distances whose
+        rdm_mask: n_cond x n_cond symmetric mask of the distances whose
             signal-dependent part enters V: 1 to keep a distance, 0 to drop it.
             The rows of the contrast matrix for the dropped pairs are set to zero
             in the signal term (framed RSA preprint, Methods, p. 15), so V entries
@@ -863,13 +863,13 @@ def get_v_poisson(
     itself computed from the data.
 
     Args:
-        dataset (rsatoolbox.data.Dataset): the measurements, e.g. spike counts
-        descriptor (str): obs descriptor that defines the conditions
-        cv_descriptor (str): obs descriptor that defines the folds; by
+        dataset: the measurements, e.g. spike counts
+        descriptor: obs descriptor that defines the conditions
+        cv_descriptor: obs descriptor that defines the folds; by
             default, as for calc_rdm, the i-th measurement of each condition
             forms fold i
-        method (PoissonCV): the measure, with its priors (default: PoissonCV())
-        noise (str): the noise model of a single measurement.
+        method: the measure, with its priors (default: PoissonCV())
+        noise: the noise model of a single measurement.
             'poisson': variance equal to the mean, which requires raw counts.
             'empirical': each condition's variance per channel is estimated
             from the measurements: from the spread within folds if the
@@ -1039,7 +1039,7 @@ def _reject_rkms(rdm1: RMs, rdm2: RMs, comparison: str) -> None:
     Args:
         rdm1: first set of RDMs or RKMs
         rdm2: second set of RDMs or RKMs
-        comparison (str): the name of the comparison, for the error message
+        comparison: the name of the comparison, for the error message
     """
     from rsatoolbox.rdm.rkms import RKMs
     if isinstance(rdm1, RKMs) or isinstance(rdm2, RKMs):
@@ -1054,11 +1054,11 @@ def _comparable_vectors(
     """Gets the vectors of two sets of RDMs or RKMs, ready to compare
 
     Args:
-        rdm1 (rsatoolbox.rdm.rms.RMs or numpy.ndarray):
+        rdm1:
             first set of RDMs or RKMs, or their vectors
-        rdm2 (rsatoolbox.rdm.rms.RMs or numpy.ndarray):
+        rdm2:
             second set, of the same kind as rdm1
-        exclude (numpy.ndarray):
+        exclude:
             optional boolean vector of entries to leave out, like NaNs
 
     Raises:

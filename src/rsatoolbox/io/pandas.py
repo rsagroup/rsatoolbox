@@ -21,7 +21,7 @@ def rdms_to_df(rdms: RDMs) -> DataFrame:
     See also the `RDMs.to_df()` method which calls this function
 
     Args:
-        rdms (RDMs): the object to convert
+        rdms: the object to convert
 
     Returns:
         DataFrame: long-form pandas DataFrame with

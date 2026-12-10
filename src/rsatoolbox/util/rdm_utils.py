@@ -119,8 +119,8 @@ def _parse_nan_vectors(vector1: NDArray, vector2: NDArray) -> tuple[NDArray, NDA
     """Remove nans from two dissimilarity vectors
 
     Args:
-        vector1 (NDArray): first set of dissimilarity vectors
-        vector2 (NDArray): second set of dissimilarity vectors
+        vector1: first set of dissimilarity vectors
+        vector2: second set of dissimilarity vectors
 
     Returns:
         Tuple[NDArray, NDArray, NDArray]: Tuple of three:
@@ -142,7 +142,7 @@ def _extract_triu_(X: NDArray) -> NDArray:
     """ extracts the upper triangular vector as a masked view
 
     Args:
-        X (numpy.ndarray): 2D symmetric matrix
+        X: 2D symmetric matrix
 
     Returns:
         vector version of X
@@ -160,9 +160,9 @@ def category_condition_idxs(
 
 
     Args:
-        rdms (rsatoolbox.rdm.RDMs):
+        rdms:
             A reference RDM stack.
-        category_selector (str or List[int]):
+        category_selector:
             Either: a string specifying the `rdms.pattern_descriptor` which
                     labels categories for each condition.
             Or: a list of ints specifying the category label for each condition

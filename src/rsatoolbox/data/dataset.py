@@ -40,7 +40,7 @@ class Dataset(DatasetBase):
         measurements and descriptors are equal.
 
         Args:
-            other (Dataset): The second Dataset to compare to
+            other: The second Dataset to compare to
 
         Returns:
             bool: True if the objects' properties are equal
@@ -72,7 +72,7 @@ class Dataset(DatasetBase):
         """ Returns a list Datasets splited by obs
 
         Args:
-            by(String): the descriptor by which the splitting is made
+            by: the descriptor by which the splitting is made
 
         Returns:
             list of Datasets, split by the selected obs_descriptor
@@ -99,7 +99,7 @@ class Dataset(DatasetBase):
         """ Returns a list Datasets splited by channels
 
         Args:
-            by(String): the descriptor by which the split is done
+            by: the descriptor by which the split is done
 
         Returns:
             list of Datasets,  split by the selected channel_descriptor
@@ -126,7 +126,7 @@ class Dataset(DatasetBase):
         """ Returns a subsetted Dataset defined by certain obs value
 
         Args:
-            by(String): the descriptor by which the subset selection
+            by: the descriptor by which the subset selection
                 is made from obs dimension
             value:      the value by which the subset selection is made
                 from obs dimension
@@ -151,7 +151,7 @@ class Dataset(DatasetBase):
         """ Returns a subsetted Dataset defined by certain channel value
 
         Args:
-            by(String): the descriptor by which the subset selection is
+            by: the descriptor by which the subset selection is
                 made from channel dimension
             value:      the value by which the subset selection is made
                 from channel dimension
@@ -176,7 +176,7 @@ class Dataset(DatasetBase):
         """ sorts the dataset by a given observation descriptor
 
         Args:
-            by(String): the descriptor by which the dataset shall be sorted
+            by: the descriptor by which the dataset shall be sorted
 
         Returns:
             ---
@@ -197,7 +197,7 @@ class Dataset(DatasetBase):
         measurements the same as it is in the dataset.
 
         Args:
-            by(String):
+            by:
                 the descriptor by which the splitting is made
 
         Returns:
@@ -239,7 +239,7 @@ class Dataset(DatasetBase):
         The datasets contained in these subsets will then be merged.
 
         Args:
-            obs_desc (str):
+            obs_desc:
                 Observation descriptor, basis for partitioning (must contained
                 in keys of dataset.obs_descriptors)
 
@@ -271,7 +271,7 @@ class Dataset(DatasetBase):
         advised to apply .sort_by(l2_obs_desc) to the output of this function.
 
         Args:
-            l1_obs_desc (str):
+            l1_obs_desc:
                 Observation descriptor, basis for level 1 partitioning
                 (must contained in keys of dataset.obs_descriptors)
 
@@ -311,10 +311,10 @@ class Dataset(DatasetBase):
         in which case they will be interpreted as Dataset descriptor.
 
         Args:
-            df (DataFrame): a long-format DataFrame
-            channels (list): list of column names to interpret as channels.
+            df: a long-format DataFrame
+            channels: list of column names to interpret as channels.
                 By default all float columns are considered channels.
-            channel_descriptor (str): Name of the channel descriptor to create
+            channel_descriptor: Name of the channel descriptor to create
                 on the Dataset which contains the column names.
                 Default is "name".
 
@@ -393,18 +393,18 @@ class Dataset(DatasetBase):
         and 'all_c'.
 
         Args:
-            descriptor (str): the obs descriptor that defines the conditions,
+            descriptor: the obs descriptor that defines the conditions,
                 e.g. the stimulus; integer or string labels
-            include_all_zeros (bool): whether to add the all-zero pattern
+            include_all_zeros: whether to add the all-zero pattern
                 (default: True)
-            all_c_scale (float or None): the size of the all-c pattern: the
+            all_c_scale: the size of the all-c pattern: the
                 ratio of its norm to the mean norm of the condition patterns,
                 i.e. the observations averaged within each condition (framed
                 RSA preprint, pp. 6-7); None leaves it out (default: 1.0)
-            noise (ndarray): n_channel x n_channel noise precision matrix, as
+            noise: n_channel x n_channel noise precision matrix, as
                 for calc_rdm; the norms for all_c_scale are then measured after
                 whitening (default: identity)
-            labels (tuple): own condition labels for the all-zero and all-c
+            labels: own condition labels for the all-zero and all-c
                 patterns, of the same type as the other labels and not used by
                 them. Use the same labels for datasets whose RDMs you combine.
 
@@ -458,13 +458,13 @@ class TemporalDataset(Dataset):
     TemporalDataset for spatio-temporal datasets
 
     Args:
-        measurements (numpy.ndarray): n_obs x n_channel x time 3d-array,
-        descriptors (dict):           descriptors (metadata)
-        obs_descriptors (dict):       observation descriptors (all
+        measurements: n_obs x n_channel x time 3d-array,
+        descriptors: descriptors (metadata)
+        obs_descriptors: observation descriptors (all
             are array-like with shape = (n_obs,...))
-        channel_descriptors (dict):   channel descriptors (all are
+        channel_descriptors: channel descriptors (all are
             array-like with shape = (n_channel,...))
-        time_descriptors (dict):      time descriptors (alls are
+        time_descriptors: time descriptors (alls are
             array-like with shape= (n_time,...))
 
             time_descriptors needs to contain one key 'time' that
@@ -568,7 +568,7 @@ class TemporalDataset(Dataset):
         """ Returns a list TemporalDataset splited by obs
 
         Args:
-            by(String): the descriptor by which the splitting is made
+            by: the descriptor by which the splitting is made
 
         Returns:
             list of TemporalDataset, splitted by the selected obs_descriptor
@@ -597,7 +597,7 @@ class TemporalDataset(Dataset):
         """ Returns a list of TemporalDataset split by channels
 
         Args:
-            by(String): the descriptor by which the splitting is made
+            by: the descriptor by which the splitting is made
 
         Returns:
             list of TemporalDataset,
@@ -628,7 +628,7 @@ class TemporalDataset(Dataset):
         """ Returns a list TemporalDataset splited by time
 
         Args:
-            by(String): the descriptor by which the splitting is made
+            by: the descriptor by which the splitting is made
 
         Returns:
             list of TemporalDataset,  splitted by the selected time_descriptor
@@ -704,7 +704,7 @@ class TemporalDataset(Dataset):
         """ Returns a subsetted TemporalDataset defined by certain obs value
 
         Args:
-            by(String): the descriptor by which the subset selection
+            by: the descriptor by which the subset selection
                 is made from obs dimension
             value:      the value by which the subset selection is made
                 from obs dimension
@@ -733,7 +733,7 @@ class TemporalDataset(Dataset):
         a certain channel descriptor value
 
         Args:
-            by(String): the descriptor by which the subset selection is
+            by: the descriptor by which the subset selection is
                 made from channel dimension
             value:      the value by which the subset selection is made
                 from channel dimension
@@ -763,7 +763,7 @@ class TemporalDataset(Dataset):
         with time between t_from and t_to
 
         Args:
-            by(String): the descriptor by which the subset selection is
+            by: the descriptor by which the subset selection is
                 made from channel dimension
             t_from: time-point from which onwards data should be subsetted
             t_to: time-point until which data should be subsetted
@@ -796,7 +796,7 @@ class TemporalDataset(Dataset):
         """ sorts the dataset by a given observation descriptor
 
         Args:
-            by(String): the descriptor by which the dataset shall be sorted
+            by: the descriptor by which the dataset shall be sorted
 
         Returns:
             ---
@@ -851,7 +851,7 @@ class TemporalDataset(Dataset):
         where timepoints are represented as additional observations.
 
         Args:
-            by (str): the descriptor which indicates the time dimension in
+            by: the descriptor which indicates the time dimension in
                 the time_descriptor.
 
         Returns:
@@ -917,7 +917,7 @@ def load_dataset(filename: str | IO, file_type: str | None = None) -> DatasetBas
     """ loads a Dataset object from disc
 
     Args:
-        filename(String): path to file to load
+        filename: path to file to load
 
     """
     if file_type is None:
@@ -942,7 +942,7 @@ def dataset_from_dict(data_dict: dict) -> DatasetBase:
     and TemporalDataset objects
 
     Args:
-        data_dict(dict): the dictionary representation
+        data_dict: the dictionary representation
 
     Returns:
         data(Dataset): the regenerated Dataset

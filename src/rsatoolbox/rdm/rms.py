@@ -35,13 +35,13 @@ class RMs(ABC):
     arguments in the order of this one.
 
     Args:
-        values (numpy.ndarray): the matrices, as a 2d array (n_mat x the
+        values: the matrices, as a 2d array (n_mat x the
             upper triangle), a 1d array for a single matrix, or a 3d array
             (n_mat x n_cond x n_cond), of which the upper triangle is used
-        measure (str): a description of the measure, e.g. 'euclidean'
-        descriptors (dict): descriptors with 1 value per object
-        mat_descriptors (dict): descriptors with 1 value per matrix
-        pattern_descriptors (dict): descriptors with 1 value per pattern
+        measure: a description of the measure, e.g. 'euclidean'
+        descriptors: descriptors with 1 value per object
+        mat_descriptors: descriptors with 1 value per matrix
+        pattern_descriptors: descriptors with 1 value per pattern
 
     Attributes:
         n_mat (int): number of matrices
@@ -233,7 +233,7 @@ class RMs(ABC):
         """Returns a smaller object with patterns with certain descriptor values
 
         Args:
-            by(String): the descriptor by which the subset selection
+            by: the descriptor by which the subset selection
                         is made from pattern_descriptors
             value:      the value by which the subset selection is made
                         from pattern_descriptors
@@ -266,7 +266,7 @@ class RMs(ABC):
         from the evaluation.
 
         Args:
-            by(String): the descriptor by which the subset selection
+            by: the descriptor by which the subset selection
                         is made from descriptors
             value:      the value(s) by which the subset selection is made
                         from descriptors
@@ -300,7 +300,7 @@ class RMs(ABC):
         """Returns a set of fewer matrices matching descriptor values
 
         Args:
-            by(String): the descriptor by which the subset selection
+            by: the descriptor by which the subset selection
                         is made from descriptors
             value:      the value by which the subset selection is made
                         from descriptors
@@ -323,7 +323,7 @@ class RMs(ABC):
         """Returns a subsampled object with repetitions if values are repeated
 
         Args:
-            by(String): the descriptor by which the subset selection
+            by: the descriptor by which the subset selection
                         is made from descriptors
             value:      the value by which the subset selection is made
                         from descriptors
@@ -372,12 +372,12 @@ class RMs(ABC):
         """saves the object into a file
 
         Args:
-            filename(String): path to file to save to
+            filename: path to file to save to
                 [or opened file]
-            file_type(String): Type of file to create:
+            file_type: Type of file to create:
                 hdf5: hdf5 file
                 pkl: pickle file
-            overwrite(Boolean): overwrites file if it already exists
+            overwrite: overwrites file if it already exists
         """
         rm_dict = self.to_dict()
         if overwrite:
@@ -422,7 +422,7 @@ class RMs(ABC):
         """Reorder the patterns by sorting a descriptor
 
         Args:
-            reindex (bool): whether to reset the 'index' descriptor
+            reindex: whether to reset the 'index' descriptor
                 following sorting
 
         Pass keyword arguments that correspond to descriptors,
@@ -498,9 +498,9 @@ def _to_vectors(x: ArrayLike, includes_diagonal: bool) -> tuple[NDArray, int, in
     """Matrices in vector form: their upper triangles
 
     Args:
-        x (numpy.ndarray): matrices as a 1d vector, 2d stack of vectors or 3d
+        x: matrices as a 1d vector, 2d stack of vectors or 3d
             stack of matrices
-        includes_diagonal (bool): whether the upper triangle includes the
+        includes_diagonal: whether the upper triangle includes the
             diagonal
 
     Returns:

@@ -80,49 +80,49 @@ def show_rdm(
 
     Args:
         rdm (rsatoolbox.rdm.rms.RMs): RDMs or RKMs object to be plotted.
-        pattern_descriptor (str): Key into rdm.pattern_descriptors to use for axis
+        pattern_descriptor: Key into rdm.pattern_descriptors to use for axis
             labels.
-        cmap (str or Colormap): Colormap to be used.
+        cmap: Colormap to be used.
             Either the name of a Matplotlib built-in colormap, a Matplotlib
             Colormap compatible object, or 'classic' for the matlab toolbox
             colormap. Defaults to 'bone_r'.
-        rdm_descriptor (str): Key for rdm_descriptor to use as panel title, or
+        rdm_descriptor: Key for rdm_descriptor to use as panel title, or
             str for direct labeling.
-        n_column (int): Number of columns in subplot arrangement.
-        n_row (int): Number of rows in subplot arrangement.
-        show_colorbar (str): Set to 'panel' or 'figure' to display a colorbar. If
+        n_column: Number of columns in subplot arrangement.
+        n_row: Number of rows in subplot arrangement.
+        show_colorbar: Set to 'panel' or 'figure' to display a colorbar. If
             'panel' a colorbar is added next to each RDM. If 'figure' a shared colorbar
             (and scale) is used across panels.
-        gridlines (ArrayLike): Set to add gridlines at these positions. If
+        gridlines: Set to add gridlines at these positions. If
             num_pattern_groups is defined this is used to infer gridlines.
-        num_pattern_groups (int): Number of rows/columns for any image labels. Also
+        num_pattern_groups: Number of rows/columns for any image labels. Also
             determines gridlines frequency by default (so e.g., num_pattern_groups=3
             with results in gridlines every 3 rows/columns).
-        figsize (Tuple[float, float]): mpl.Figure argument. By default we
+        figsize: mpl.Figure argument. By default we
             auto-scale to achieve a figure that fits on a standard A4 / US Letter page
             in portrait orientation.
-        nanmask (Union[ArrayLike, str, None]): boolean mask defining RDM elements to suppress.
+        nanmask: boolean mask defining RDM elements to suppress.
             Use the string "diagonal" to suppress the diagonal, None to suppress nothing.
             By default ("auto"), the diagonal of RDMs is suppressed, and nothing of
             kernel matrices (RKMs), whose diagonal holds the squared norms.
-        style (Union[str, Path]): Path to mplstyle file that controls
+        style: Path to mplstyle file that controls
             various figure aesthetics (default rsatoolbox/vis/rdm.mplstyle).
-        vmin (float): Minimum intensity for colorbar mapping. matplotlib imshow
+        vmin: Minimum intensity for colorbar mapping. matplotlib imshow
             argument.
-        vmax (float): Maximum intensity for colorbar mapping. matplotlib imshow
+        vmax: Maximum intensity for colorbar mapping. matplotlib imshow
             argument.
-        icon_spacing (float): control spacing of image labels - 1. means no gap (the
+        icon_spacing: control spacing of image labels - 1. means no gap (the
             default), 1.1 means pad 10%, .9 means overlap 10% etc.
-        linewidth (float): Width of connecting lines from icon labels (if used) to axis
+        linewidth: Width of connecting lines from icon labels (if used) to axis
             margin.  The default is 0.5 - set to 0. to disable the lines.
-        overlay ((str, str) or NDArray): RDM descriptor name-value tuple,
+        overlay: RDM descriptor name-value tuple,
             or vector (one value per pair) which indicates whether to highlight the given cells
-        overlay_color (str): Color to use to highlight the pairs in the overlay argument.
+        overlay_color: Color to use to highlight the pairs in the overlay argument.
             Use RGBA to specify transparency. Default is 50% opaque green.
-        contour ((str, str) or NDArray): RDM descriptor name-value tuple,
+        contour: RDM descriptor name-value tuple,
             or vector (one value per pair) which indicates whether to add a border
             to the given cells
-        contour_color (str): Color to use for a border around pairs in the contour argument.
+        contour_color: Color to use for a border around pairs in the contour argument.
             Use RGBA to specify transparency. Default is red.
 
     Returns:
@@ -202,8 +202,8 @@ def _adjust_colorbar_pos(cb: Colorbar, parent: Axes) -> None:
     """Moves figure-level colorbar to the right position
 
     Args:
-        cb (Colorbar): The matplotlib colorbar object
-        parent (Axes): Parent object axes
+        cb: The matplotlib colorbar object
+        parent: Parent object axes
     """
     # key challenge is to obtain a similarly-sized colorbar to the 'panel' case
     # BUT positioned centered on the reserved subplot axes
@@ -230,10 +230,10 @@ def _rdm_colorbar(mappable: ScalarMappable, fig: Figure, ax: Axes, title: str) -
     internally by show_rdm.
 
     Args:
-        mappable (matplotlib.cm.ScalarMappable): Typically plt.imshow instance.
-        fig (matplotlib.figure.Figure): Matplotlib figure handle.
-        ax (matplotlib.axes._axes.Axes): Matplotlib axis handle. plt.gca() by default.
-        title (str): Title string for the colorbar (positioned top, left aligned).
+        mappable: Typically plt.imshow instance.
+        fig: Matplotlib figure handle.
+        ax: Matplotlib axis handle. plt.gca() by default.
+        title: Title string for the colorbar (positioned top, left aligned).
 
     Returns:
         matplotlib.colorbar.Colorbar: Matplotlib handle.
@@ -269,27 +269,27 @@ def show_rdm_panel(
 
     Args:
         rdm (rsatoolbox.rdm.rms.RMs): RDMs or RKMs object to be plotted (one matrix).
-        ax (matplotlib.axes._axes.Axes): Matplotlib axis handle. plt.gca() by default.
-        cmap (str or Colormap): Colormap to be used.
+        ax: Matplotlib axis handle. plt.gca() by default.
+        cmap: Colormap to be used.
             Either the name of a Matplotlib built-in colormap, a Matplotlib
             Colormap compatible object, or 'classic' for the matlab toolbox
             colormap. Defaults to 'bone_r'.
-        nanmask (ArrayLike): boolean mask defining RDM elements to suppress
+        nanmask: boolean mask defining RDM elements to suppress
             (by default, the diagonal of RDMs, and nothing of RKMs).
-        rdm_descriptor (str): Key for rdm_descriptor to use as panel title, or
+        rdm_descriptor: Key for rdm_descriptor to use as panel title, or
             str for direct labeling.
-        gridlines (ArrayLike): Set to add gridlines at these positions.
-        vmin (float): Minimum intensity for colorbar mapping. matplotlib imshow
+        gridlines: Set to add gridlines at these positions.
+        vmin: Minimum intensity for colorbar mapping. matplotlib imshow
             argument.
-        vmax (float): Maximum intensity for colorbar mapping. matplotlib imshow
+        vmax: Maximum intensity for colorbar mapping. matplotlib imshow
             argument.
-        overlay ((str, str) or NDArray): RDM descriptor name-value tuple, or vector
+        overlay: RDM descriptor name-value tuple, or vector
             (one value per pair) which indicates whether to highlight the given cells
-        overlay_color (str): Color to use to highlight the pairs in the overlay argument.
+        overlay_color: Color to use to highlight the pairs in the overlay argument.
             Use RGBA to specify transparency. Default is 50% opaque green.
-        contour ((str, str) or NDArray): RDM descriptor name-value tuple, or vector
+        contour: RDM descriptor name-value tuple, or vector
             (one value per pair) which indicates whether to add a border to the given cells
-        contour_color (str): Color to use for a border around pairs in the contour argument.
+        contour_color: Color to use for a border around pairs in the contour argument.
             Use RGBA to specify transparency. Default is red.
 
     Returns:
@@ -307,8 +307,8 @@ def _show_rdm_panel(conf: SingleRdmPlot, ax: Axes) -> AxesImage:
     """Plot a single RDM based on a plot configuration object
 
     Args:
-        conf (SingleRdmPlot): _description_
-        ax (Axes): _description_
+        conf: _description_
+        ax: _description_
 
     Returns:
         AxesImage: _description_
@@ -340,8 +340,8 @@ def _overlay(conf: SingleRdmPlot, ax: Axes) -> None:
     """Add overlay image to axes
 
     Args:
-        conf (SingleRdmPlot): Plot configuration
-        ax (Axes): axes object for this plot
+        conf: Plot configuration
+        ax: axes object for this plot
     """
     if not np.any(conf.overlay_mask):
         return
@@ -353,8 +353,8 @@ def _contour(conf: SingleRdmPlot, ax: Axes) -> None:
     """Add contour outline to axes
 
     Args:
-        conf (SingleRdmPlot): Plot configuration
-        ax (Axes): axes object for this plot
+        conf: Plot configuration
+        ax: axes object for this plot
     """
     if not np.any(conf.contour_mask):
         return
@@ -404,8 +404,8 @@ def _contour_coords(mask: NDArray, offset: float) -> Iterator[tuple[float, float
     Returns a tuple of x1, y1, x2, y2 coordinates for each line.
 
     Args:
-        mask (NDArray): nconds x nconds mask
-        offset (float): value to add for matplotlib indexing
+        mask: nconds x nconds mask
+        offset: value to add for matplotlib indexing
 
     Yields:
         Iterator[Tuple[float, float, float, float]]: coordinates
@@ -485,11 +485,11 @@ def _add_descriptor_text(
     Matplotlib-based text labels to the X or Y axis.
 
     Args:
-        descriptor_arr (ArrayLike): np.Array-like version of the labels.
-        axis (Union[matplotlib.axis.XAxis, matplotlib.axis.YAxis]): handle for
+        descriptor_arr: np.Array-like version of the labels.
+        axis: handle for
             the relevant axis (ax.xaxis or ax.yaxis).
-        horizontalalignment (str): Horizontal alignment of text tick labels.
-        is_x_axis (bool): If set, rotate the text labels 60 degrees to reduce overlap on
+        horizontalalignment: Horizontal alignment of text tick labels.
+        is_x_axis: If set, rotate the text labels 60 degrees to reduce overlap on
             the X axis.
 
     Returns:
@@ -527,15 +527,15 @@ def _add_descriptor_icons(
     Icon-based labels to the X or Y axis.
 
     Args:
-        descriptor_arr (ArrayLike): np.Array-like version of the labels.
-        icon_method (str): method to access on Icon instances (typically y_tick_label or
+        descriptor_arr: np.Array-like version of the labels.
+        icon_method: method to access on Icon instances (typically y_tick_label or
             x_tick_label).
-        n_cond (int): Number of conditions in the RDM (usually from RDMs.n_cond).
-        ax (matplotlib.axes._axes.Axes): Matplotlib axis handle.
-        num_pattern_groups (int): Number of rows/columns for any image labels.
-        icon_spacing (float): control spacing of image labels - 1. means no gap (the
+        n_cond: Number of conditions in the RDM (usually from RDMs.n_cond).
+        ax: Matplotlib axis handle.
+        num_pattern_groups: Number of rows/columns for any image labels.
+        icon_spacing: control spacing of image labels - 1. means no gap (the
             default), 1.1 means pad 10%, .9 means overlap 10% etc.
-        linewidth (float): Width of connecting lines from icon labels (if used) to axis
+        linewidth: Width of connecting lines from icon labels (if used) to axis
             margin.  The default is 0.5 - set to 0. to disable the lines.
 
     Returns:
@@ -741,7 +741,7 @@ class MultiRdmPlot:
         """Create a SingleRdmPlot object for the given rdm index
 
         Args:
-            index (int): Index for the rdms
+            index: Index for the rdms
 
         Returns:
             SingleRdmPlot: _description_

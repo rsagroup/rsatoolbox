@@ -176,10 +176,10 @@ def make_design_matrix(
     """Create a matrix of HRF-convolved predictors from BIDS events
 
     Args:
-        events (DataFrame): BIDS-style table of events
-        tr (float): Time to repeat scan in seconds
-        n_vols (int): duration of the matrix (max extend beyond design)
-        confounds (DataFrame): A table of BOLD confounds
+        events: BIDS-style table of events
+        tr: Time to repeat scan in seconds
+        n_vols: duration of the matrix (max extend beyond design)
+        confounds: A table of BOLD confounds
 
     Returns:
         Tuple of:

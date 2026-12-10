@@ -16,9 +16,9 @@ def calc_mean_profile(dataset: DatasetBase, descriptor: str) -> tuple[NDArray, N
     """Calculates the mean of each condition's pattern across channels
 
     Args:
-        dataset (rsatoolbox.data.base.DatasetBase):
+        dataset:
             The dataset the profile is calculated from
-        descriptor (str):
+        descriptor:
             obs_descriptor that defines the conditions; observations with the
             same value are averaged. Required, unlike in calc_rdm: I could not
             think of a use for profiles of single observations, indexed by
@@ -40,9 +40,9 @@ def calc_norm_profile(dataset: DatasetBase, descriptor: str) -> tuple[NDArray, N
     gives for the same descriptor, without remove_mean.
 
     Args:
-        dataset (rsatoolbox.data.base.DatasetBase):
+        dataset:
             The dataset the profile is calculated from
-        descriptor (str):
+        descriptor:
             obs_descriptor that defines the conditions; observations with the
             same value are averaged. Required, unlike in calc_rdm: I could not
             think of a use for profiles of single observations, indexed by

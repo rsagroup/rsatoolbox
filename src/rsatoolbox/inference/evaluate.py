@@ -81,22 +81,22 @@ def eval_dual_bootstrap(
     provide a non-default funcion or list of functions to fit the models.
 
     Args:
-        models(rsatoolbox.model.Model): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting method for models
-        k_pattern(int): #folds over patterns
-        k_rdm(int): #folds over rdms
-        N(int): number of bootstrap samples (default: 1000)
-        n_cv(int) : number of crossvalidation runs per sample (default: 1)
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
+        models: models to be evaluated
+        data: RDM data to use
+        method: comparison method to use
+        fitter: fitting method for models
+        k_pattern: #folds over patterns
+        k_rdm: #folds over rdms
+        N: number of bootstrap samples (default: 1000)
+        n_cv: number of crossvalidation runs per sample (default: 1)
+        pattern_descriptor: descriptor to group patterns
+        rdm_descriptor: descriptor to group rdms
         random(bool): randomize group assignments (default: True)
         boot_type(String): which dimension to bootstrap over (default: 'both')
             alternatives: 'rdm', 'pattern'
-        use_correction(bool): switch for the correction for the
+        use_correction: switch for the correction for the
             variance caused by crossvalidation (default: True)
-        verbose(int): verbosity level
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
@@ -226,11 +226,11 @@ def eval_fixed(
     cross-validation
 
     Args:
-        models(list of rsatoolbox.model.Model or list): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): data to evaluate on
-        theta(numpy.ndarray): parameter vector for the models
-        method(string): comparison method to use
-        verbose(int): verbosity level (not used here, for consistency)
+        models: models to be evaluated
+        data: data to evaluate on
+        theta: parameter vector for the models
+        method: comparison method to use
+        verbose: verbosity level (not used here, for consistency)
 
     Returns:
         float: evaluation
@@ -279,14 +279,14 @@ def eval_bootstrap(
     performs bootstrapping to get a sampling distribution
 
     Args:
-        models(rsatoolbox.model.Model or list): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): data to evaluate on
-        theta(numpy.ndarray): parameter vector for the models
-        method(string): comparison method to use
-        N(int): number of samples
-        pattern_descriptor(string): descriptor to group patterns for bootstrap
-        rdm_descriptor(string): descriptor to group rdms for bootstrap
-        verbose(int): verbosity level
+        models: models to be evaluated
+        data: data to evaluate on
+        theta: parameter vector for the models
+        method: comparison method to use
+        N: number of samples
+        pattern_descriptor: descriptor to group patterns for bootstrap
+        rdm_descriptor: descriptor to group rdms for bootstrap
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
@@ -356,15 +356,15 @@ def eval_bootstrap_pattern(
     performs bootstrapping over patterns to get a sampling distribution
 
     Args:
-        models(rsatoolbox.model.Model or list): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): data to evaluate on
-        theta(numpy.ndarray): parameter vector for the models
-        method(string): comparison method to use
-        N(int): number of samples
-        pattern_descriptor(string): descriptor to group patterns for bootstrap
-        rdm_descriptor(string): descriptor to group patterns for noise
+        models: models to be evaluated
+        data: data to evaluate on
+        theta: parameter vector for the models
+        method: comparison method to use
+        N: number of samples
+        pattern_descriptor: descriptor to group patterns for bootstrap
+        rdm_descriptor: descriptor to group patterns for noise
             ceiling calculation
-        verbose(int): verbosity level
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
@@ -432,13 +432,13 @@ def eval_bootstrap_rdm(
     performs bootstrapping to get a sampling distribution
 
     Args:
-        models(rsatoolbox.model.Model or list of these): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): data to evaluate on
-        theta(numpy.ndarray): parameter vector for the models
-        method(string): comparison method to use
-        N(int): number of samples
-        rdm_descriptor(string): rdm_descriptor to group rdms for bootstrap
-        verbose(int): verbosity level
+        models: models to be evaluated
+        data: data to evaluate on
+        theta: parameter vector for the models
+        method: comparison method to use
+        N: number of samples
+        rdm_descriptor: rdm_descriptor to group rdms for bootstrap
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
@@ -501,14 +501,14 @@ def crossval(
     """evaluates models on cross-validation sets
 
     Args:
-        models(rsatoolbox.model.Model): models to be evaluated
-        rdms(rsatoolbox.rdm.RDMs): full dataset
-        train_set(list): a list of the training RDMs with 2-tuple entries:
+        models: models to be evaluated
+        rdms: full dataset
+        train_set: a list of the training RDMs with 2-tuple entries:
             (RDMs, pattern_idx)
-        test_set(list): a list of the test RDMs with 2-tuple entries:
+        test_set: a list of the test RDMs with 2-tuple entries:
             (RDMs, pattern_idx)
-        method(string): comparison method to use
-        pattern_descriptor(string): descriptor to group patterns
+        method: comparison method to use
+        pattern_descriptor: descriptor to group patterns
 
     Returns:
         numpy.ndarray: vector of evaluations
@@ -618,21 +618,21 @@ def bootstrap_crossval(
     provide a non-default funcion or list of functions to fit the models.
 
     Args:
-        models(rsatoolbox.model.Model): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting method for models
-        k_pattern(int): #folds over patterns
-        k_rdm(int): #folds over rdms
-        N(int): number of bootstrap samples (default: 1000)
-        n_cv(int) : number of crossvalidation runs per sample (default: 1)
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
-        boot_type(String): which dimension to bootstrap over (default: 'both')
+        models: models to be evaluated
+        data: RDM data to use
+        method: comparison method to use
+        fitter: fitting method for models
+        k_pattern: #folds over patterns
+        k_rdm: #folds over rdms
+        N: number of bootstrap samples (default: 1000)
+        n_cv: number of crossvalidation runs per sample (default: 1)
+        pattern_descriptor: descriptor to group patterns
+        rdm_descriptor: descriptor to group rdms
+        boot_type: which dimension to bootstrap over (default: 'both')
             alternatives: 'rdm', 'pattern'
-        use_correction(bool): switch for the correction for the
+        use_correction: switch for the correction for the
             variance caused by crossvalidation (default: True)
-        verbose(int): verbosity level
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
@@ -776,21 +776,21 @@ def eval_dual_bootstrap_random(
     rdms and patterns provided. the ks are then in the range 2-5.
 
     Args:
-        models(rsatoolbox.model.Model): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting method for models
+        models: models to be evaluated
+        data: RDM data to use
+        method: comparison method to use
+        fitter: fitting method for models
         k_pattern(int): #folds over patterns
         k_rdm(int): #folds over rdms
-        N(int): number of bootstrap samples (default: 1000)
-        n_cv(int) : number of crossvalidation runs per sample (default: 1)
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
-        boot_type(String): which dimension to bootstrap over (default: 'both')
+        N: number of bootstrap samples (default: 1000)
+        n_cv: number of crossvalidation runs per sample (default: 1)
+        pattern_descriptor: descriptor to group patterns
+        rdm_descriptor: descriptor to group rdms
+        boot_type: which dimension to bootstrap over (default: 'both')
             alternatives: 'rdm', 'pattern'
-        use_correction(bool): switch for the correction for the
+        use_correction: switch for the correction for the
             variance caused by crossvalidation (default: True)
-        verbose(int): verbosity level
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 

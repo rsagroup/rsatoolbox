@@ -69,11 +69,11 @@ def fit_mock(
 
     Args:
         model(rsatoolbox.model.Model): model to be fit
-        data(rsatoolbox.rdm.RDMs): Data to fit to
-        method(String): Evaluation method
+        data: Data to fit to
+        method: Evaluation method
         pattern_idx(numpy.ndarray): Which patterns are sampled
-        pattern_descriptor(String): Which descriptor is used
-        sigma_k(matrix): pattern-covariance matrix
+        pattern_descriptor: Which descriptor is used
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
 
@@ -97,11 +97,11 @@ def fit_select(
 
     Args:
         model(rsatoolbox.model.Model): model to be fit
-        data(rsatoolbox.rdm.RDMs): Data to fit to
-        method(String): Evaluation method
+        data: Data to fit to
+        method: Evaluation method
         pattern_idx(numpy.ndarray): Which patterns are sampled
-        pattern_descriptor(String): Which descriptor is used
-        sigma_k(matrix): pattern-covariance matrix
+        pattern_descriptor: Which descriptor is used
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
@@ -138,17 +138,17 @@ def fit_optimize(
 
     Args:
         model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
             descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
-        normalize(bool): whether to normalize the theta vector
+        normalize: whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
             This is sensible for many models where the norm
@@ -202,17 +202,17 @@ def fit_optimize_positive(
 
     Args:
         model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
             descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
-        normalize(bool): whether to normalize the theta vector
+        normalize: whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
             This is sensible for many models where the norm
@@ -275,13 +275,13 @@ def fit_interpolate(
 
     Args:
         model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
             descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
@@ -334,8 +334,8 @@ def fit_regress(
 
     Args:
         model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
@@ -344,11 +344,11 @@ def fit_regress(
             weight for the ridge-regularisation of the regression
             weight is in comparison to the final regression problem on
             the appropriately normalized regressors
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
-        normalize(bool): whether to normalize the theta vector
+        normalize: whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
             This is sensible for many models where the norm
@@ -422,8 +422,8 @@ def fit_regress_nn(
 
     Args:
         model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
@@ -432,11 +432,11 @@ def fit_regress_nn(
             weight for the ridge-regularisation of the regression
             weight is in comparison to the final regression problem on
             the appropriately normalized regressors
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
-        normalize(bool): whether to normalize the theta vector
+        normalize: whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
             This is sensible for many models where the norm
@@ -511,18 +511,18 @@ def _loss(
     """Method for calculating a loss for a model and parameter combination
 
     Args:
-        theta(numpy.ndarray): evaluated parameter value
+        theta: evaluated parameter value
         model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
             descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
-        ridge_weight(float): weight for a ridge regularisation
+        ridge_weight: weight for a ridge regularisation
 
     Returns:
 

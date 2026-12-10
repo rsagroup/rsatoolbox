@@ -23,15 +23,15 @@ class RKMs(RMs):
     """Representational kernel matrices
 
     Args:
-        values (numpy.ndarray): the kernel matrices, as a 2d array (n_rkm x
+        values: the kernel matrices, as a 2d array (n_rkm x
             the upper triangle including the diagonal), a 1d array for a
             single kernel matrix, or a 3d array (n_rkm x n_cond x n_cond), of
             which the upper triangle is used
-        kernel_measure (str): a description of the kernel measure, e.g.
+        kernel_measure: a description of the kernel measure, e.g.
             'inner product'
-        descriptors (dict): descriptors with 1 value per RKMs object
-        rkm_descriptors (dict): descriptors with 1 value per kernel matrix
-        pattern_descriptors (dict): descriptors with 1 value per pattern
+        descriptors: descriptors with 1 value per RKMs object
+        rkm_descriptors: descriptors with 1 value per kernel matrix
+        pattern_descriptors: descriptors with 1 value per pattern
 
     Attributes:
         n_rkm (int): number of kernel matrices
@@ -129,7 +129,7 @@ def rkms_from_dict(rkm_dict: dict) -> RKMs:
     """creates an RKMs object from a dictionary
 
     Args:
-        rkm_dict(dict): dictionary with information
+        rkm_dict: dictionary with information
 
     Returns:
         rkms(RKMs): the regenerated RKMs object
@@ -147,8 +147,8 @@ def load_rkm(filename: str | IO, file_type: str | None = None) -> RKMs:
     """loads an RKMs object from disk
 
     Args:
-        filename(String): path to file to load or open file
-        file_type(String): Type of file to load:
+        filename: path to file to load or open file
+        file_type: Type of file to load:
             "hdf5": hdf5 file
             "pkl": pickle file
             the file type is optional for filenames,

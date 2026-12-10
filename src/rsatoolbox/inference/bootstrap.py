@@ -24,7 +24,7 @@ def bootstrap_sample(
     descriptors and in pattern_descriptors to group rdms instead.
 
     Args:
-        rdms(rsatoolbox.rdm.rdms.RDMs): Data to be used
+        rdms: Data to be used
 
         rdm_descriptors(String):
             descriptor to group the samples by. For each unique value of
@@ -70,7 +70,7 @@ def bootstrap_sample_rdm(rdms: RDMs, rdm_descriptor: str = 'index') -> tuple[RDM
     If desired a descriptor name can be passed inrdm_descriptor to group rdms.
 
     Args:
-        rdms(rsatoolbox.rdm.rdms.RDMs): Data to be used
+        rdms: Data to be used
 
         rdm_descriptors(String):
             descriptor to group the samples by. For each unique value of
@@ -107,7 +107,7 @@ def bootstrap_sample_pattern(
     a descriptor name can be passed in pattern_descriptor to group patterns.
 
     Args:
-        rdms(rsatoolbox.rdm.rdms.RDMs): Data to be used
+        rdms: Data to be used
 
         pattern_descriptors(string):
             descriptor to group the patterns by. Each group of patterns will

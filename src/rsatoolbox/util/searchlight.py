@@ -27,9 +27,9 @@ def _get_searchlight_neighbors(
         between a voxel and their center < radius (in voxels)
 
     Args:
-        center (index):  point around which to make searchlight sphere
-        radius (int): radius of the searchlight sphere in voxels
-        truncate_at_boundary (bool): if True, only include voxels where mask is True.
+        center: point around which to make searchlight sphere
+        radius: radius of the searchlight sphere in voxels
+        truncate_at_boundary: if True, only include voxels where mask is True.
             if False (default), include all voxels within radius regardless of mask value.
             Setting to True addresses issue #466 by preventing searchlights from including
             voxels outside the mask boundary.
@@ -80,12 +80,12 @@ def get_volume_searchlight(
 
     Args:
 
-        mask ([numpy array]): binary brain mask
+        mask: binary brain mask
 
-        radius (int, optional): the radius of each searchlight, defined in voxels.
+        radius: the radius of each searchlight, defined in voxels.
         Defaults to 2.
 
-        threshold (float, optional): Threshold of the proportion of voxels that need to
+        threshold: Threshold of the proportion of voxels that need to
         be inside the brain mask in order for it to be
         considered a good searchlight center.
         Values go between 0.0 - 1.0 where 1.0 means that
@@ -93,7 +93,7 @@ def get_volume_searchlight(
         the brain mask.
         Defaults to 1.0.
 
-        truncate_at_boundary (bool, optional): if True, searchlight spheres will only
+        truncate_at_boundary: if True, searchlight spheres will only
         include voxels where the mask is True, effectively truncating spheres at
         the mask boundary. if False (default), spheres include all voxels within
         the radius regardless of mask value (maintains backward compatibility).
@@ -146,10 +146,10 @@ def get_searchlight_RDMs(
 
     Args:
 
-        data_2d (2D numpy array): brain data,
+        data_2d: brain data,
         shape n_observations x n_channels (i.e. voxels/vertices)
 
-        centers (1D numpy array): center indices for all searchlights as provided
+        centers: center indices for all searchlights as provided
         by rsatoolbox.util.searchlight.get_volume_searchlight
 
         neighbors (list): list of lists with neighbor voxel indices for all searchlights
@@ -157,10 +157,10 @@ def get_searchlight_RDMs(
 
         events (1D numpy array): 1D array of length n_observations
 
-        method (str, optional): distance metric,
+        method: distance metric,
         see rsatoolbox.rdm.calc for options. Defaults to 'correlation'.
 
-        verbose (bool, optional): Defaults to True.
+        verbose: Defaults to True.
 
     Returns:
         RDM [rsatoolbox.rdm.RDMs]: RDMs object with the RDM for each searchlight
@@ -238,11 +238,11 @@ def evaluate_models_searchlight(
 
         models ([rsatoolbox.model]: models to evaluate - can also be list of models
 
-        eval_function (rsatoolbox.inference evaluation-function): [description]
+        eval_function: [description]
 
-        method (str, optional): see rsatoolbox.rdm.compare for specifics. Defaults to 'corr'.
+        method: see rsatoolbox.rdm.compare for specifics. Defaults to 'corr'.
 
-        n_jobs (int, optional): how many jobs to run. Defaults to 1.
+        n_jobs: how many jobs to run. Defaults to 1.
 
     Returns:
 

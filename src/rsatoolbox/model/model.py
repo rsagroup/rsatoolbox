@@ -63,8 +63,8 @@ class Model:
         """ fit the model to a RDM object data
 
         Args:
-            data(RDM object): the RDMs to be fit with the model
-            method(String): how to measure rdm_similarity
+            data: the RDMs to be fit with the model
+            method: how to measure rdm_similarity
             patterrn_idx: which patterns to use
             pattern_descriptor: which part of the dict to use to interpret
                 pattern_idx
@@ -104,7 +104,7 @@ class ModelFixed(Model):
 
         Args:
             Name(String): Model name
-            rdm(rsatoolbox.rdm.RDMs): rdms in one object
+            rdm: rdms in one object
         """
         Model.__init__(self, name)
         if isinstance(rdm, RDMs):
@@ -355,7 +355,7 @@ def model_from_dict(model_dict: dict) -> Model:
     """ recreates a model object from a dictionary
 
     Args:
-        model_dict(dict): The dictionary to be turned into a model
+        model_dict: The dictionary to be turned into a model
 
     Returns
         model(Model): The recreated model

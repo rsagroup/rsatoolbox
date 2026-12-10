@@ -17,7 +17,7 @@ def average_dataset(dataset: DatasetBase) -> NDArray:
     computes the average of a dataset
 
     Args:
-        dataset(rsatoolbox.data.Dataset): the dataset to operate on
+        dataset: the dataset to operate on
 
     Returns:
         numpy.ndarray: average: average activation vector
@@ -30,8 +30,8 @@ def average_dataset_by(dataset: DatasetBase, by: str) -> tuple[NDArray, NDArray,
     computes the average of a dataset per value of a descriptor
 
     Args:
-        dataset(rsatoolbox.data.Dataset): the dataset to operate on
-        by(String): which obs_descriptor to split by
+        dataset: the dataset to operate on
+        by: which obs_descriptor to split by
 
     Returns:
         numpy.ndarray: average: average activation vector

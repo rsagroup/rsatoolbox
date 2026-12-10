@@ -27,18 +27,18 @@ def plot_timecourse(
     """ plots the RDM movie for a given descriptor
 
     Args:
-        rdms_data (rsatoolbox.rdm.RDMs): rdm movie
-        descriptor (str): name of the descriptor that created the rdm movie
-        n_t_display (int, optional): number of RDM time points to display. Defaults to 20.
-        fig_width (int, optional):  width of the figure (in inches). Defaults to None.
-        timecourse_plot_rel_height (int, optional): height of the timecourse plot (relative to
+        rdms_data: rdm movie
+        descriptor: name of the descriptor that created the rdm movie
+        n_t_display: number of RDM time points to display. Defaults to 20.
+        fig_width: width of the figure (in inches). Defaults to None.
+        timecourse_plot_rel_height: height of the timecourse plot (relative to
             the rdm movie row).
-        time_formatted (List[str], optional): time points formatted as strings.
+        time_formatted: time points formatted as strings.
             Defaults to None (i.e., rdms_data.time_descriptors['time'] is considered to
             be in seconds)
         colored_condiitons (list, optional): vector of pattern condition names to dissimilarities
         according to a categorical model on colored_conditions Defaults to None.
-        plot_individual_dissimilarities (bool, optional): whether to plot the individual
+        plot_individual_dissimilarities: whether to plot the individual
             dissimilarities. Defaults to None (i.e., False if colored_conditions is not
             None, True otherwise).
 

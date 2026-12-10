@@ -37,7 +37,7 @@ def merge_datasets(
     Channel and Time descriptors must be identical across subsets.
 
     Args:
-        sets (Union[List[Dataset], List[TemporalDataset]]): List of Dataset
+        sets: List of Dataset
             or TemporalDataset objects. Must all be the same type.
 
     Returns:

@@ -15,9 +15,9 @@ def indicator(index_vector: NDArray, positive: bool = False) -> NDArray:
     column per unique element in vector
 
     Args:
-        index_vector (numpy.ndarray): n_row vector to
+        index_vector: n_row vector to
             code - discrete values (one dimensional)
-        positive (bool): should the function ignore zero
+        positive: should the function ignore zero
             negative entries in the index_vector?
             Default: false
 
@@ -42,7 +42,7 @@ def pairwise_contrast(index_vector: NDArray) -> NDArray:
     """ Contrast matrix with one row per unqiue pairwise contrast
 
     Args:
-        index_vector (numpy.ndarray): n_row vector to code
+        index_vector: n_row vector to code
             discrete values (one dimensional)
 
     Returns:
@@ -112,7 +112,7 @@ def centering(size: int) -> NDArray:
     """ generates a centering matrix
 
     Args:
-        size (int): size of the center matrix
+        size: size of the center matrix
 
     Returns:
         centering_matrix (numpy.ndarray): size * size
@@ -125,7 +125,7 @@ def row_col_indicator_rdm(n_cond: int) -> tuple[NDArray, NDArray]:
     """ generates a row and column indicator matrix for an RDM vector
 
     Args:
-        n_cond (int): Number of conditions underlying the RDM
+        n_cond: Number of conditions underlying the RDM
 
     Returns:
         row_indicator (numpy.ndarray): n_cond (n_cond-1)/2 * n_cond
@@ -146,7 +146,7 @@ def row_col_indicator_g(n_cond: int) -> tuple[NDArray, NDArray]:
     np.diag(row_i@G@col_i.T) =  np.sum(col_i*(row_i@G)),axis=1)
 
     Args:
-        n_cond (int): Number of conditions underlying the second moment
+        n_cond: Number of conditions underlying the second moment
 
     Returns:
         row_indicator (numpy.ndarray): n_cond (n_cond-1)/2+n_cond * n_cond
@@ -172,10 +172,10 @@ def row_col_indicator_g_sparse(
     The vectorized version has the off-diagonal elements first, then appends the diagonal.
 
     Args:
-        n_cond (int): Number of conditions underlying the second moment.
-        dtype (numpy.dtype, optional): Data type for the non-zero elements
+        n_cond: Number of conditions underlying the second moment.
+        dtype: Data type for the non-zero elements
                                        of the sparse matrices. Defaults to np.int8.
-        index_dtype (numpy.dtype, optional): Data type for the indices in the sparse matrix.
+        index_dtype: Data type for the indices in the sparse matrix.
                                               Defaults to np.int64.
 
     Returns:
@@ -214,7 +214,7 @@ def _row_col_indicator(row_i: NDArray, col_i: NDArray, n_cond: int) -> None:
     Args:
         row_indicator: row_i (numpy.ndarray)
         col_indicator: row_i (numpy.ndarray)
-        n_cond (int): Number of conditions underlying the second moment
+        n_cond: Number of conditions underlying the second moment
     """
     j = 0
     for i in range(n_cond):
@@ -229,8 +229,8 @@ def square_category_binary_mask(category_idxs: list[int], size: int) -> NDArray:
     matrix.
 
     Args:
-        category_idxs (List[int]): indices of category members in rows/columns.
-        size (int): total size of matrix.
+        category_idxs: indices of category members in rows/columns.
+        size: total size of matrix.
 
     Usage example:
 
@@ -265,11 +265,11 @@ def square_between_category_binary_mask(
      matrix.
 
     Args:
-        category_1_idxs (List[int]):
+        category_1_idxs:
             indices of category 1 members in rows/columns.
-        category_2_idxs (List[int]):
+        category_2_idxs:
             indices of category 2 members in rows/columns.
-        size (int): total size of matrix
+        size: total size of matrix
 
     Usage example:
 

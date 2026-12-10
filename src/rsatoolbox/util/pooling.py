@@ -18,7 +18,7 @@ def pool_rdm(rdms: RDMs, method: str = 'cosine', sigma_k: NDArray | None = None)
     rdm_descriptors of the generated rdms are empty
 
     Args:
-        rdms (pyrsa.rdm.RDMs):
+        rdms:
             RDMs to be pooled
         method : String, optional
             Which comparison method to optimize for. The default is 'cosine'.
@@ -90,7 +90,7 @@ def _nan_mean(rdm_vector: NDArray) -> NDArray:
     without a warning
 
     Args:
-        rdm_vector(numpy.ndarray): set of rdm_vectors to be averaged
+        rdm_vector: set of rdm_vectors to be averaged
 
     Returns:
         rdm_mean(numpy.ndarray): the mean rdm
@@ -107,7 +107,7 @@ def _nan_rank_data(rdm_vector: NDArray) -> NDArray:
     """ rank_data for vectors with nan entries
 
     Args:
-        rdm_vector(numpy.ndarray): the vector to be rank_transformed
+        rdm_vector: the vector to be rank_transformed
 
     Returns:
         ranks(numpy.ndarray): the ranks with nans where the original vector

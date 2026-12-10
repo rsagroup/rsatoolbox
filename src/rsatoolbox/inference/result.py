@@ -24,14 +24,14 @@ class Result:
     Args:
         models(list of rsatoolbox.model.Model):
             the evaluated models
-        evaluations(numpy.ndarray):
+        evaluations:
             evaluations of the models over bootstrap/crossvalidation
             format: bootstrap_samples x models x crossval & others
             such that np.mean(evaluations[i,j]) is a valid evaluation for the
             jth model on the ith bootstrap-sample
-        method(String):
+        method:
             the evaluation method
-        cv_method(String):
+        cv_method:
             crossvalidation specification
         noise_ceiling(numpy.ndarray):
             noise ceiling such that np.mean(noise_ceiling[0]) is the lower
@@ -103,7 +103,7 @@ class Result:
         Human readable summary of the results
 
         Args:
-            test_type(String):
+            test_type:
                 What kind of tests to run.
                 See rsatoolbox.util.inference_util.all_tests for options
         """
@@ -156,12 +156,12 @@ class Result:
         """ saves the results into a file.
 
         Args:
-            filename(String): path to the file
+            filename: path to the file
                 [or opened file]
-            file_type(String): Type of file to create:
+            file_type: Type of file to create:
                 hdf5: hdf5 file
                 pkl: pickle file
-            overwrite(Boolean): overwrites file if it already exists
+            overwrite: overwrites file if it already exists
 
         """
         result_dict = self.to_dict()
@@ -199,7 +199,7 @@ class Result:
         """ returns all p-values: p_pairwise, p_zero & p_noise
 
         Args:
-            test_type(String):
+            test_type:
                 What kind of tests to run.
                 See rsatoolbox.util.inference_util.all_tests for options
         """
@@ -304,7 +304,7 @@ def load_results(filename: str | IO, file_type: str | None = None) -> Result:
     """ loads a Result object from disc
 
     Args:
-        filename(String): path to the filelocation
+        filename: path to the filelocation
 
     """
     if file_type is None:
@@ -326,7 +326,7 @@ def result_from_dict(result_dict: dict) -> Result:
     """ recreate Results object from dictionary
 
     Args:
-        result_dict(dict): dictionary to regenerate
+        result_dict: dictionary to regenerate
 
     Returns:
         result(Result): the recreated object

@@ -22,7 +22,7 @@ def _merged_rdm_descriptors(list_of_rdms: list[RDMs]) -> tuple[dict, dict]:
         rsatoolbox.rdm.rdms.concat
 
     Args:
-        list_of_rdms (List[RDMs]): List of RDMs objects
+        list_of_rdms: List of RDMs objects
 
     Returns:
         Tuple[Dict, Dict]: descriptors, rdms_descriptors
@@ -84,12 +84,12 @@ def from_partials(
     value for them across the RDMs; otherwise they are dropped.
 
     Args:
-        list_of_rdms (list): List of RDMs objects
-        all_patterns (list, optional): The full list of pattern
+        list_of_rdms: List of RDMs objects
+        all_patterns: The full list of pattern
             descriptors. Defaults to None, in which case the full
             list is the union of all input rdms' values for the
             pattern descriptor chosen.
-        descriptor (str, optional): The pattern descriptor on the basis
+        descriptor: The pattern descriptor on the basis
             of which to expand. Defaults to 'conds'.
 
     Returns:
@@ -164,20 +164,20 @@ def rescale(
     RDMs on arbitrary scales, keep the default. See :ref:`rescale_partials`.
 
     Args:
-        method (str, optional): How to weight each RDM's dissimilarities
+        method: How to weight each RDM's dissimilarities
             when averaging. One of 'evidence', 'setsize' or 'simple'.
             Defaults to 'evidence'. 'evidence' is meant for Multiple
             Arrangements trials: it weights each dissimilarity by its
             square, which assumes the RDMs share a scale. For other
             partial RDMs, use 'simple' or 'setsize'.
             See :ref:`rescale_partials`.
-        threshold (float): Stop iterating when the sum of squares
+        threshold: Stop iterating when the sum of squares
             difference between iterations is smaller than this value.
             A smaller value means more iterations.
-        max_iter (int): Stop after this many iterations, even if not
+        max_iter: Stop after this many iterations, even if not
             converged (a warning is issued). Defaults to 1000, which
             normally means running to convergence.
-        min_distance (float): For method 'evidence': dissimilarities
+        min_distance: For method 'evidence': dissimilarities
             smaller than this are weighted as if they were this large.
             Defaults to 0.2, for distances in arena diameters, as in the
             2017 MATLAB implementation. Use 0.4 for distances computed from
@@ -206,8 +206,8 @@ def _mean(vectors: NDArray, weights: NDArray | None = None) -> NDArray:
     See :meth:`rsatoolbox.rdm.rdms.RDMs.mean`
 
     Args:
-        vectors (ndarray): dissimilarity vectors of shape (nrdms, nconds)
-        weights (ndarray, optional): Same shape as vectors.
+        vectors: dissimilarity vectors of shape (nrdms, nconds)
+        weights: Same shape as vectors.
 
     Returns:
         ndarray: Average vector of shape (nconds,)
@@ -226,7 +226,7 @@ def _ss(vectors: NDArray) -> NDArray:
     """Sum of squares on the last dimension
 
     Args:
-        vectors (ndarray): 1- or 2-dimensional data
+        vectors: 1- or 2-dimensional data
 
     Returns:
         ndarray: the sum of squares, with an extra empty dimension
@@ -239,7 +239,7 @@ def _scale(vectors: NDArray) -> NDArray:
     """Divide by the root sum of squares
 
     Args:
-        vectors (ndarray): 1- or 2-dimensional data
+        vectors: 1- or 2-dimensional data
 
     Returns:
         ndarray: input scaled
@@ -256,11 +256,11 @@ def _rescale(dissim: NDArray, method: str, threshold: float = 1e-8,
     See :meth:`rsatoolbox.rdm.combine.rescale`
 
     Args:
-        dissim (ndarray): dissimilarity vectors, shape = (rdms, conds)
-        method (str): one of 'evidence', 'setsize' or 'simple'.
-        threshold (float): convergence criterion, see rescale
-        max_iter (int): maximum number of iterations, see rescale
-        min_distance (float): floor for 'evidence' weights, see rescale
+        dissim: dissimilarity vectors, shape = (rdms, conds)
+        method: one of 'evidence', 'setsize' or 'simple'.
+        threshold: convergence criterion, see rescale
+        max_iter: maximum number of iterations, see rescale
+        min_distance: floor for 'evidence' weights, see rescale
 
     Returns:
         (ndarray, ndarray): Tuple of the aligned dissimilarity vectors

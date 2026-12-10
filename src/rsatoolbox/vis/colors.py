@@ -18,10 +18,10 @@ def color_scale(n_cols: int, anchor_cols: NDArray | None = None, monitor: bool =
     if monitor is set
 
     Args:
-        n_cols (int): number of colors for the colormap
-        anchor_cols (numpy.ndarray, optional): what color space to
+        n_cols: number of colors for the colormap
+        anchor_cols: what color space to
             interpolate. Defaults to None.
-        monitor (boolean, optional): quick visualisation of the
+        monitor: quick visualisation of the
             resulting colormap. Defaults to False.
 
     Returns:
@@ -60,7 +60,7 @@ def rdm_colormap_classic(n_cols: int = 256, monitor: bool = False) -> ListedColo
     intermediate values.
 
     Args:
-        n_cols (int, optional): precision of the colormap.
+        n_cols: precision of the colormap.
         Defaults to 256.
 
     Returns:

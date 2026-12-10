@@ -25,7 +25,7 @@ def _check_demean(matrix: NDArray) -> tuple[NDArray, int]:
     degrees of freedom
 
     Args:
-        matrix (np.ndarray):
+        matrix:
             n_conditions x n_channels
 
     Returns:
@@ -53,13 +53,13 @@ def _estimate_covariance(matrix: NDArray, dof: int | None, method: str) -> NDArr
     """ calls the right covariance estimation function based on the ""method" argument
 
     Args:
-        matrix (np.ndarray):
+        matrix:
             n_conditions x n_channels
 
-        dof (int):
+        dof:
             degrees of freedom
 
-        method (string):
+        method:
             which estimator to use
 
     Returns:
@@ -88,7 +88,7 @@ def _variance(matrix: NDArray, dof: int) -> NDArray:
     The formula used here implies that the mean was already removed.
 
     Args:
-        matrix (np.ndarray):
+        matrix:
             n_conditions x n_channels
 
     Returns:
@@ -105,7 +105,7 @@ def _covariance_full(matrix: NDArray, dof: int) -> NDArray:
     matrix should be demeaned before!
 
     Args:
-        matrix (np.ndarray):
+        matrix:
             n_conditions x n_channels
 
     Returns:
@@ -128,7 +128,7 @@ def _covariance_eye(matrix: NDArray, dof: int) -> NDArray:
     estimator for large-dimensional covariance matrices"
 
     Args:
-        matrix (np.ndarray):
+        matrix:
             n_conditions x n_channels
 
     Returns:
@@ -171,9 +171,9 @@ def _covariance_diag(matrix: NDArray, dof: int) -> NDArray:
     See e.g. Schäfer & Strimmer (2005)
 
     Args:
-        matrix (numpy.ndarray): n_observations x n_channels residuals,
+        matrix: n_observations x n_channels residuals,
             already demeaned
-        dof (int): degrees of freedom of the residuals, e.g. n_observations - 1,
+        dof: degrees of freedom of the residuals, e.g. n_observations - 1,
             or n_observations - n_conditions after removing the condition means
 
     Returns:
@@ -211,12 +211,12 @@ def cov_from_residuals(
     Use 'method' to choose which estimation method is used.
 
     Args:
-        residuals(numpy.ndarray or list of these): n_residuals x n_channels
+        residuals: n_residuals x n_channels
             matrix of residuals
         dof(int or list of int): degrees of freedom for covariance estimation
             defaults to n_res - 1, should be corrected for the number
             of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        method: which estimate to use:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
@@ -254,12 +254,12 @@ def prec_from_residuals(
     Use 'method' to choose which estimation method is used.
 
     Args:
-        residuals(numpy.ndarray or list of these): n_residuals x n_channels
+        residuals: n_residuals x n_channels
             matrix of residuals
         dof(int or list of int): degrees of freedom for covariance estimation
             defaults to n_res - 1, should be corrected for the number
             of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        method: which estimate to use:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
@@ -294,12 +294,12 @@ def cov_from_measurements(
     Use 'method' to choose which estimation method is used.
 
     Args:
-        dataset(data.Dataset):
+        dataset:
             rsatoolbox Dataset object
         dof(int or list of int): degrees of freedom for covariance estimation
             defaults to n_res - 1, should be corrected for the number
             of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        method: which estimate to use:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
@@ -348,7 +348,7 @@ def prec_from_measurements(
         dof(int or list of int): degrees of freedom for covariance estimation
             defaults to n_res - 1, should be corrected for the number
             of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        method: which estimate to use:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
@@ -384,12 +384,12 @@ def cov_from_unbalanced(
     stimuli.
 
     Args:
-        dataset(data.Dataset):
+        dataset:
             rsatoolbox Dataset object
         dof(int or list of int): degrees of freedom for covariance estimation
             defaults to n_measurements - n_stimuli, should be corrected
             if this is not the case
-        method(str): which estimate to use:
+        method: which estimate to use:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
@@ -443,7 +443,7 @@ def prec_from_unbalanced(
         dof(int or list of int): degrees of freedom for covariance estimation
             defaults to n_res - 1, should be corrected for the number
             of regressors in a GLM if applicable.
-        method(str): which estimate to use:
+        method: which estimate to use:
             'diag': provides a diagonal matrix, i.e. univariate noise normalizer
             'full': computes the sample covariance without shrinkage
             'shrinkage_eye': shrinks the data covariance towards a multiple of the identity.
@@ -488,13 +488,13 @@ def sigmak_from_measurements(
     dataset instead (e.g. with subset_obs).
 
     Args:
-        dataset(data.Dataset):
+        dataset:
             rsatoolbox Dataset object
-        obs_descriptor (String):
+        obs_descriptor:
             descriptor defining experimental conditions
-        cv_descriptor (String):
+        cv_descriptor:
             descriptor defining crossvalidation folds/partitions
-        noise (numpy.ndarray):
+        noise:
             dataset.n_channel x dataset.n_channel
             precision matrix for noise between channels
             default: identity matrix, i.e. euclidean distance
@@ -562,7 +562,7 @@ def sigmak_identity(rdm: RDMs) -> NDArray:
     after selecting or reordering its patterns. Pass it to get_v(sigma_k=...).
 
     Args:
-        rdm (RDMs): the RDMs whose conditions sigma_k describes
+        rdm: the RDMs whose conditions sigma_k describes
 
     Returns:
         ndarray: n_cond x n_cond sigma_k

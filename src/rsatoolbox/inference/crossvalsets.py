@@ -22,8 +22,8 @@ def sets_leave_one_out_pattern(rdms: RDMs, pattern_descriptor: str) -> tuple[lis
     training-rdms. This is required for computing the noise-ceiling
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        pattern_descriptor(String): descriptor to select groups
+        rdms: rdms to use
+        pattern_descriptor: descriptor to select groups
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -59,8 +59,8 @@ def sets_leave_one_out_rdm(
     of rdm_descriptor out as a test set.\
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        rdm_descriptor(String): descriptor to select groups
+        rdms: rdms to use
+        rdm_descriptor: descriptor to select groups
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -106,12 +106,12 @@ def sets_k_fold(
     If a k is set to 1 the corresponding dimension is not crossvalidated.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        pattern_descriptor(String): descriptor to select pattern groups
-        rdm_descriptor(String): descriptor to select rdm groups
-        k_rdm(int): number of rdm groups
-        k_pattern(int): number of pattern groups
-        random(bool): whether the assignment shall be randomized
+        rdms: rdms to use
+        pattern_descriptor: descriptor to select pattern groups
+        rdm_descriptor: descriptor to select rdm groups
+        k_rdm: number of rdm groups
+        k_pattern: number of pattern groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -177,10 +177,10 @@ def sets_k_fold_rdm(
     resulting in k_rdm * k_pattern (training, test) pairs.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        rdm_descriptor(String): descriptor to select rdm groups
-        k_rdm(int): number of rdm groups
-        random(bool): whether the assignment shall be randomized
+        rdms: rdms to use
+        rdm_descriptor: descriptor to select rdm groups
+        k_rdm: number of rdm groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -236,10 +236,10 @@ def sets_k_fold_pattern(
     patterns instead.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        pattern_descriptor(String): descriptor to select groups
-        k(int): number of groups
-        random(bool): whether the assignment shall be randomized
+        rdms: rdms to use
+        pattern_descriptor: descriptor to select groups
+        k: number of groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -293,10 +293,10 @@ def sets_of_k_rdm(
     patterns are added to the first groups such that those have k+1 patterns
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
+        rdms: rdms to use
         pattern_descriptor(String): descriptor to select groups
-        k(int): number of groups
-        random(bool): whether the assignment shall be randomized
+        k: number of groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -325,10 +325,10 @@ def sets_of_k_pattern(
     patterns are added to the first groups such that those have k+1 patterns
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        pattern_descriptor(String): descriptor to select groups
-        k(int): number of groups
-        random(bool): whether the assignment shall be randomized
+        rdms: rdms to use
+        pattern_descriptor: descriptor to select groups
+        k: number of groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -359,11 +359,11 @@ def sets_random(
     If a n is set to 0 the corresponding dimension is not crossvalidated.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to split
-        pattern_descriptor(String): descriptor to select pattern groups
-        rdm_descriptor(String): descriptor to select rdm groups
-        n_rdm(int): number of rdms per test set
-        n_pattern(int): number of patterns per test set
+        rdms: rdms to split
+        pattern_descriptor: descriptor to select pattern groups
+        rdm_descriptor: descriptor to select rdm groups
+        n_rdm: number of rdms per test set
+        n_pattern: number of patterns per test set
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)

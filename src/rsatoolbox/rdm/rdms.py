@@ -33,16 +33,16 @@ class RDMs(RMs):
     """RDMs class
 
     Args:
-        dissimilarities (numpy.ndarray):
+        dissimilarities:
             either a 2d np-array (n_rdm x vectorform of dissimilarities)
             or a 3d np-array (n_rdm x n_cond x n_cond)
-        dissimilarity_measure (String):
+        dissimilarity_measure:
             a description of the dissimilarity measure (e.g. 'Euclidean')
-        descriptors (dict):
+        descriptors:
             descriptors with 1 value per RDMs object
-        rdm_descriptors (dict):
+        rdm_descriptors:
             descriptors with 1 value per RDM
-        pattern_descriptors (dict):
+        pattern_descriptors:
             descriptors with 1 value per RDM column
 
     Attributes:
@@ -201,7 +201,7 @@ def rdms_from_dict(rdm_dict: dict) -> RDMs:
     """creates a RDMs object from a dictionary
 
     Args:
-        rdm_dict(dict): dictionary with information
+        rdm_dict: dictionary with information
 
     Returns:
         rdms(RDMs): the regenerated RDMs object
@@ -221,8 +221,8 @@ def load_rdm(filename: str | IO, file_type: str | None = None) -> RDMs:
     """loads a RDMs object from disk
 
     Args:
-        filename(String): path to file to load or open file
-        file_type(String): Type of file to load:
+        filename: path to file to load or open file
+        file_type: Type of file to load:
             "hdf5": hdf5 file
             "pkl": pickle file
             the file type is optional for filenames,
@@ -266,7 +266,7 @@ def concat(*rdms, target_pdesc: str | None = None) -> RDMs:
     Args:
         rdms(iterable of rsatoolbox.rdm.RDMs): RDMs objects to be concatenated
             or multiple RDMs as separate arguments
-        target_pdesc(optional, str): a pattern descriptor to use for sorting
+        target_pdesc: a pattern descriptor to use for sorting
 
     Returns:
         rsatoolbox.rdm.RDMs: concatenated rdms object
@@ -347,7 +347,7 @@ def permute_rdms(rdms: RDMs, p: NDArray | None = None) -> RDMs:
     of RDM matrices according to a permutation vector
 
     Args:
-        p (numpy.ndarray):
+        p:
            permutation vector (values must be unique integers
            from 0 to n_cond of RDM matrix).
            If p = None, a random permutation vector is created.
@@ -407,8 +407,8 @@ def get_categorical_rdm(
     if the category is the same and 1 if they are different
 
     Args:
-        category_vector(iterable): a category index per condition
-        category_name(String): name for the descriptor in the object, defaults
+        category_vector: a category index per condition
+        category_name: name for the descriptor in the object, defaults
             to 'category'
 
     Returns:

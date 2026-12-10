@@ -19,7 +19,7 @@ def bool_index(descriptor: ArrayLike, value) -> NDArray:
     creates a boolean index vector where a descriptor has a value
 
     Args:
-        descriptor (list-like): descriptor vector
+        descriptor: descriptor vector
         value:                  value or list of values to mark
 
     Returns:
@@ -41,7 +41,7 @@ def num_index(descriptor: ArrayLike, value) -> NDArray:
     creates a boolean index vector where a descriptor has a value
 
     Args:
-        descriptor (list-like): descriptor vector
+        descriptor: descriptor vector
         value:                  value or list of values to mark
 
     Returns:
@@ -56,7 +56,7 @@ def format_descriptor(descriptors: dict) -> str:
     """ formats a descriptor dictionary
 
     Args:
-        descriptors(dict): the descriptor dictionary
+        descriptors: the descriptor dictionary
 
     Returns:
         String: formatted string to show dict
@@ -76,7 +76,7 @@ def parse_input_descriptor(descriptors: dict | None) -> dict:
     Otherwise an error is raised.
 
     Args:
-        descriptors(dict/None): the descriptor dictionary
+        descriptors: the descriptor dictionary
 
     Returns:
         dict: descriptor dictionary
@@ -95,7 +95,7 @@ def check_descriptor_length(descriptor: dict, n_element: int) -> bool:
     Converts single-strings to a list of 1 element.
 
     Args:
-        descriptor(dict): the descriptor dictionary
+        descriptor: the descriptor dictionary
         n_element: the correct length of the descriptors
 
     Returns:
@@ -115,7 +115,7 @@ def subset_descriptor(descriptor: dict, indices) -> dict:
     Retrieves a subset of a descriptor given by indices.
 
     Args:
-        descriptor(dict): the descriptor dictionary
+        descriptor: the descriptor dictionary
         indices: the indices to be extracted
 
     Returns:
@@ -137,8 +137,8 @@ def append_descriptor(descriptor: dict, desc_new: dict) -> dict:
     appends a descriptor to an existing one
 
     Args:
-        descriptor(dict): the descriptor dictionary, with list-like values
-        desc_new(dict): the descriptor dictionary to append
+        descriptor: the descriptor dictionary, with list-like values
+        desc_new: the descriptor dictionary to append
 
     Returns:
         descriptor(dict): the longer descriptor
@@ -156,8 +156,8 @@ def check_descriptor_length_error(descriptor: dict | None, name: str, n_element:
     Raises an error if the given descriptor does not have the right length
 
     Args:
-        descriptor(dict/None): the descriptor dictionary
-        name(String): Descriptor name used for error message
+        descriptor: the descriptor dictionary
+        name: Descriptor name used for error message
         n_element: the desired descriptor length
 
     Returns:
@@ -188,8 +188,8 @@ def desc_eq(a: DescriptorDict, b: DescriptorDict) -> bool:
     """Whether the two descriptor-style dictionaries are equal
 
     Args:
-        a (dict): Dictionary with list or array values
-        b (dict): Dictionary with list or array values
+        a: Dictionary with list or array values
+        b: Dictionary with list or array values
 
     Returns:
         bool: True if the two dictionaries have the same keys and values

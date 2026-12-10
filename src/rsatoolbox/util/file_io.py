@@ -11,7 +11,7 @@ def remove_file(file: str | Path | IO) -> None:
     """ Deletes file from OS if it exists
 
     Args:
-        file (str, Path):
+        file:
             a filename or opened readable file
     """
     if isinstance(file, (str, Path)) and os.path.exists(file):

@@ -20,10 +20,10 @@ class DatasetBase:
 
     Args:
         measurements (numpy.ndarray): n_obs x n_channel 2d-array,
-        descriptors (dict):           descriptors (metadata)
-        obs_descriptors (dict):       observation descriptors (all
+        descriptors: descriptors (metadata)
+        obs_descriptors: observation descriptors (all
             are array-like with shape = (n_obs,...))
-        channel_descriptors (dict):   channel descriptors (all are
+        channel_descriptors: channel descriptors (all are
             array-like with shape = (n_channel,...))
 
     Returns:
@@ -90,7 +90,7 @@ class DatasetBase:
         Dataset class
 
         Args:
-            other (DatasetBase): The object to compare to.
+            other: The object to compare to.
 
         Raises:
             NotImplementedError: This is not valid if not implemented
@@ -120,7 +120,7 @@ class DatasetBase:
         """ Returns a list Datasets split by obs
 
         Args:
-            by(String): the descriptor by which the splitting is made
+            by: the descriptor by which the splitting is made
 
         Returns:
             list of Datasets, splitted by the selected obs_descriptor
@@ -133,7 +133,7 @@ class DatasetBase:
         """ Returns a list Datasets split by channels
 
         Args:
-            by(String): the descriptor by which the splitting is made
+            by: the descriptor by which the splitting is made
 
         Returns:
             list of Datasets,  splitted by the selected channel_descriptor
@@ -146,7 +146,7 @@ class DatasetBase:
         """ Returns a subsetted Dataset defined by certain obs value
 
         Args:
-            by(String): the descriptor by which the subset selection is made
+            by: the descriptor by which the subset selection is made
                 from obs dimension
             value:      the value by which the subset selection is made
                 from obs dimension
@@ -162,7 +162,7 @@ class DatasetBase:
         """ Returns a subsetted Dataset defined by certain channel value
 
         Args:
-            by(String): the descriptor by which the subset selection is made
+            by: the descriptor by which the subset selection is made
                 from channel dimension
             value:      the value by which the subset selection is made
                 from channel dimension
@@ -178,12 +178,12 @@ class DatasetBase:
         """ Saves the dataset object to a file
 
         Args:
-            filename(String): path to the file
+            filename: path to the file
                 [or opened file]
-            file_type(String): Type of file to create:
+            file_type: Type of file to create:
                 hdf5: hdf5 file
                 pkl: pickle file
-            overwrite(Boolean): overwrites file if it already exists
+            overwrite: overwrites file if it already exists
 
         """
         data_dict = self.to_dict()

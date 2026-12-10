@@ -81,7 +81,7 @@ def plot_model_comparison(
                 lists or numpy array, a matplotlib colormap object may also
                 be passed (e.g. colors = cm.coolwarm).
 
-        alpha (float):
+        alpha:
             significance threshold (p threshold or FDR q threshold)
 
         test_pair_comparisons (Boolean or string):

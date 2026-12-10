@@ -43,24 +43,24 @@ def calc_rdm_unbalanced(
     calculate a RDM from an input dataset for unbalanced datasets.
 
     Args:
-        dataset (rsatoolbox.data.dataset.DatasetBase):
+        dataset:
             The dataset the RDM is computed from
-        method (String or DissimilarityMeasure):
+        method:
             the dissimilarity measure: its name (e.g. 'euclidean'), or
             Poisson(...) or PoissonCV(...) to set the priors
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
         noise (numpy.ndarray):
             dataset.n_channel x dataset.n_channel
             precision matrix used to calculate the RDM
             used only for Mahalanobis and Crossnobis estimators
             defaults to an identity matrix, i.e. euclidean distance
-        cv_descriptor (String):
+        cv_descriptor:
             obs_descriptor that defines the crossvalidation folds
-        prior_lambda (float):
+        prior_lambda:
             deprecated, will be removed in rsatoolbox 1.1; use
             method=Poisson(prior_lambda=...) or PoissonCV(...)
-        prior_weight (float):
+        prior_weight:
             deprecated, will be removed in rsatoolbox 1.1; use
             method=Poisson(prior_weight=...) or PoissonCV(...)
 
@@ -178,15 +178,15 @@ def calc_one_similarity(
     finds all pairs of vectors to be compared and calculates one distance
 
     Args:
-        data_i (rsatoolbox.data.DatasetBase):
+        data_i:
             dataset for condition i
-        data_j (rsatoolbox.data.DatasetBase):
+        data_j:
             dataset for condition j
-        cv_desc_i(numpy.ndarray):
+        cv_desc_i:
             crossvalidation descriptor for condition i
-        cv_desc_j(numpy.ndarray):
+        cv_desc_j:
             crossvalidation descriptor for condition j
-        method (string):
+        method:
             which dissimilarity to compute
         noise : numpy.ndarray (n_channels x n_channels), optional
             the covariance or precision matrix over channels
@@ -233,7 +233,7 @@ def ensure_double(a: NDArray) -> NDArray[np.float64]:
     If it is an integer, a converted copy will be made.
 
     Args:
-        a (NDArray): Numeric numpy array
+        a: Numeric numpy array
 
     Returns:
         NDArray[np.float64]: The float64 version of the array

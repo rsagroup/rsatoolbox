@@ -16,7 +16,7 @@ def write_dict_pkl(fhandle: str | IO, dictionary: dict) -> None:
 
     Args:
         file: a filename or opened writable file
-        dictionary(dict): the dict to be saved
+        dictionary: the dict to be saved
 
     """
     if isinstance(fhandle, str):

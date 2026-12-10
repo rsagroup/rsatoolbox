@@ -27,12 +27,12 @@ def show_scatter(
     """Draw a 2-dimensional scatter plot based on the provided coordinates
 
     Args:
-        rdms (RDMs): The RDMs object to display
-        coords (NDArray): Array of x and y coordinates for each
+        rdms: The RDMs object to display
+        coords: Array of x and y coordinates for each
             pattern (patterns x 2)
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
@@ -91,12 +91,12 @@ def show_2d(
     """Draw a scatter plot of the RDMs reduced to two dimensions
 
     Args:
-        rdms (RDMs): The RDMs object to display
-        method (str): One of 'MDS', 't-SNE', 'Isomap'.
+        rdms: The RDMs object to display
+        method: One of 'MDS', 't-SNE', 'Isomap'.
         weights: Optional array of weights (vector per RDM)
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
@@ -145,11 +145,11 @@ def show_MDS(
     """Draw a scatter plot based on Multidimensional Scaling dimensionality reduction
 
     Args:
-        rdms (RDMs): The RDMs object to display
+        rdms: The RDMs object to display
         weights: Optional array of weights (vector per RDM)
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
@@ -175,10 +175,10 @@ def show_tSNE(
     """Draw a scatter plot based on t-SNE dimensionality reduction
 
     Args:
-        rdms (RDMs): The RDMs object to display
+        rdms: The RDMs object to display
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
@@ -203,10 +203,10 @@ def show_iso(
     """Draw a scatter plot based on Isomap dimensionality reduction
 
     Args:
-        rdms (RDMs): The RDMs object to display
+        rdms: The RDMs object to display
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon

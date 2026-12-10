@@ -84,7 +84,7 @@ def pool_rdm(rdms: RDMs, method: str = "cosine") -> RDMs:
     rdm_descriptors of the generated rdms are empty
 
     Args:
-        rdms (rsatoolbox.rdm.RDMs):
+        rdms:
             RDMs to be pooled
         method : String, optional
             Which comparison method to optimize for. The default is 'cosine'.
@@ -145,7 +145,7 @@ def _nan_mean(rdm_vector: NDArray) -> NDArray:
     without a warning
 
     Args:
-        rdm_vector(numpy.ndarray): set of rdm_vectors to be averaged
+        rdm_vector: set of rdm_vectors to be averaged
 
     Returns:
         rdm_mean(numpy.ndarray): the mean rdm
@@ -163,7 +163,7 @@ def _nan_rank_data(rdm_vector: NDArray) -> NDArray:
     """rank_data for vectors with nan entries
 
     Args:
-        rdm_vector(numpy.ndarray): the vector to be rank_transformed
+        rdm_vector: the vector to be rank_transformed
 
     Returns:
         ranks(numpy.ndarray): the ranks with nans where the original vector
@@ -190,12 +190,12 @@ def all_tests(
 
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be compared
             (should be 3D: bootstrap x models x subjects or repeats)
-        noise_ceil (numpy.ndarray):
+        noise_ceil:
             noise_ceiling estimate(s) to compare against
-        test_type(String):
+        test_type:
             't-test' : t-test bases tests using variances
             'bootstrap' : Direct bootstrap sample based tests
             'ranksum' : Wilcoxon signed rank-sum tests
@@ -241,10 +241,10 @@ def pair_tests(
     """wrapper running pair tests
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be compared
             (should be 3D: bootstrap x models x subjects or repeats)
-        test_type(Strinng):
+        test_type:
             't-test' : t-test bases tests using variances
             'bootstrap' : Direct bootstrap sample based tests
             'ranksum' : Wilcoxon signed rank-sum tests
@@ -273,10 +273,10 @@ def zero_tests(
     """wrapper running tests against 0
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be compared
             (should be 3D: bootstrap x models x subjects or repeats)
-        test_type(Strinng):
+        test_type:
             't-test' : t-test bases tests using variances
             'bootstrap' : Direct bootstrap sample based tests
             'ranksum' : Wilcoxon signed rank-sum tests
@@ -306,12 +306,12 @@ def nc_tests(
     """wrapper running tests against noise ceiling
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be compared
             (should be 3D: bootstrap x models x subjects or repeats)
-        noise_ceil (numpy.ndarray):
+        noise_ceil:
             noise_ceiling estimate(s) to compare against
-        test_type(Strinng):
+        test_type:
             't-test' : t-test bases tests using variances
             'bootstrap' : Direct bootstrap sample based tests
             'ranksum' : Wilcoxon signed rank-sum tests
@@ -347,7 +347,7 @@ def ranksum_pair_test(evaluations: NDArray) -> NDArray:
 
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be compared
             (should be 3D: bootstrap x models x subjects or repeats)
 
@@ -375,10 +375,10 @@ def ranksum_value_test(evaluations: NDArray, comp_value: float = 0) -> NDArray:
 
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be compared
             (should be 3D: bootstrap x models x subjects or repeats)
-        comp_value(float):
+        comp_value:
             value to compare against
 
     Returns:
@@ -430,11 +430,11 @@ def t_tests(evaluations: NDArray, variances: NDArray | None, dof: int = 1) -> ND
     performance
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be tested, typically from a results object
-        variances (numpy.ndarray):
+        variances:
             vector of the variances of model evaluation differences
-        dof (integer):
+        dof:
             degrees of freedom used for the test (default=1)
 
     Returns:
@@ -460,11 +460,11 @@ def t_test_0(evaluations: NDArray, variances: NDArray | None, dof: int = 1) -> N
     t-tests against 0 performance.
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be tested, typically from a results object
-        variances (numpy.ndarray):
+        variances:
             vector of model evaluation variances
-        dof (integer):
+        dof:
             degrees of freedom used for the test (default=1)
 
     Returns:
@@ -488,15 +488,15 @@ def t_test_nc(evaluations: NDArray, variances: NDArray | None, noise_ceil, dof: 
     number.
 
     Args:
-        evaluations (numpy.ndarray):
+        evaluations:
             model evaluations to be tested, typically from a results object
-        variances (numpy.ndarray):
+        variances:
             variance estimates for the comparisons to the noise ceiling
         noise_ceil (float):
             the average noise ceiling to test against.
         noise_ceil_var (numpy.ndarray):
             variance or covariance of the noise ceiling
-        dof (integer):
+        dof:
             degrees of freedom used for the test (default=1)
 
     Returns:
