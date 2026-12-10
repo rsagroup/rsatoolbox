@@ -118,8 +118,8 @@ class RDMs(RMs):
         For RDMs computed from framed data (see Dataset.frame), returns an
         n_cond x n_cond matrix with 1 in the rows and columns of the frame
         patterns (all-zero and all-c) and 0 elsewhere. Pass it to
-        get_v(rdm_mask=...) to compute the signal-dependent part of V from
-        these distances only.
+        get_v(rdm_mask=...) to keep the signal-dependent part of V only for
+        these distances, as in the framed RSA preprint (Methods, p. 15).
 
         Returns:
             ndarray: n_cond x n_cond mask

@@ -540,6 +540,11 @@ def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
     calculates an RDM from an input dataset using the crossvalidated
     symmetrized KL-divergence assuming a poisson distribution
 
+    Each fold in turn is the test fold. The difference of the rates in the
+    test fold is multiplied with the difference of the log rates estimated
+    from all other folds, and the result is averaged over the folds. Both
+    rate estimates are combined with the prior first.
+
     To assert equal ordering in the folds the dataset is initially sorted
     according to the descriptor used to define the patterns.
 
@@ -558,7 +563,8 @@ def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
 
     Returns:
         rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM, with the
-        priors as descriptors
+        priors, the cv_descriptor and the number of folds (n_fold) as
+        descriptors
 
     """
     if descriptor is None:
@@ -571,8 +577,8 @@ def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
         cv_descriptor = 'cv_desc'
     dataset.sort_by(descriptor)
     cv_folds = np.unique(np.array(dataset.obs_descriptors[cv_descriptor]))
-    for i_fold in range(len(cv_folds)):
-        fold = cv_folds[i_fold]
+    rdms = []
+    for fold in cv_folds:
         data_test = dataset.subset_obs(cv_descriptor, fold)
         data_train = dataset.subset_obs(cv_descriptor,
                                         np.setdiff1d(cv_folds, fold))
@@ -584,11 +590,13 @@ def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
         measurements_test = (measurements_test
                              + prior_lambda * prior_weight) \
             / (1 + prior_weight)
-        kernel = measurements_train @ np.log(measurements_test).T
+        kernel = measurements_test @ np.log(measurements_train).T
         rdm = np.expand_dims(np.diag(kernel), 0) + \
             np.expand_dims(np.diag(kernel), 1) - kernel - kernel.T
-        rdm = _extract_triu_(rdm) / measurements_train.shape[1]
-    return _build_rdms(rdm, dataset, PoissonCV(prior_lambda, prior_weight), descriptor)
+        rdms.append(_extract_triu_(rdm) / measurements_train.shape[1])
+    rdm = np.mean(rdms, axis=0)
+    return _build_rdms(rdm, dataset, PoissonCV(prior_lambda, prior_weight),
+                       descriptor, cv=cv_descriptor)
 
 
 def _calc_rdm_crossnobis_single(meas1, meas2, noise) -> NDArray:
@@ -609,7 +617,8 @@ def _gen_default_cv_descriptor(dataset, descriptor) -> np.ndarray:
         'cv_descriptor generation failed:\n'
         + 'different number of observations per pattern')
     n_repeats = counts[0]
-    cv_descriptor = np.zeros_like(desc)
+    # integer folds: an array like desc could truncate them, e.g. to one character
+    cv_descriptor = np.zeros(desc.shape, dtype=int)
     for i_val in values:
         cv_descriptor[desc == i_val] = np.arange(n_repeats)
     return cv_descriptor
