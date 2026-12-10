@@ -49,6 +49,12 @@ class FmriprepRun:
         self.boldFile = boldFile
 
     def get_data(self, masked: bool = False) -> NDArray:
+        """BOLD data as a 2D array, voxels by volumes
+
+        Args:
+            masked: Keep only the voxels inside the brain mask (see `get_mask`).
+                Otherwise all voxels of the volume, flattened.
+        """
         data = self.boldFile.get_data()
         if masked:
             return data[self.get_mask(), :]
@@ -62,14 +68,16 @@ class FmriprepRun:
         return self.boldFile.get_meta()
 
     def get_mask(self) -> NDArray:
+        """Brain mask as a 3D boolean array, from the run's `desc-brain_mask` file"""
         mask_file = self.boldFile.get_mri_sibling(desc='brain', suffix='mask')
         return mask_file.get_data().astype(bool)
 
     def get_confounds(self, cf_names: list[str] | None = None) -> DataFrame:
-        """_summary_
+        """Confounds from the run's `desc-confounds_timeseries` table, one row per volume
 
-        Returns:
-            DataFrame: _description_
+        Args:
+            cf_names: Columns to keep. Defaults to global signal, CSF, white matter
+                and the six motion parameters (`trans_*`, `rot_*`).
         """
         cf_names = cf_names or ['global_signal', 'csf', 'white_matter',
                                 'trans_x', 'trans_y', 'trans_z', 'rot_x',
@@ -80,11 +88,13 @@ class FmriprepRun:
         return df[cf_names]
 
     def get_parcellation(self) -> NDArray:
+        """Parcellation from the run's `desc-aparcaseg_dseg` file, as a 3D array of label indices"""
         parc_file = self.boldFile.get_mri_sibling(
             desc='aparcaseg', suffix='dseg')
         return parc_file.get_data().astype(int)
 
     def get_parcellation_labels(self) -> DataFrame:
+        """Table of the parcellation's labels, indexed by label index, with a `name` column"""
         parc_file = self.boldFile.get_mri_sibling(
             desc='aparcaseg', suffix='dseg')
         return parc_file.get_key().get_frame().set_index('index')
@@ -123,6 +133,11 @@ class FmriprepRun:
     def get_obs_descriptors(
             self, collapse_by_trial_type: bool = False
     ) -> dict:
+        """`trial_type` from the run's events table
+
+        Args:
+            collapse_by_trial_type: One entry per trial type instead of one per event.
+        """
         obs_descs = dict()
         trial_type = self.boldFile.get_events()['trial_type']
         if collapse_by_trial_type:
@@ -132,6 +147,11 @@ class FmriprepRun:
         return obs_descs
 
     def get_channel_descriptors(self, masked: bool = False) -> dict:
+        """`aparcaseg`: the parcellation label name of each voxel
+
+        Args:
+            masked: Keep only the voxels inside the brain mask, as in `get_data`.
+        """
         parc_ix_3d = self.get_parcellation()
         if masked:
             parc_ix = parc_ix_3d[self.get_mask()]

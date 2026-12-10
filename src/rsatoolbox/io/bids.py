@@ -14,6 +14,11 @@ if TYPE_CHECKING:
 
 
 class BidsFile:
+    """A file in a BIDS layout
+
+    The BIDS entities (`sub`, `ses`, `task`, `run`, `space`, `desc`), `suffix`, `ext` and the
+    derivative name are parsed from its path, relative to the layout's root.
+    """
 
     _meta: BidsJsonFile | None
     sub: str | None
@@ -64,18 +69,22 @@ class BidsFile:
 
     @property
     def fpath(self) -> str:
+        """Absolute path of the file"""
         return self.layout.abs_path(self)
 
     def get_meta(self) -> dict[str, Any]:
+        """Metadata from the JSON sidecar with the same name"""
         if self._meta is None:
             self._meta = self.layout.find_meta_for(self)
         return self._meta.get_data()
 
     def get_table_sibling(self, desc: str, suffix: str) -> BidsTableFile:
+        """The `.tsv` table next to this file with the given `desc` and `suffix`, and no `space`"""
         return self.layout.find_table_sibling_of(self, desc, suffix)
 
 
 class BidsTableFile(BidsFile):
+    """A tab-separated (`.tsv`) BIDS table"""
 
     def get_frame(self) -> DataFrame:
         return pandas.read_csv(self.fpath, sep='\t')
@@ -90,6 +99,7 @@ class BidsJsonFile(BidsFile):
         self._data = None
 
     def get_data(self) -> dict:
+        """The file's contents, read once and then cached"""
         if self._data is None:
             with open(self.fpath) as fhandle:
                 self._data = json.load(fhandle)
@@ -97,25 +107,42 @@ class BidsJsonFile(BidsFile):
 
 
 class BidsMriFile(BidsFile):
+    """An MRI image file, read with nibabel"""
 
     def __init__(self, relpath: str, layout: BidsLayout, nibabel) -> None:
         self.nibabel = nibabel
         super().__init__(relpath, layout)
 
     def get_data(self) -> NDArray:
+        """Image data as a float array"""
         return self.nibabel.load(self.fpath).get_fdata()
 
     def get_events(self) -> DataFrame:
+        """Events table of the run, from the raw data
+
+        For a derivative file, this is the `events.tsv` of the raw run it was made from.
+        """
         return self.layout.find_events_for(self).get_frame()
 
     def get_mri_sibling(self, desc: str, suffix: str) -> BidsMriFile:
+        """The image next to this file with the given `desc` and `suffix`"""
         return self.layout.find_mri_sibling_of(self, desc, suffix)
 
     def get_key(self) -> BidsTableFile:
+        """Table of this file's labels
+
+        Read from `desc-<desc>_<suffix>.tsv` at the top of the derivative folder.
+        """
         return self.layout.find_table_key_for(self)
 
 
 class BidsLayout:
+    """A BIDS dataset folder: finds files and the files that belong with them
+
+    Args:
+        path: Root folder of the dataset.
+        nibabel: Module used to read images. Defaults to nibabel, imported when first needed.
+    """
 
     _path: str
     _nibabel: Any | None
@@ -206,6 +233,18 @@ class BidsLayout:
                 desc: str,
                 tasks: list[str] | None = None
             ) -> list[BidsMriFile]:
+        """Image files of a derivative whose name contains `desc-<desc>`
+
+        JSON sidecars are left out.
+
+        Args:
+            derivative: Name of the folder under `derivatives`, e.g. `fmriprep`.
+            desc: Value of the `desc` entity, e.g. `preproc_bold`.
+            tasks: Keep only files of these tasks. Defaults to all tasks.
+
+        Raises:
+            ValueError: If the derivative folder doesn't exist.
+        """
         deriv_dir = join(self._path, 'derivatives', derivative)
         if not isdir(deriv_dir):
             raise ValueError(f'Derivative directory not found: {deriv_dir}')
