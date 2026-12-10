@@ -9,14 +9,15 @@ Some of these methods may convert numpy-array descriptors to list-types.
 @author: adkipnis
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Dict, List
+from typing import TYPE_CHECKING
 from collections.abc import Iterable
 import numpy as np
 if TYPE_CHECKING:
-    DescriptorDict = Dict[str, List | np.ndarray]
+    from numpy.typing import ArrayLike, NDArray
+    DescriptorDict = dict[str, list | NDArray]
 
 
-def bool_index(descriptor, value):
+def bool_index(descriptor: ArrayLike, value) -> NDArray:
     """
     creates a boolean index vector where a descriptor has a value
 
@@ -38,7 +39,7 @@ def bool_index(descriptor, value):
     return index
 
 
-def num_index(descriptor, value):
+def num_index(descriptor: ArrayLike, value) -> NDArray:
     """
     creates a boolean index vector where a descriptor has a value
 
@@ -54,7 +55,7 @@ def num_index(descriptor, value):
     return np.where(bool_index(descriptor, value))[0]
 
 
-def format_descriptor(descriptors):
+def format_descriptor(descriptors: dict) -> str:
     """ formats a descriptor dictionary
 
     Args:
@@ -72,7 +73,7 @@ def format_descriptor(descriptors):
     return string_descriptors
 
 
-def parse_input_descriptor(descriptors):
+def parse_input_descriptor(descriptors: dict | None) -> dict:
     """ parse input descriptor checks whether an input descriptors dictionary
     is a dictionary. If it is None instead it is replaced by an empty dict.
     Otherwise an error is raised.
@@ -91,7 +92,7 @@ def parse_input_descriptor(descriptors):
     return descriptors
 
 
-def check_descriptor_length(descriptor, n_element):
+def check_descriptor_length(descriptor: dict, n_element: int) -> bool:
     """
     Checks whether the entries of a descriptor dictionary have the right length.
     Converts single-strings to a list of 1 element.
@@ -112,7 +113,7 @@ def check_descriptor_length(descriptor, n_element):
     return True
 
 
-def subset_descriptor(descriptor, indices):
+def subset_descriptor(descriptor: dict, indices) -> dict:
     """
     Retrieves a subset of a descriptor given by indices.
 
@@ -134,7 +135,7 @@ def subset_descriptor(descriptor, indices):
     return extracted_descriptor
 
 
-def append_descriptor(descriptor, desc_new):
+def append_descriptor(descriptor: dict, desc_new: dict) -> dict:
     """
     appends a descriptor to an existing one
 
@@ -153,7 +154,7 @@ def append_descriptor(descriptor, desc_new):
     return descriptor
 
 
-def check_descriptor_length_error(descriptor, name, n_element):
+def check_descriptor_length_error(descriptor: dict | None, name: str, n_element: int) -> None:
     """
     Raises an error if the given descriptor does not have the right length
 
@@ -172,7 +173,8 @@ def check_descriptor_length_error(descriptor, name, n_element):
                 name + " have mismatched dimension with measurements.")
 
 
-def dict_to_list(d_dict):
+def dict_to_list(d_dict: dict) -> dict:
+
     """
     converts a dictionary from a hdf5 file to a list
     """

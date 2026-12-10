@@ -5,7 +5,7 @@
 @author: baihan
 """
 from __future__ import annotations
-from typing import Union, List, Dict, Tuple, TYPE_CHECKING
+from typing import TYPE_CHECKING
 import numpy as np
 from scipy.spatial.distance import squareform
 if TYPE_CHECKING:
@@ -13,7 +13,7 @@ if TYPE_CHECKING:
     from rsatoolbox.rdm.rdms import RDMs
 
 
-def batch_to_vectors(x) -> Tuple[NDArray, int, int]:
+def batch_to_vectors(x: NDArray) -> tuple[NDArray, int, int]:
     """converts a *stack* of RDMs in vector or matrix form into vector form
 
     Args:
@@ -46,7 +46,7 @@ def batch_to_vectors(x) -> Tuple[NDArray, int, int]:
     return v, n_rdm, n_cond
 
 
-def batch_to_matrices(x):
+def batch_to_matrices(x: NDArray) -> tuple[NDArray, int, int]:
     """converts a *stack* of RDMs in vector or matrix form into matrix form
 
     Args:
@@ -73,7 +73,7 @@ def batch_to_matrices(x):
     return m, n_rdm, n_cond
 
 
-def _get_n_from_reduced_vectors(x):
+def _get_n_from_reduced_vectors(x: NDArray) -> int:
     """
     calculates the size of the RDM from the vector representation
 
@@ -87,7 +87,7 @@ def _get_n_from_reduced_vectors(x):
     return max(int(np.ceil(np.sqrt(x.shape[1] * 2))), 1)
 
 
-def _get_n_from_length(n):
+def _get_n_from_length(n: int) -> int:
     """
     calculates the size of the RDM from the vector length
 
@@ -101,7 +101,7 @@ def _get_n_from_length(n):
     return int(np.ceil(np.sqrt(n * 2)))
 
 
-def add_pattern_index(rdms: RDMs, pattern_descriptor):
+def add_pattern_index(rdms: RDMs, pattern_descriptor: str) -> tuple[str, NDArray]:
     """
     adds index if pattern_descriptor is None
 
@@ -118,7 +118,7 @@ def add_pattern_index(rdms: RDMs, pattern_descriptor):
     return pattern_descriptor, pattern_select
 
 
-def _parse_nan_vectors(vector1: NDArray, vector2: NDArray) -> Tuple[NDArray, NDArray, NDArray]:
+def _parse_nan_vectors(vector1: NDArray, vector2: NDArray) -> tuple[NDArray, NDArray, NDArray]:
     """Remove nans from two dissimilarity vectors
 
     Args:
@@ -141,7 +141,7 @@ def _parse_nan_vectors(vector1: NDArray, vector2: NDArray) -> Tuple[NDArray, NDA
     return vector1_no_nan, vector2_no_nan, not_nan_mask
 
 
-def _extract_triu_(X):
+def _extract_triu_(X: NDArray) -> NDArray:
     """ extracts the upper triangular vector as a masked view
 
     Args:
@@ -155,9 +155,10 @@ def _extract_triu_(X):
     return X[mask]
 
 
-def category_condition_idxs(rdms: RDMs,
-                            category_selector: Union[str, List[int]]
-                            ) -> Dict[str, List[int]]:
+def category_condition_idxs(
+        rdms: RDMs,
+        category_selector: str | list[int],
+) -> dict[str, list[int]]:
     """
 
 
@@ -183,7 +184,8 @@ def category_condition_idxs(rdms: RDMs,
     )
 
     # Dictionary maps category names to lists of condition indices
-    categories: Dict[str, List[int]]
+    categories: dict[str, list[int]]
+
 
     if isinstance(category_selector, str):
         categories = {

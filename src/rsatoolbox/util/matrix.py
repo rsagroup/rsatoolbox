@@ -3,13 +3,15 @@
 """
 Collection of different utility Matrices
 """
-
-from typing import List
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from scipy.sparse import coo_matrix, csr_matrix
+if TYPE_CHECKING:
+    from numpy.typing import DTypeLike, NDArray
 
 
-def indicator(index_vector, positive=False):
+def indicator(index_vector: NDArray, positive: bool = False) -> NDArray:
     """ Indicator matrix with one
     column per unique element in vector
 
@@ -37,7 +39,7 @@ def indicator(index_vector, positive=False):
     return indicator_matrix
 
 
-def pairwise_contrast(index_vector):
+def pairwise_contrast(index_vector: NDArray) -> NDArray:
     """ Contrast matrix with one row per unqiue pairwise contrast
 
     Args:
@@ -67,6 +69,7 @@ def pairwise_contrast(index_vector):
 
 
 def pairwise_contrast_sparse(index_vector) -> csr_matrix:
+
     """ Contrast matrix with one row per unqiue pairwise contrast
 
     Args:
@@ -107,7 +110,7 @@ def pairwise_contrast_sparse(index_vector) -> csr_matrix:
     return indicator_matrix.asformat("csr")  # pyright: ignore reportReturnType
 
 
-def centering(size):
+def centering(size: int) -> NDArray:
     """ generates a centering matrix
 
     Args:
@@ -120,7 +123,7 @@ def centering(size):
     return centering_matrix
 
 
-def row_col_indicator_rdm(n_cond):
+def row_col_indicator_rdm(n_cond: int) -> tuple[NDArray, NDArray]:
     """ generates a row and column indicator matrix for an RDM vector
 
     Args:
@@ -137,7 +140,7 @@ def row_col_indicator_rdm(n_cond):
     return (row_i, col_i)
 
 
-def row_col_indicator_g(n_cond):
+def row_col_indicator_g(n_cond: int) -> tuple[NDArray, NDArray]:
     """ generates a row and column indicator matrix for a vectorized
     second moment matrix. The vectorized version has the off-diagonal elements
     first (like in an RDM), and then appends the diagnoal.
@@ -160,7 +163,11 @@ def row_col_indicator_g(n_cond):
     return (row_i, col_i)
 
 
-def row_col_indicator_g_sparse(n_cond, dtype=np.int8, index_dtype=np.int64):
+def row_col_indicator_g_sparse(
+        n_cond: int,
+        dtype: DTypeLike = np.int8,
+        index_dtype: DTypeLike = np.int64,
+) -> tuple[csr_matrix, csr_matrix]:
     """
     Generates row and column indicator matrices as sparse matrices (CSR format)
     for a vectorized second moment matrix.
@@ -202,7 +209,7 @@ def row_col_indicator_g_sparse(n_cond, dtype=np.int8, index_dtype=np.int64):
     return (row_i_sparse, col_i_sparse)
 
 
-def _row_col_indicator(row_i, col_i, n_cond):
+def _row_col_indicator(row_i: NDArray, col_i: NDArray, n_cond: int) -> None:
     """ Helper function that writes the correct pattern for the
     row / column indicator matrix
 
@@ -218,7 +225,7 @@ def _row_col_indicator(row_i, col_i, n_cond):
         j = j + (n_cond - i - 1)
 
 
-def square_category_binary_mask(category_idxs: List[int], size: int):
+def square_category_binary_mask(category_idxs: list[int], size: int) -> NDArray:
     """
     A square binary matrix indicating within-category links in an adjacency
     matrix.
@@ -250,7 +257,12 @@ def square_category_binary_mask(category_idxs: List[int], size: int):
     return mask
 
 
-def square_between_category_binary_mask(category_1_idxs, category_2_idxs, size):
+def square_between_category_binary_mask(
+        category_1_idxs: list[int],
+        category_2_idxs: list[int],
+        size: int,
+) -> NDArray:
+
     """
     A square binary matrix indicating between-category links in an adjacency
      matrix.

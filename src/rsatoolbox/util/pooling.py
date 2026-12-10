@@ -5,14 +5,17 @@ Created on Tue Oct 20 23:58:28 2020
 
 @author: heiko
 """
-
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 import scipy.sparse
 from scipy.stats import rankdata
 from rsatoolbox.rdm import RDMs, get_v
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
-def pool_rdm(rdms, method='cosine', sigma_k=None):
+def pool_rdm(rdms: RDMs, method: str = 'cosine', sigma_k: NDArray | None = None) -> RDMs:
     """pools multiple RDMs into the one with maximal performance under a given
     evaluation metric
     rdm_descriptors of the generated rdms are empty
@@ -85,7 +88,7 @@ def pool_rdm(rdms, method='cosine', sigma_k=None):
                 pattern_descriptors=rdms.pattern_descriptors)
 
 
-def _nan_mean(rdm_vector):
+def _nan_mean(rdm_vector: NDArray) -> NDArray:
     """ takes the average over a rdm_vector with nans for masked entries
     without a warning
 
@@ -103,7 +106,8 @@ def _nan_mean(rdm_vector):
     return rdm_mean
 
 
-def _nan_rank_data(rdm_vector):
+def _nan_rank_data(rdm_vector: NDArray) -> NDArray:
+
     """ rank_data for vectors with nan entries
 
     Args:

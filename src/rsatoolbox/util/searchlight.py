@@ -6,6 +6,8 @@ https://github.com/machow/pysearchlight
 
 @author: Daniel Lindh
 """
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from scipy.spatial.distance import cdist
 from tqdm import tqdm
@@ -13,9 +15,17 @@ from joblib import Parallel, delayed
 from rsatoolbox.data.dataset import Dataset
 from rsatoolbox.rdm.calc import calc_rdm
 from rsatoolbox.rdm import RDMs
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from numpy.typing import ArrayLike, NDArray
 
 
-def _get_searchlight_neighbors(mask, center, radius=3, truncate_at_boundary=False):
+def _get_searchlight_neighbors(
+        mask: NDArray,
+        center: ArrayLike,
+        radius: float = 3,
+        truncate_at_boundary: bool = False,
+) -> tuple[list[int], ...]:
     """Return indices for searchlight where distance
         between a voxel and their center < radius (in voxels)
 
@@ -61,7 +71,12 @@ def _get_searchlight_neighbors(mask, center, radius=3, truncate_at_boundary=Fals
     return tuple(within_radius.T.astype(int).tolist())
 
 
-def get_volume_searchlight(mask, radius=2, threshold=1.0, truncate_at_boundary=False):
+def get_volume_searchlight(
+        mask: ArrayLike,
+        radius: float = 2,
+        threshold: float = 1.0,
+        truncate_at_boundary: bool = False,
+) -> tuple[NDArray, list[NDArray]]:
     """
     Searches through the non-zero voxels of the mask, selects centers where
     proportion of sphere voxels >= self.threshold.
@@ -122,8 +137,14 @@ def get_volume_searchlight(mask, radius=2, threshold=1.0, truncate_at_boundary=F
     return centers, neighbors
 
 
-def get_searchlight_RDMs(data_2d, centers, neighbors, events,
-                         method='correlation', verbose=True):
+def get_searchlight_RDMs(
+        data_2d: ArrayLike,
+        centers: ArrayLike,
+        neighbors,
+        events,
+        method: str = 'correlation',
+        verbose: bool = True,
+) -> RDMs:
     """Iterates over all the searchlight centers and calculates the RDM
 
     Args:
@@ -203,7 +224,16 @@ def get_searchlight_RDMs(data_2d, centers, neighbors, events,
     return SL_rdms
 
 
-def evaluate_models_searchlight(sl_RDM, models, eval_function, method='corr', theta=None, n_jobs=1):
+def evaluate_models_searchlight(
+        sl_RDM,
+        models,
+        eval_function: Callable,
+        method: str = 'corr',
+        theta=None,
+        n_jobs: int = 1,
+):
+
+
     """evaluates each searchlighth with the given model/models
 
     Args:

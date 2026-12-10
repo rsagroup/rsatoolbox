@@ -16,7 +16,7 @@ We modified the MDS function to include an additional
 functionality of having an important matrix as an input.
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, Optional
+from typing import TYPE_CHECKING
 import warnings
 import numpy as np
 from joblib import Parallel, delayed, effective_n_jobs
@@ -29,9 +29,18 @@ if TYPE_CHECKING:
     from numpy.typing import NDArray
 
 
-def _smacof_single(dissimilarities, metric=True, n_components=2, init=None,
-                   max_iter=300, verbose=0, eps=1e-3, random_state=None,
-                   weight=None) -> Tuple[NDArray, float, int]:
+
+def _smacof_single(
+        dissimilarities: NDArray,
+        metric: bool = True,
+        n_components: int = 2,
+        init: NDArray | None = None,
+        max_iter: int = 300,
+        verbose: int = 0,
+        eps: float = 1e-3,
+        random_state=None,
+        weight: NDArray | None = None,
+) -> tuple[NDArray, float, int]:
     """Computes multidimensional scaling using SMACOF algorithm.
 
     Parameters
@@ -161,10 +170,22 @@ def _smacof_single(dissimilarities, metric=True, n_components=2, init=None,
     return X, stress, it + 1
 
 
-def smacof(dissimilarities, *, metric=True, n_components=2, init=None,
-           n_init=8, n_jobs=None, max_iter=300, verbose=0, eps=1e-3,
-           random_state=None, return_n_iter=False, weight=None
-           ) -> Tuple[Optional[NDArray], Optional[float], Optional[int]] | Tuple[Optional[NDArray], Optional[float]]:
+def smacof(
+        dissimilarities,
+        *,
+        metric: bool = True,
+        n_components: int = 2,
+        init: NDArray | None = None,
+        n_init: int = 8,
+        n_jobs: int | None = None,
+        max_iter: int = 300,
+        verbose: int = 0,
+        eps: float = 1e-3,
+        random_state=None,
+        return_n_iter: bool = False,
+        weight: NDArray | None = None,
+) -> (tuple[NDArray | None, float | None, int | None]
+      | tuple[NDArray | None, float | None]):
     """Computes multidimensional scaling using the SMACOF algorithm.
 
     The SMACOF (Scaling by MAjorizing a COmplicated Function) algorithm is a
@@ -404,10 +425,20 @@ class Weighted_MDS(BaseEstimator):
 
     """
 
-    def __init__(self, n_components=2, *, metric=True, n_init=4,
-                 max_iter=300, verbose=0, eps=1e-3, n_jobs=None,
-                 random_state=None, dissimilarity="euclidean",
-                 normalized_stress='auto'):
+    def __init__(
+            self,
+            n_components: int = 2,
+            *,
+            metric: bool = True,
+            n_init: int = 4,
+            max_iter: int = 300,
+            verbose: int = 0,
+            eps: float = 1e-3,
+            n_jobs: int | None = None,
+            random_state=None,
+            dissimilarity: str = "euclidean",
+            normalized_stress: bool | str = 'auto',
+    ):
         self.n_components = n_components
         self.dissimilarity = dissimilarity
         self.metric = metric
@@ -425,10 +456,16 @@ class Weighted_MDS(BaseEstimator):
         self.normalized_stress = normalized_stress
 
     @property
-    def _pairwise(self):
+    def _pairwise(self) -> bool:
         return self.dissimilarity == "precomputed"
 
-    def fit(self, X, y=None, init=None, weight=None):
+    def fit(
+            self,
+            X,
+            y=None,
+            init: NDArray | None = None,
+            weight: NDArray | None = None,
+    ) -> Weighted_MDS:
         """
         Computes the position of the points in the embedding space.
 
@@ -453,7 +490,14 @@ class Weighted_MDS(BaseEstimator):
         self.fit_transform(X, init=init, weight=weight)
         return self
 
-    def fit_transform(self, X, y=None, init=None, weight=None):
+    def fit_transform(
+            self,
+            X,
+            y=None,
+            init: NDArray | None = None,
+            weight: NDArray | None = None,
+    ):
+
         """
         Fit the data from X, and returns the embedded coordinates.
 

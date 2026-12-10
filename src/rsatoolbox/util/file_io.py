@@ -4,10 +4,11 @@ saving to and reading from files
 from __future__ import annotations
 import os
 from pathlib import Path
-from typing import Union, IO
+from typing import IO
 
 
-def remove_file(file: Union[str, Path, IO]):
+def remove_file(file: str | Path | IO) -> None:
+
     """ Deletes file from OS if it exists
 
     Args:
