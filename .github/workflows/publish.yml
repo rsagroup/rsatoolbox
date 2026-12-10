@@ -37,6 +37,6 @@ jobs:
       - name: Test source package for corruption
         run: gzip -t dist/*.tar.gz
       - name: Publish package
-        uses: pypa/gh-action-pypi-publish@v1.13.0
+        uses: pypa/gh-action-pypi-publish@v1.14.3
         with:
           verbose: true
