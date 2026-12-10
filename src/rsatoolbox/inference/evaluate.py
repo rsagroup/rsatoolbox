@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 evaluate model performance
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, List, Optional
+from typing import TYPE_CHECKING
 import numpy as np
 import tqdm
 from rsatoolbox.rdm import compare
@@ -26,10 +25,10 @@ if TYPE_CHECKING:
 
 
 def eval_dual_bootstrap(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
     method: str = "cosine",
-    fitter: Optional[Callable] = None,
+    fitter: Callable | None = None,
     k_pattern: int = 1,
     k_rdm: int = 1,
     N: int = 1000,
@@ -82,27 +81,27 @@ def eval_dual_bootstrap(
     provide a non-default funcion or list of functions to fit the models.
 
     Args:
-        models(rsatoolbox.model.Model): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting method for models
-        k_pattern(int): #folds over patterns
-        k_rdm(int): #folds over rdms
-        N(int): number of bootstrap samples (default: 1000)
-        n_cv(int) : number of crossvalidation runs per sample (default: 1)
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
+        models: models to be evaluated
+        data: RDM data to use
+        method: comparison method to use
+        fitter: fitting method for models
+        k_pattern: #folds over patterns
+        k_rdm: #folds over rdms
+        N: number of bootstrap samples (default: 1000)
+        n_cv: number of crossvalidation runs per sample (default: 1)
+        pattern_descriptor: descriptor to group patterns
+        rdm_descriptor: descriptor to group rdms
         random(bool): randomize group assignments (default: True)
         boot_type(String): which dimension to bootstrap over (default: 'both')
             alternatives: 'rdm', 'pattern'
-        use_correction(bool): switch for the correction for the
+        use_correction: switch for the correction for the
             variance caused by crossvalidation (default: True)
-        verbose(int): verbosity level
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: matrix of evaluations (N x k)
+        matrix of evaluations (N x k)
 
     """
     if k_pattern is None:
@@ -217,9 +216,9 @@ def eval_dual_bootstrap(
 
 
 def eval_fixed(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
-    theta: Optional[List[NDArray]] = None,
+    theta: list[NDArray] | None = None,
     method: str = "cosine",
     verbose: int = 0,
 ) -> Result:
@@ -227,11 +226,11 @@ def eval_fixed(
     cross-validation
 
     Args:
-        models(list of rsatoolbox.model.Model or list): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): data to evaluate on
-        theta(numpy.ndarray): parameter vector for the models
-        method(string): comparison method to use
-        verbose(int): verbosity level (not used here, for consistency)
+        models: models to be evaluated
+        data: data to evaluate on
+        theta: parameter vector for the models
+        method: comparison method to use
+        verbose: verbosity level (not used here, for consistency)
 
     Returns:
         float: evaluation
@@ -266,9 +265,9 @@ def eval_fixed(
 
 
 def eval_bootstrap(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
-    theta: Optional[List[NDArray]] = None,
+    theta: list[NDArray] | None = None,
     method: str = "cosine",
     N: int = 1000,
     pattern_descriptor: str = "index",
@@ -280,19 +279,19 @@ def eval_bootstrap(
     performs bootstrapping to get a sampling distribution
 
     Args:
-        models(rsatoolbox.model.Model or list): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): data to evaluate on
-        theta(numpy.ndarray): parameter vector for the models
-        method(string): comparison method to use
-        N(int): number of samples
-        pattern_descriptor(string): descriptor to group patterns for bootstrap
-        rdm_descriptor(string): descriptor to group rdms for bootstrap
-        verbose(int): verbosity level
+        models: models to be evaluated
+        data: data to evaluate on
+        theta: parameter vector for the models
+        method: comparison method to use
+        N: number of samples
+        pattern_descriptor: descriptor to group patterns for bootstrap
+        rdm_descriptor: descriptor to group rdms for bootstrap
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: vector of evaluations
+        vector of evaluations
 
     """
     models, evaluations, theta, _ = input_check_model(models, theta, None, N)
@@ -343,9 +342,9 @@ def eval_bootstrap(
 
 
 def eval_bootstrap_pattern(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
-    theta: Optional[List[NDArray]] = None,
+    theta: list[NDArray] | None = None,
     method: str = "cosine",
     N: int = 1000,
     pattern_descriptor: str = "index",
@@ -357,20 +356,20 @@ def eval_bootstrap_pattern(
     performs bootstrapping over patterns to get a sampling distribution
 
     Args:
-        models(rsatoolbox.model.Model or list): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): data to evaluate on
-        theta(numpy.ndarray): parameter vector for the models
-        method(string): comparison method to use
-        N(int): number of samples
-        pattern_descriptor(string): descriptor to group patterns for bootstrap
-        rdm_descriptor(string): descriptor to group patterns for noise
+        models: models to be evaluated
+        data: data to evaluate on
+        theta: parameter vector for the models
+        method: comparison method to use
+        N: number of samples
+        pattern_descriptor: descriptor to group patterns for bootstrap
+        rdm_descriptor: descriptor to group patterns for noise
             ceiling calculation
-        verbose(int): verbosity level
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: vector of evaluations
+        vector of evaluations
 
     """
     models, evaluations, theta, _ = input_check_model(models, theta, None, N)
@@ -420,9 +419,9 @@ def eval_bootstrap_pattern(
 
 
 def eval_bootstrap_rdm(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
-    theta: Optional[List[NDArray]] = None,
+    theta: list[NDArray] | None = None,
     method: str = "cosine",
     N: int = 1000,
     rdm_descriptor: str = "index",
@@ -433,18 +432,18 @@ def eval_bootstrap_rdm(
     performs bootstrapping to get a sampling distribution
 
     Args:
-        models(rsatoolbox.model.Model or list of these): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): data to evaluate on
-        theta(numpy.ndarray): parameter vector for the models
-        method(string): comparison method to use
-        N(int): number of samples
-        rdm_descriptor(string): rdm_descriptor to group rdms for bootstrap
-        verbose(int): verbosity level
+        models: models to be evaluated
+        data: data to evaluate on
+        theta: parameter vector for the models
+        method: comparison method to use
+        N: number of samples
+        rdm_descriptor: rdm_descriptor to group rdms for bootstrap
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: vector of evaluations
+        vector of evaluations
 
     """
     models, evaluations, theta, _ = input_check_model(models, theta, None, N)
@@ -489,30 +488,30 @@ def eval_bootstrap_rdm(
 
 
 def crossval(
-    models: List[Model],
+    models: Model | list[Model],
     rdms: RDMs,
-    train_set: List[Tuple[RDMs, NDArray]],
-    test_set: List[Tuple[RDMs, NDArray]],
-    ceil_set: Optional[List[Tuple[RDMs, NDArray]]] = None,
+    train_set: list[tuple[RDMs, NDArray]],
+    test_set: list[tuple[RDMs, NDArray]],
+    ceil_set: list[tuple[RDMs, NDArray]] | None = None,
     method: str = "cosine",
-    fitter: Optional[List[Callable]] = None,
+    fitter: list[Callable] | None = None,
     pattern_descriptor: str = "index",
     calc_noise_ceil: bool = True,
 ) -> Result:
     """evaluates models on cross-validation sets
 
     Args:
-        models(rsatoolbox.model.Model): models to be evaluated
-        rdms(rsatoolbox.rdm.RDMs): full dataset
-        train_set(list): a list of the training RDMs with 2-tuple entries:
+        models: models to be evaluated
+        rdms: full dataset
+        train_set: a list of the training RDMs with 2-tuple entries:
             (RDMs, pattern_idx)
-        test_set(list): a list of the test RDMs with 2-tuple entries:
+        test_set: a list of the test RDMs with 2-tuple entries:
             (RDMs, pattern_idx)
-        method(string): comparison method to use
-        pattern_descriptor(string): descriptor to group patterns
+        method: comparison method to use
+        pattern_descriptor: descriptor to group patterns
 
     Returns:
-        numpy.ndarray: vector of evaluations
+        vector of evaluations
 
     """
     assert len(train_set) == len(test_set), "train_set and test_set must have the same length"
@@ -564,12 +563,12 @@ def crossval(
 
 
 def bootstrap_crossval(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
     method: str = "cosine",
-    fitter: Optional[Callable] = None,
-    k_pattern: Optional[int] = None,
-    k_rdm: Optional[int] = None,
+    fitter: Callable | None = None,
+    k_pattern: int | None = None,
+    k_rdm: int | None = None,
     N: int = 1000,
     n_cv: int = 2,
     pattern_descriptor: str = "index",
@@ -619,26 +618,26 @@ def bootstrap_crossval(
     provide a non-default funcion or list of functions to fit the models.
 
     Args:
-        models(rsatoolbox.model.Model): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting method for models
-        k_pattern(int): #folds over patterns
-        k_rdm(int): #folds over rdms
-        N(int): number of bootstrap samples (default: 1000)
-        n_cv(int) : number of crossvalidation runs per sample (default: 1)
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
-        boot_type(String): which dimension to bootstrap over (default: 'both')
+        models: models to be evaluated
+        data: RDM data to use
+        method: comparison method to use
+        fitter: fitting method for models
+        k_pattern: #folds over patterns
+        k_rdm: #folds over rdms
+        N: number of bootstrap samples (default: 1000)
+        n_cv: number of crossvalidation runs per sample (default: 1)
+        pattern_descriptor: descriptor to group patterns
+        rdm_descriptor: descriptor to group rdms
+        boot_type: which dimension to bootstrap over (default: 'both')
             alternatives: 'rdm', 'pattern'
-        use_correction(bool): switch for the correction for the
+        use_correction: switch for the correction for the
             variance caused by crossvalidation (default: True)
-        verbose(int): verbosity level
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: matrix of evaluations (N x k)
+        matrix of evaluations (N x k)
 
     """
     if k_pattern is None:
@@ -747,12 +746,12 @@ def bootstrap_crossval(
 
 
 def eval_dual_bootstrap_random(
-    models: List[Model],
+    models: Model | list[Model],
     data: RDMs,
     method: str = "cosine",
-    fitter: Optional[List[Callable]] = None,
-    n_pattern: Optional[int] = None,
-    n_rdm: Optional[int] = None,
+    fitter: list[Callable] | None = None,
+    n_pattern: int | None = None,
+    n_rdm: int | None = None,
     N: int = 1000,
     n_cv: int = 2,
     pattern_descriptor: str = "index",
@@ -777,26 +776,26 @@ def eval_dual_bootstrap_random(
     rdms and patterns provided. the ks are then in the range 2-5.
 
     Args:
-        models(rsatoolbox.model.Model): models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting method for models
+        models: models to be evaluated
+        data: RDM data to use
+        method: comparison method to use
+        fitter: fitting method for models
         k_pattern(int): #folds over patterns
         k_rdm(int): #folds over rdms
-        N(int): number of bootstrap samples (default: 1000)
-        n_cv(int) : number of crossvalidation runs per sample (default: 1)
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
-        boot_type(String): which dimension to bootstrap over (default: 'both')
+        N: number of bootstrap samples (default: 1000)
+        n_cv: number of crossvalidation runs per sample (default: 1)
+        pattern_descriptor: descriptor to group patterns
+        rdm_descriptor: descriptor to group rdms
+        boot_type: which dimension to bootstrap over (default: 'both')
             alternatives: 'rdm', 'pattern'
-        use_correction(bool): switch for the correction for the
+        use_correction: switch for the correction for the
             variance caused by crossvalidation (default: True)
-        verbose(int): verbosity level
+        verbose: verbosity level
             < 0: deactivate progress bar
             0[default]: show progress bar
 
     Returns:
-        numpy.ndarray: matrix of evaluations (N x k)
+        matrix of evaluations (N x k)
 
     """
     if n_pattern is None:
@@ -911,7 +910,7 @@ def eval_dual_bootstrap_random(
     return result
 
 
-def _concat_sampling(sample1, sample2):
+def _concat_sampling(sample1, sample2) -> list:
     """computes an index vector for the sequential sampling with sample1
     and sample2
     """
@@ -921,13 +920,13 @@ def _concat_sampling(sample1, sample2):
 
 def _internal_cv(
     models,
-    sample,
-    pattern_descriptor,
-    rdm_descriptor,
+    sample: RDMs,
+    pattern_descriptor: str,
+    rdm_descriptor: str,
     pattern_idx,
     k_pattern,
     k_rdm,
-    method,
+    method: str,
     fitter,
 ):
     """runs a crossvalidation for use in bootstrap"""

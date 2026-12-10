@@ -1,15 +1,20 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Parameter fitting methods for models
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 import scipy.optimize as opt
 import scipy.sparse
 from rsatoolbox.rdm import compare, get_v
 from rsatoolbox.util.pooling import pool_rdm
 from rsatoolbox.util.rdm_utils import _parse_nan_vectors
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from numpy.typing import NDArray
+    from rsatoolbox.rdm import RDMs
 
 
 class Fitter:
@@ -43,48 +48,60 @@ class Fitter:
     For a general introduction to flexible models see demo_flex.
     """
 
-    def __init__(self, fit_fun, **kwargs):
+    def __init__(self, fit_fun: Callable, **kwargs):
         self.fit_fun = fit_fun
         self.kwargs = kwargs
 
-    def __call__(self, model, data, *args, **more_args):
+    def __call__(self, model, data: RDMs, *args, **more_args) -> NDArray:
         return self.fit_fun(model, data, *args, **more_args, **self.kwargs)
 
 
-def fit_mock(model, data, method='cosine', pattern_idx=None,
-             pattern_descriptor=None, sigma_k=None):
+def fit_mock(
+        model,
+        data: RDMs,
+        method: str = 'cosine',
+        pattern_idx=None,
+        pattern_descriptor: str | None = None,
+        sigma_k: NDArray | None = None,
+) -> NDArray:
     """ formally acceptable fitting method which always returns a vector of
     zeros
 
     Args:
         model(rsatoolbox.model.Model): model to be fit
-        data(rsatoolbox.rdm.RDMs): Data to fit to
-        method(String): Evaluation method
+        data: Data to fit to
+        method: Evaluation method
         pattern_idx(numpy.ndarray): Which patterns are sampled
-        pattern_descriptor(String): Which descriptor is used
-        sigma_k(matrix): pattern-covariance matrix
+        pattern_descriptor: Which descriptor is used
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
 
     Returns:
-        theta(numpy.ndarray): parameter vector
+        parameter vector
 
     """
     return np.zeros(model.n_param)
 
 
-def fit_select(model, data, method='cosine', pattern_idx=None,
-               pattern_descriptor=None, sigma_k=None):
+def fit_select(
+        model,
+        data: RDMs,
+        method: str = 'cosine',
+        pattern_idx=None,
+        pattern_descriptor: str | None = None,
+        sigma_k: NDArray | None = None,
+):
     """ fits selection models by evaluating each rdm and selcting the one
     with best performance. Works only for ModelSelect
 
     Args:
         model(rsatoolbox.model.Model): model to be fit
-        data(rsatoolbox.rdm.RDMs): Data to fit to
-        method(String): Evaluation method
+        data: Data to fit to
+        method: Evaluation method
         pattern_idx(numpy.ndarray): Which patterns are sampled
-        pattern_descriptor(String): Which descriptor is used
-        sigma_k(matrix): pattern-covariance matrix
+        pattern_descriptor: Which descriptor is used
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
@@ -105,37 +122,44 @@ def fit_select(model, data, method='cosine', pattern_idx=None,
     return theta
 
 
-def fit_optimize(model, data, method='cosine', pattern_idx=None,
-                 pattern_descriptor=None, sigma_k=None, ridge_weight=0,
-                 normalize=True):
+def fit_optimize(
+        model,
+        data: RDMs,
+        method: str = 'cosine',
+        pattern_idx=None,
+        pattern_descriptor: str | None = None,
+        sigma_k: NDArray | None = None,
+        ridge_weight: float = 0,
+        normalize: bool = True,
+) -> NDArray:
     """
     fitting theta using optimization
     currently allowed for ModelWeighted only
 
     Args:
         model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
             descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
-        normalize(bool): whether to normalize the theta vector
+        normalize: whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
             This is sensible for many models where the norm
             of theta does not vary the loss.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
-    def _loss_opt(theta):
+    def _loss_opt(theta: NDArray):
         return _loss(theta, model, data, method=method,
                      pattern_idx=pattern_idx,
                      pattern_descriptor=pattern_descriptor,
@@ -163,37 +187,43 @@ def fit_optimize(model, data, method='cosine', pattern_idx=None,
 
 
 def fit_optimize_positive(
-        model, data, method='cosine', pattern_idx=None,
-        pattern_descriptor=None, sigma_k=None, ridge_weight=0,
-        normalize=True):
+        model,
+        data: RDMs,
+        method: str = 'cosine',
+        pattern_idx=None,
+        pattern_descriptor: str | None = None,
+        sigma_k: NDArray | None = None,
+        ridge_weight: float = 0,
+        normalize: bool = True,
+) -> NDArray:
     """
     fitting theta using optimization enforcing positive weights
     currently allowed for ModelWeighted only
 
     Args:
         model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
             descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
-        normalize(bool): whether to normalize the theta vector
+        normalize: whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
             This is sensible for many models where the norm
             of theta does not vary the loss.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
-    def _loss_opt(theta):
+    def _loss_opt(theta: NDArray):
         return _loss(theta ** 2, model, data, method=method,
                      pattern_idx=pattern_idx,
                      pattern_descriptor=pattern_descriptor,
@@ -231,33 +261,39 @@ def fit_optimize_positive(
     return theta.flatten() / np.sqrt(norm)
 
 
-def fit_interpolate(model, data, method='cosine', pattern_idx=None,
-                    pattern_descriptor=None, sigma_k=None):
+def fit_interpolate(
+        model,
+        data: RDMs,
+        method: str = 'cosine',
+        pattern_idx=None,
+        pattern_descriptor: str | None = None,
+        sigma_k: NDArray | None = None,
+) -> NDArray:
     """
     fitting theta using bisection optimization
     allowed for ModelInterpolate only
 
     Args:
         model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
             descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
     results = []
     for i_pair in range(model.n_rdm - 1):
-        def loss_opt(w):
+        def loss_opt(w: float):
             theta = np.zeros(model.n_param)
             theta[i_pair] = w
             theta[i_pair + 1] = 1 - w
@@ -277,9 +313,16 @@ def fit_interpolate(model, data, method='cosine', pattern_idx=None,
     return theta
 
 
-def fit_regress(model, data, method='cosine', pattern_idx=None,
-                pattern_descriptor=None, ridge_weight=0, sigma_k=None,
-                normalize=True):
+def fit_regress(
+        model,
+        data: RDMs,
+        method: str = 'cosine',
+        pattern_idx=None,
+        pattern_descriptor: str | None = None,
+        ridge_weight: float = 0,
+        sigma_k: NDArray | None = None,
+        normalize: bool = True,
+) -> NDArray:
     """
     fitting theta using linear algebra solutions to the OLS problem
     allowed for ModelWeighted only
@@ -291,8 +334,8 @@ def fit_regress(model, data, method='cosine', pattern_idx=None,
 
     Args:
         model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
@@ -301,18 +344,18 @@ def fit_regress(model, data, method='cosine', pattern_idx=None,
             weight for the ridge-regularisation of the regression
             weight is in comparison to the final regression problem on
             the appropriately normalized regressors
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
-        normalize(bool): whether to normalize the theta vector
+        normalize: whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
             This is sensible for many models where the norm
             of theta does not vary the loss.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
@@ -358,9 +401,16 @@ def fit_regress(model, data, method='cosine', pattern_idx=None,
     return theta.flatten() / np.sqrt(np.sum(theta ** 2))
 
 
-def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
-                   pattern_descriptor=None, ridge_weight=0, sigma_k=None,
-                   normalize=True):
+def fit_regress_nn(
+        model,
+        data: RDMs,
+        method: str = 'cosine',
+        pattern_idx=None,
+        pattern_descriptor: str | None = None,
+        ridge_weight: float = 0,
+        sigma_k: NDArray | None = None,
+        normalize: bool = True,
+) -> NDArray:
     """
     fitting theta using linear algebra solutions to the OLS problem
     allowed for ModelWeighted only
@@ -372,8 +422,8 @@ def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
 
     Args:
         model(Model): the model to be fit
-        data(pyrsa.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
@@ -382,18 +432,18 @@ def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
             weight for the ridge-regularisation of the regression
             weight is in comparison to the final regression problem on
             the appropriately normalized regressors
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
             Can't be combined with pattern_idx.
-        normalize(bool): whether to normalize the theta vector
+        normalize: whether to normalize the theta vector
             default = True
             If true, theta is normalized to norm 1.
             This is sensible for many models where the norm
             of theta does not vary the loss.
 
     Returns:
-        numpy.ndarray: theta, parameter vector for the model
+        theta, parameter vector for the model
 
     """
     _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor)
@@ -430,7 +480,11 @@ def fit_regress_nn(model, data, method='cosine', pattern_idx=None,
     return theta.flatten() / np.sqrt(np.sum(theta ** 2))
 
 
-def _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor):
+def _check_no_pattern_selection(
+        sigma_k: NDArray | None,
+        pattern_idx,
+        pattern_descriptor: str | None,
+) -> None:
     """Raises an error if sigma_k is combined with a selection of patterns
 
     sigma_k has a row and column per pattern of the model, so it would not
@@ -444,24 +498,31 @@ def _check_no_pattern_selection(sigma_k, pattern_idx, pattern_descriptor):
             "sigma_k, or select the patterns of the data before fitting.")
 
 
-def _loss(theta, model, data, method='cosine', sigma_k=None,
-          pattern_descriptor=None, pattern_idx=None,
-          ridge_weight=0):
+def _loss(
+        theta: NDArray,
+        model,
+        data: RDMs,
+        method: str = 'cosine',
+        sigma_k: NDArray | None = None,
+        pattern_descriptor: str | None = None,
+        pattern_idx=None,
+        ridge_weight: float = 0,
+):
     """Method for calculating a loss for a model and parameter combination
 
     Args:
-        theta(numpy.ndarray): evaluated parameter value
+        theta: evaluated parameter value
         model(Model): the model to be fit
-        data(rsatoolbox.rdm.RDMs): data to be fit
-        method(String, optional): evaluation metric The default is 'cosine'.
+        data: data to be fit
+        method: evaluation metric The default is 'cosine'.
         pattern_idx(numpy.ndarray, optional)
             sampled patterns The default is None.
         pattern_descriptor (String, optional)
             descriptor used for fitting. The default is None.
-        sigma_k(matrix): pattern-covariance matrix
+        sigma_k: pattern-covariance matrix
             used only for whitened distances (ending in _cov)
             to compute the covariance matrix for rdms
-        ridge_weight(float): weight for a ridge regularisation
+        ridge_weight: weight for a ridge regularisation
 
     Returns:
 
@@ -475,7 +536,7 @@ def _loss(theta, model, data, method='cosine', sigma_k=None,
         + np.sum(theta * theta) * ridge_weight
 
 
-def _nn_least_squares(A, y, ridge_weight=0, V=None):
+def _nn_least_squares(A: NDArray, y: NDArray, ridge_weight: float = 0, V=None):
     """ non-negative least squares
     essentially scipy.optimize.nnls extended to accept a ridge_regression
     regularisation and/or a covariance matrix V.

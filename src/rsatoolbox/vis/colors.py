@@ -1,30 +1,31 @@
 """
 Classic colormap ported from matlab rsatoolbox
-
-@author: iancharest
 """
 from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from skimage.color import rgb2hsv, hsv2rgb
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 from scipy.interpolate import interp1d
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
 
 
-def color_scale(n_cols: int, anchor_cols=None, monitor=False):
+def color_scale(n_cols: int, anchor_cols: NDArray | None = None, monitor: bool = False) -> NDArray:
     """ linearly interpolates between a set of given
     anchor colours to give n_cols and displays them
     if monitor is set
 
     Args:
-        n_cols (int): number of colors for the colormap
-        anchor_cols (numpy.ndarray, optional): what color space to
+        n_cols: number of colors for the colormap
+        anchor_cols: what color space to
             interpolate. Defaults to None.
-        monitor (boolean, optional): quick visualisation of the
+        monitor: quick visualisation of the
             resulting colormap. Defaults to False.
 
     Returns:
-        numpy.ndarray: n_cols x 3 RGB array.
+        n_cols x 3 RGB array.
 
     """
 
@@ -53,13 +54,13 @@ def color_scale(n_cols: int, anchor_cols=None, monitor=False):
     return cols
 
 
-def rdm_colormap_classic(n_cols: int = 256, monitor: bool = False):
+def rdm_colormap_classic(n_cols: int = 256, monitor: bool = False) -> ListedColormap:
     """this function provides a convenient colormap for visualizing
     dissimilarity matrices. it goes from blue to yellow and has grey for
     intermediate values.
 
     Args:
-        n_cols (int, optional): precision of the colormap.
+        n_cols: precision of the colormap.
         Defaults to 256.
 
     Returns:

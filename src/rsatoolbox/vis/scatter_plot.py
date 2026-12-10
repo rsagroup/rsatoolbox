@@ -1,5 +1,6 @@
+"""Scatter plots of RDMs, reduced to two dimensions (MDS, t-SNE, Isomap)"""
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 import inspect
 import math
 import matplotlib.pyplot
@@ -19,25 +20,25 @@ seed = numpy.random.RandomState(seed=1)
 def show_scatter(
         rdms: RDMs,
         coords: NDArray,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a 2-dimensional scatter plot based on the provided coordinates
 
     Args:
-        rdms (RDMs): The RDMs object to display
-        coords (NDArray): Array of x and y coordinates for each
+        rdms: The RDMs object to display
+        coords: Array of x and y coordinates for each
             pattern (patterns x 2)
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     frac, n = math.modf(math.sqrt(rdms.n_rdm))
     nrows, ncols = math.floor(n), math.floor(n)
@@ -82,26 +83,26 @@ def show_scatter(
 def show_2d(
         rdms: RDMs,
         method: str,
-        weights: Optional[NDArray]=None,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        weights: NDArray | None=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a scatter plot of the RDMs reduced to two dimensions
 
     Args:
-        rdms (RDMs): The RDMs object to display
-        method (str): One of 'MDS', 't-SNE', 'Isomap'.
+        rdms: The RDMs object to display
+        method: One of 'MDS', 't-SNE', 'Isomap'.
         weights: Optional array of weights (vector per RDM)
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     if method == 'MDS':
         MDS = sklearn.manifold.MDS if weights is None else Weighted_MDS
@@ -136,25 +137,25 @@ def show_2d(
 
 def show_MDS(
         rdms: RDMs,
-        weights: Optional[NDArray]=None,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        weights: NDArray | None=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a scatter plot based on Multidimensional Scaling dimensionality reduction
 
     Args:
-        rdms (RDMs): The RDMs object to display
+        rdms: The RDMs object to display
         weights: Optional array of weights (vector per RDM)
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     return show_2d(
         rdms,
@@ -167,23 +168,23 @@ def show_MDS(
 
 def show_tSNE(
         rdms: RDMs,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a scatter plot based on t-SNE dimensionality reduction
 
     Args:
-        rdms (RDMs): The RDMs object to display
+        rdms: The RDMs object to display
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     return show_2d(
         rdms,
@@ -195,23 +196,23 @@ def show_tSNE(
 
 def show_iso(
         rdms: RDMs,
-        rdm_descriptor: Optional[str]=None,
-        pattern_descriptor: Optional[str]=None,
+        rdm_descriptor: str | None=None,
+        pattern_descriptor: str | None=None,
         icon_size: float=0.1
     ) -> Figure:
     """Draw a scatter plot based on Isomap dimensionality reduction
 
     Args:
-        rdms (RDMs): The RDMs object to display
+        rdms: The RDMs object to display
         rdm_descriptor: (Optional[str]): If provided, this will be used as
             title for each individual RDM.
-        pattern_descriptor (Optional[str]): If provided, the chosen pattern
+        pattern_descriptor: If provided, the chosen pattern
             descriptor will be printed adjacent to each point in the plot
         icon_size: relative size of icons if the pattern descriptor chosen
             is of type Icon
 
     Returns:
-        Figure: A matplotlib figure in which the plot is drawn
+        A matplotlib figure in which the plot is drawn
     """
     return show_2d(
         rdms,
@@ -245,7 +246,7 @@ def weight_to_matrices(x: NDArray) -> NDArray:
     return m
 
 
-def _precomputed_kwarg(mds_class) -> dict:
+def _precomputed_kwarg(mds_class: type) -> dict:
     """Keyword that makes an MDS class take a precomputed dissimilarity matrix.
 
     scikit-learn 1.8 renamed MDS(dissimilarity=) to MDS(metric=), moved the

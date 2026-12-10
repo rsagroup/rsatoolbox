@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 generation of crossvalidation splits
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 from copy import deepcopy
 import numpy as np
 from rsatoolbox.util.rdm_utils import add_pattern_index
 from rsatoolbox.util.inference_util import default_k_pattern, default_k_rdm
+if TYPE_CHECKING:
+    from rsatoolbox.rdm import RDMs
 
 
-def sets_leave_one_out_pattern(rdms, pattern_descriptor):
+def sets_leave_one_out_pattern(rdms: RDMs, pattern_descriptor: str) -> tuple[list, list, list]:
     """ generates training and test set combinations by leaving one level
     of pattern_descriptor out as a test set.
     This is only sensible if pattern_descriptor already defines larger groups!
@@ -19,8 +22,8 @@ def sets_leave_one_out_pattern(rdms, pattern_descriptor):
     training-rdms. This is required for computing the noise-ceiling
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        pattern_descriptor(String): descriptor to select groups
+        rdms: rdms to use
+        pattern_descriptor: descriptor to select groups
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -48,13 +51,16 @@ def sets_leave_one_out_pattern(rdms, pattern_descriptor):
     return train_set, test_set, ceil_set
 
 
-def sets_leave_one_out_rdm(rdms, rdm_descriptor='index'):
+def sets_leave_one_out_rdm(
+        rdms: RDMs,
+        rdm_descriptor: str = 'index',
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by leaving one level
     of rdm_descriptor out as a test set.\
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        rdm_descriptor(String): descriptor to select groups
+        rdms: rdms to use
+        rdm_descriptor: descriptor to select groups
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -85,8 +91,14 @@ def sets_leave_one_out_rdm(rdms, rdm_descriptor='index'):
     return train_set, test_set, ceil_set
 
 
-def sets_k_fold(rdms, k_rdm=None, k_pattern=None, random=True,
-                pattern_descriptor='index', rdm_descriptor='index'):
+def sets_k_fold(
+        rdms: RDMs,
+        k_rdm: int | None = None,
+        k_pattern: int | None = None,
+        random: bool = True,
+        pattern_descriptor: str = 'index',
+        rdm_descriptor: str = 'index',
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by splitting into k
     similar sized groups. This version splits both over rdms and over patterns
     resulting in k_rdm * k_pattern (training, test) pairs.
@@ -94,12 +106,12 @@ def sets_k_fold(rdms, k_rdm=None, k_pattern=None, random=True,
     If a k is set to 1 the corresponding dimension is not crossvalidated.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        pattern_descriptor(String): descriptor to select pattern groups
-        rdm_descriptor(String): descriptor to select rdm groups
-        k_rdm(int): number of rdm groups
-        k_pattern(int): number of pattern groups
-        random(bool): whether the assignment shall be randomized
+        rdms: rdms to use
+        pattern_descriptor: descriptor to select pattern groups
+        rdm_descriptor: descriptor to select rdm groups
+        k_rdm: number of rdm groups
+        k_pattern: number of pattern groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -154,16 +166,21 @@ def sets_k_fold(rdms, k_rdm=None, k_pattern=None, random=True,
     return train_set, test_set, ceil_set
 
 
-def sets_k_fold_rdm(rdms, k_rdm=None, random=True, rdm_descriptor='index'):
+def sets_k_fold_rdm(
+        rdms: RDMs,
+        k_rdm: int | None = None,
+        random: bool = True,
+        rdm_descriptor: str = 'index',
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by splitting into k
     similar sized groups. This version splits both over rdms and over patterns
     resulting in k_rdm * k_pattern (training, test) pairs.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        rdm_descriptor(String): descriptor to select rdm groups
-        k_rdm(int): number of rdm groups
-        random(bool): whether the assignment shall be randomized
+        rdms: rdms to use
+        rdm_descriptor: descriptor to select rdm groups
+        k_rdm: number of rdm groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -201,8 +218,12 @@ def sets_k_fold_rdm(rdms, k_rdm=None, random=True, rdm_descriptor='index'):
     return train_set, test_set, ceil_set
 
 
-def sets_k_fold_pattern(rdms, pattern_descriptor='index',
-                        k=None, random=False):
+def sets_k_fold_pattern(
+        rdms: RDMs,
+        pattern_descriptor: str = 'index',
+        k: int | None = None,
+        random: bool = False,
+):
     """ generates training and test set combinations by splitting into k
     similar sized groups. This version splits in the given order or
     randomizes the order. For k=1 training and test_set are whole dataset,
@@ -215,10 +236,10 @@ def sets_k_fold_pattern(rdms, pattern_descriptor='index',
     patterns instead.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        pattern_descriptor(String): descriptor to select groups
-        k(int): number of groups
-        random(bool): whether the assignment shall be randomized
+        rdms: rdms to use
+        pattern_descriptor: descriptor to select groups
+        k: number of groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -260,17 +281,22 @@ def sets_k_fold_pattern(rdms, pattern_descriptor='index',
     return train_set, test_set, ceil_set
 
 
-def sets_of_k_rdm(rdms, rdm_descriptor='index', k=5, random=False):
+def sets_of_k_rdm(
+        rdms: RDMs,
+        rdm_descriptor: str = 'index',
+        k: int = 5,
+        random: bool = False,
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by splitting into
     groups of k. This version splits in the given order or
     randomizes the order. If the number of patterns is not divisible by k
     patterns are added to the first groups such that those have k+1 patterns
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
+        rdms: rdms to use
         pattern_descriptor(String): descriptor to select groups
-        k(int): number of groups
-        random(bool): whether the assignment shall be randomized
+        k: number of groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -287,17 +313,22 @@ def sets_of_k_rdm(rdms, rdm_descriptor='index', k=5, random=False):
                            k=n_groups, random=random)
 
 
-def sets_of_k_pattern(rdms, pattern_descriptor=None, k=5, random=False):
+def sets_of_k_pattern(
+        rdms: RDMs,
+        pattern_descriptor: str | None = None,
+        k: int = 5,
+        random: bool = False,
+):
     """ generates training and test set combinations by splitting into
     groups of k. This version splits in the given order or
     randomizes the order. If the number of patterns is not divisible by k
     patterns are added to the first groups such that those have k+1 patterns
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to use
-        pattern_descriptor(String): descriptor to select groups
-        k(int): number of groups
-        random(bool): whether the assignment shall be randomized
+        rdms: rdms to use
+        pattern_descriptor: descriptor to select groups
+        k: number of groups
+        random: whether the assignment shall be randomized
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)
@@ -313,8 +344,14 @@ def sets_of_k_pattern(rdms, pattern_descriptor=None, k=5, random=False):
                                k=n_groups, random=random)
 
 
-def sets_random(rdms, n_rdm=None, n_pattern=None, n_cv=2,
-                pattern_descriptor='index', rdm_descriptor='index'):
+def sets_random(
+        rdms: RDMs,
+        n_rdm: int | None = None,
+        n_pattern: int | None = None,
+        n_cv: int = 2,
+        pattern_descriptor: str = 'index',
+        rdm_descriptor: str = 'index',
+) -> tuple[list, list, list]:
     """ generates training and test set combinations by selecting random
     test sets of n_rdm RDMs and n_pattern patterns and using the rest of
     the data as the training set.
@@ -322,11 +359,11 @@ def sets_random(rdms, n_rdm=None, n_pattern=None, n_cv=2,
     If a n is set to 0 the corresponding dimension is not crossvalidated.
 
     Args:
-        rdms(rsatoolbox.rdm.RDMs): rdms to split
-        pattern_descriptor(String): descriptor to select pattern groups
-        rdm_descriptor(String): descriptor to select rdm groups
-        n_rdm(int): number of rdms per test set
-        n_pattern(int): number of patterns per test set
+        rdms: rdms to split
+        pattern_descriptor: descriptor to select pattern groups
+        rdm_descriptor: descriptor to select rdm groups
+        n_rdm: number of rdms per test set
+        n_pattern: number of patterns per test set
 
     Returns:
         train_set(list): list of tuples (rdms, pattern_idx)

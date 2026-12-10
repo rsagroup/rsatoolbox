@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 This code was initially inspired by the following :
 https://github.com/machow/pysearchlight
-
-@author: Daniel Lindh
 """
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from scipy.spatial.distance import cdist
 from tqdm import tqdm
@@ -13,22 +12,30 @@ from joblib import Parallel, delayed
 from rsatoolbox.data.dataset import Dataset
 from rsatoolbox.rdm.calc import calc_rdm
 from rsatoolbox.rdm import RDMs
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from numpy.typing import ArrayLike, NDArray
 
 
-def _get_searchlight_neighbors(mask, center, radius=3, truncate_at_boundary=False):
+def _get_searchlight_neighbors(
+        mask: NDArray,
+        center: ArrayLike,
+        radius: float = 3,
+        truncate_at_boundary: bool = False,
+) -> tuple[list[int], ...]:
     """Return indices for searchlight where distance
         between a voxel and their center < radius (in voxels)
 
     Args:
-        center (index):  point around which to make searchlight sphere
-        radius (int): radius of the searchlight sphere in voxels
-        truncate_at_boundary (bool): if True, only include voxels where mask is True.
+        center: point around which to make searchlight sphere
+        radius: radius of the searchlight sphere in voxels
+        truncate_at_boundary: if True, only include voxels where mask is True.
             if False (default), include all voxels within radius regardless of mask value.
             Setting to True addresses issue #466 by preventing searchlights from including
             voxels outside the mask boundary.
 
     Returns:
-        list: the list of volume indices that respect the
+        the list of volume indices that respect the
                 searchlight radius for the input center.
     """
     center = np.array(center)
@@ -61,19 +68,24 @@ def _get_searchlight_neighbors(mask, center, radius=3, truncate_at_boundary=Fals
     return tuple(within_radius.T.astype(int).tolist())
 
 
-def get_volume_searchlight(mask, radius=2, threshold=1.0, truncate_at_boundary=False):
+def get_volume_searchlight(
+        mask: ArrayLike,
+        radius: float = 2,
+        threshold: float = 1.0,
+        truncate_at_boundary: bool = False,
+) -> tuple[NDArray, list[NDArray]]:
     """
     Searches through the non-zero voxels of the mask, selects centers where
     proportion of sphere voxels >= self.threshold.
 
     Args:
 
-        mask ([numpy array]): binary brain mask
+        mask: binary brain mask
 
-        radius (int, optional): the radius of each searchlight, defined in voxels.
+        radius: the radius of each searchlight, defined in voxels.
         Defaults to 2.
 
-        threshold (float, optional): Threshold of the proportion of voxels that need to
+        threshold: Threshold of the proportion of voxels that need to
         be inside the brain mask in order for it to be
         considered a good searchlight center.
         Values go between 0.0 - 1.0 where 1.0 means that
@@ -81,7 +93,7 @@ def get_volume_searchlight(mask, radius=2, threshold=1.0, truncate_at_boundary=F
         the brain mask.
         Defaults to 1.0.
 
-        truncate_at_boundary (bool, optional): if True, searchlight spheres will only
+        truncate_at_boundary: if True, searchlight spheres will only
         include voxels where the mask is True, effectively truncating spheres at
         the mask boundary. if False (default), spheres include all voxels within
         the radius regardless of mask value (maintains backward compatibility).
@@ -122,16 +134,22 @@ def get_volume_searchlight(mask, radius=2, threshold=1.0, truncate_at_boundary=F
     return centers, neighbors
 
 
-def get_searchlight_RDMs(data_2d, centers, neighbors, events,
-                         method='correlation', verbose=True):
+def get_searchlight_RDMs(
+        data_2d: ArrayLike,
+        centers: ArrayLike,
+        neighbors,
+        events,
+        method: str = 'correlation',
+        verbose: bool = True,
+) -> RDMs:
     """Iterates over all the searchlight centers and calculates the RDM
 
     Args:
 
-        data_2d (2D numpy array): brain data,
+        data_2d: brain data,
         shape n_observations x n_channels (i.e. voxels/vertices)
 
-        centers (1D numpy array): center indices for all searchlights as provided
+        centers: center indices for all searchlights as provided
         by rsatoolbox.util.searchlight.get_volume_searchlight
 
         neighbors (list): list of lists with neighbor voxel indices for all searchlights
@@ -139,13 +157,13 @@ def get_searchlight_RDMs(data_2d, centers, neighbors, events,
 
         events (1D numpy array): 1D array of length n_observations
 
-        method (str, optional): distance metric,
+        method: distance metric,
         see rsatoolbox.rdm.calc for options. Defaults to 'correlation'.
 
-        verbose (bool, optional): Defaults to True.
+        verbose: Defaults to True.
 
     Returns:
-        RDM [rsatoolbox.rdm.RDMs]: RDMs object with the RDM for each searchlight
+        RDMs object with the RDM for each searchlight
                               the RDM.rdm_descriptors['voxel_index']
                               describes the center voxel index each RDM is associated with
     """
@@ -203,7 +221,14 @@ def get_searchlight_RDMs(data_2d, centers, neighbors, events,
     return SL_rdms
 
 
-def evaluate_models_searchlight(sl_RDM, models, eval_function, method='corr', theta=None, n_jobs=1):
+def evaluate_models_searchlight(
+        sl_RDM,
+        models,
+        eval_function: Callable,
+        method: str = 'corr',
+        theta=None,
+        n_jobs: int = 1,
+):
     """evaluates each searchlighth with the given model/models
 
     Args:
@@ -213,11 +238,11 @@ def evaluate_models_searchlight(sl_RDM, models, eval_function, method='corr', th
 
         models ([rsatoolbox.model]: models to evaluate - can also be list of models
 
-        eval_function (rsatoolbox.inference evaluation-function): [description]
+        eval_function: [description]
 
-        method (str, optional): see rsatoolbox.rdm.compare for specifics. Defaults to 'corr'.
+        method: see rsatoolbox.rdm.compare for specifics. Defaults to 'corr'.
 
-        n_jobs (int, optional): how many jobs to run. Defaults to 1.
+        n_jobs: how many jobs to run. Defaults to 1.
 
     Returns:
 

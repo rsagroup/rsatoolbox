@@ -10,7 +10,7 @@ correctly. It is not exhaustive and assumes that unittests have passed
 for other most package formats.
 If rsatoolbox is installed, the tests can be run with:
 
-`python -m unittest rsatoolbox.test`
+``python -m unittest rsatoolbox.test``
 
 These tests have to:
 

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 icon object which can be plotted into an axis
 """
 
+from __future__ import annotations
 import os
 import matplotlib.pyplot as plt
 import matplotlib
@@ -128,7 +128,7 @@ class Icon:
         return self._image
 
     @image.setter
-    def image(self, image):
+    def image(self, image) -> None:
         """ interprets image/converts it into an image"""
         if isinstance(image, Icon):
             self._image = image.image
@@ -145,11 +145,11 @@ class Icon:
         self.recompute_final_image()
 
     @property
-    def string(self):
+    def string(self) -> str | None:
         return self._string
 
     @string.setter
-    def string(self, string):
+    def string(self, string: str | None) -> None:
         if string is None or isinstance(string, str):
             self._string = string
         else:
@@ -160,7 +160,7 @@ class Icon:
         return self._color
 
     @color.setter
-    def color(self, color):
+    def color(self, color) -> None:
         self._color = color
         self.recompute_final_image()
 
@@ -169,16 +169,16 @@ class Icon:
         return self._cmap
 
     @cmap.setter
-    def cmap(self, cmap):
+    def cmap(self, cmap) -> None:
         self._cmap = cmap
         self.recompute_final_image()
 
     @property
-    def make_square(self):
+    def make_square(self) -> bool:
         return self._make_square
 
     @make_square.setter
-    def make_square(self, make_square):
+    def make_square(self, make_square: bool) -> None:
         self._make_square = make_square
         self.recompute_final_image()
 
@@ -187,7 +187,7 @@ class Icon:
         return self._border_width
 
     @border_width.setter
-    def border_width(self, border_width):
+    def border_width(self, border_width) -> None:
         self._border_width = border_width
         self.recompute_final_image()
 
@@ -196,7 +196,7 @@ class Icon:
         return self._border_type
 
     @border_type.setter
-    def border_type(self, border_type):
+    def border_type(self, border_type) -> None:
         self._border_type = border_type
         self.recompute_final_image()
 
@@ -205,7 +205,7 @@ class Icon:
         return self._resolution
 
     @resolution.setter
-    def resolution(self, resolution):
+    def resolution(self, resolution) -> None:
         if resolution is not None:
             self._resolution = np.array(resolution)
         else:
@@ -217,7 +217,7 @@ class Icon:
         return self._circ_cut
 
     @circ_cut.setter
-    def circ_cut(self, circ_cut):
+    def circ_cut(self, circ_cut) -> None:
         if circ_cut is None:
             self._circ_cut = None
         elif circ_cut == "cut":
@@ -230,7 +230,7 @@ class Icon:
             raise ValueError("circ_cut must be in [0,1]")
         self.recompute_final_image()
 
-    def recompute_final_image(self):
+    def recompute_final_image(self) -> None:
         """ computes the icon image from the parameters
 
         This function handles most of the image processing and must be run
@@ -317,7 +317,7 @@ class Icon:
                 im = PIL.Image.alpha_composite(bg, im)
         self.final_image = im
 
-    def plot(self, x, y, ax=None, size=None):
+    def plot(self, x: float, y: float, ax=None, size: float | None = None) -> None:
         """ plots the icon into an axis
 
         Args:
@@ -527,7 +527,7 @@ class Icon:
                     )
         return ret_val
 
-    def x_tick_label(self, x, size, offset, **kwarg):
+    def x_tick_label(self, x: float, size: float, offset: float, **kwarg):
         """
         uses the icon as a ticklabel at location x
 
@@ -555,7 +555,7 @@ class Icon:
             **kwarg
         )
 
-    def y_tick_label(self, y, size, offset, **kwarg):
+    def y_tick_label(self, y: float, size: float, offset: float, **kwarg):
         """
         uses the icon as a ticklabel at location x
 
@@ -585,7 +585,7 @@ class Icon:
 
 
 def icons_from_folder(
-    folder,
+    folder: str,
     resolution=None,
     color=None,
     cmap=None,
@@ -593,7 +593,7 @@ def icons_from_folder(
     border_width=2,
     make_square=False,
     circ_cut=None,
-):
+) -> dict[str, Icon]:
     """ generates a dictionary of Icons for all images in a folder
 
     """

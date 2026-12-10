@@ -14,16 +14,16 @@ def pairs_by_percentile(rdms: RDMs, min: float = 0, max: float = 100,
         **kwargs) -> DataFrame:
     """Select pairs within a percentile range.
 
-    Filter pairs first by providing the `with_pattern` argument.
+    Filter pairs first by providing the ``with_pattern`` argument.
 
     Args:
-        rdms (RDMs): RDMs object
-        min (float, optional): Lower percentile bound. Defaults to 0.
-        max (float, optional): Upper percentile bound. Defaults to 100.
+        rdms: RDMs object
+        min: Lower percentile bound. Defaults to 0.
+        max: Upper percentile bound. Defaults to 100.
         kwargs: Pattern Descriptor value to match.
 
     Returns:
-        DataFrame: Wide form DataFrame where each row represents a pair.
+        Wide form DataFrame where each row represents a pair.
     """
     (desc, val) = list(kwargs.items())[0]
     row_mask = rdms.pattern_descriptors[desc] == val

@@ -1,6 +1,5 @@
 from unittest import TestCase
-from tests.test_vis import _dummy_rdm
-import numpy
+import numpy as np
 
 
 class Test_rdm_plot(TestCase):
@@ -48,7 +47,7 @@ class Test_rdm_plot(TestCase):
         """Helper function determines edge coordinates for a 2d mask
         """
         from rsatoolbox.vis.rdm_plot import _contour_coords
-        mask = numpy.array([
+        mask = np.array([
             [0, 0, 0, 0, 0],
             [0, 1, 1, 0, 0],
             [0, 0, 1, 1, 0],
@@ -79,3 +78,49 @@ class Test_rdm_plot(TestCase):
         ]
         actual = list(_contour_coords(mask, offset=OFFSET))
         self.assertEqual(actual, expected)
+
+
+def _dummy_rdm():
+    import PIL
+    import matplotlib.markers
+    from collections import defaultdict
+    import rsatoolbox.rdm as rsr
+    import rsatoolbox.vis as rsv
+
+    rng = np.random.default_rng(0)
+
+    markers = list(matplotlib.markers.MarkerStyle('').markers.keys())
+    images = np.meshgrid(
+        np.linspace(0.5, 1.0, 50), np.linspace(
+            0.5, 1.0, 30), np.linspace(0.5, 1.0, 3)
+    )
+    images = [
+        this_image * this_ind / 4.0 for this_ind in range(4) for this_image in images
+    ]
+    images = [PIL.Image.fromarray((255 * this_image).astype(np.uint8), "RGB")
+              for this_image in images]
+    names = [
+        this_class + this_ex
+        for this_class in ("a", "b", "c", "d")
+        for this_ex in ("1", "2", "3")
+    ]
+    n_con = len(names)
+    icons = defaultdict(list)
+    for this_marker, this_image, this_name in zip(markers, images, names):
+        icons["image"].append(rsv.Icon(image=this_image))
+        icons["marker"].append(rsv.Icon(marker=this_marker, color=[0, 0, 0]))
+        icons["string"].append(rsv.Icon(string=this_name))
+        icons["text"].append(this_name)
+    ROIs = ["X", "Y", "Z"]
+    return rsr.concat(
+        [
+            rsr.RDMs(
+                dissimilarities=rng.random(
+                    (1, int((n_con - 1) * n_con / 2))),
+                dissimilarity_measure="1-rho",
+                rdm_descriptors=dict(ROI=this_roi),
+                pattern_descriptors=icons,
+            )
+            for this_roi in ROIs
+        ]
+    )

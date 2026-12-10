@@ -18,13 +18,13 @@ def rdms_to_df(rdms: RDMs) -> DataFrame:
     - two for each pattern descriptor, suffixed by _1 and _2 respectively
 
     Multiple RDMs are stacked row-wise.
-    See also the `RDMs.to_df()` method which calls this function
+    See also the ``RDMs.to_df()`` method which calls this function
 
     Args:
-        rdms (RDMs): the object to convert
+        rdms: the object to convert
 
     Returns:
-        DataFrame: long-form pandas DataFrame with
+        long-form pandas DataFrame with
             dissimilarities and descriptors.
     """
     n_rdms, n_pairs = rdms.dissimilarities.shape

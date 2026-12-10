@@ -6,12 +6,11 @@ also has functions to load (load_rdm), merge (concat), permute (permute_rdms)
 and build (get_categorical_rdm) RDMs.
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Optional, Union, List, overload, IO
+from typing import TYPE_CHECKING, overload, IO
 import warnings
 from copy import deepcopy
 from collections.abc import Iterable, Sequence
 import numpy as np
-from numpy import ndarray
 from rsatoolbox.io.pandas import rdms_to_df
 from rsatoolbox.util.descriptor_utils import dict_to_list
 from rsatoolbox.util.data_utils import extract_dict
@@ -20,6 +19,9 @@ from rsatoolbox.io.hdf5 import read_dict_hdf5
 from rsatoolbox.io.pkl import read_dict_pkl
 from rsatoolbox.rdm.rms import RMs
 if TYPE_CHECKING:
+    from numpy.typing import ArrayLike, NDArray
+    from pandas import DataFrame
+
     from rsatoolbox.rdm.rkms import RKMs
 
 # the dissimilarity measures that are squared distances, from which kernel
@@ -31,16 +33,16 @@ class RDMs(RMs):
     """RDMs class
 
     Args:
-        dissimilarities (numpy.ndarray):
+        dissimilarities:
             either a 2d np-array (n_rdm x vectorform of dissimilarities)
             or a 3d np-array (n_rdm x n_cond x n_cond)
-        dissimilarity_measure (String):
+        dissimilarity_measure:
             a description of the dissimilarity measure (e.g. 'Euclidean')
-        descriptors (dict):
+        descriptors:
             descriptors with 1 value per RDMs object
-        rdm_descriptors (dict):
+        rdm_descriptors:
             descriptors with 1 value per RDM
-        pattern_descriptors (dict):
+        pattern_descriptors:
             descriptors with 1 value per RDM column
 
     Attributes:
@@ -62,11 +64,11 @@ class RDMs(RMs):
 
     def __init__(
         self,
-        dissimilarities,
-        dissimilarity_measure=None,
-        descriptors=None,
-        rdm_descriptors=None,
-        pattern_descriptors=None,
+        dissimilarities: ArrayLike,
+        dissimilarity_measure: str | None = None,
+        descriptors: dict | None = None,
+        rdm_descriptors: dict | None = None,
+        pattern_descriptors: dict | None = None,
     ):
         super().__init__(
             dissimilarities,
@@ -77,12 +79,12 @@ class RDMs(RMs):
         )
 
     @property
-    def dissimilarities(self) -> ndarray:
+    def dissimilarities(self) -> NDArray:
         """The RDMs as vectors, one row per RDM (the values)"""
         return self.values
 
     @dissimilarities.setter
-    def dissimilarities(self, value: ndarray) -> None:
+    def dissimilarities(self, value: NDArray) -> None:
         self.values = value
 
     @property
@@ -112,7 +114,7 @@ class RDMs(RMs):
     def dissimilarity_measure(self, value: str | None) -> None:
         self.measure = value
 
-    def get_framing_mask(self) -> ndarray:
+    def get_framing_mask(self) -> NDArray:
         """Mask of the distances that involve a frame pattern
 
         For RDMs computed from framed data (see Dataset.frame), returns an
@@ -122,7 +124,7 @@ class RDMs(RMs):
         these distances, as in the framed RSA preprint (Methods, p. 15).
 
         Returns:
-            ndarray: n_cond x n_cond mask
+            n_cond x n_cond mask
 
         Raises:
             ValueError: if the RDMs have no 'framing' pattern descriptor
@@ -134,13 +136,13 @@ class RDMs(RMs):
         is_frame = np.asarray(self.pattern_descriptors['framing']) != 'original'
         return (is_frame[:, None] | is_frame[None, :]).astype(float)
 
-    def to_df(self):
+    def to_df(self) -> DataFrame:
         """Return a new long-form pandas DataFrame representing this RDM
 
-        See `rsatoolbox.io.pandas.rdms_to_df` for details
+        See ``rsatoolbox.io.pandas.rdms_to_df`` for details
 
         Returns:
-            pandas.DataFrame: The DataFrame for this RDMs object
+            The DataFrame for this RDMs object
         """
         return rdms_to_df(self)
 
@@ -158,7 +160,7 @@ class RDMs(RMs):
         RKMs.to_rdms labels the distances it gives back with it.
 
         Returns:
-            RKMs: one kernel matrix per RDM, over all patterns except the
+            one kernel matrix per RDM, over all patterns except the
                 all-zero pattern
 
         Raises:
@@ -199,10 +201,10 @@ def rdms_from_dict(rdm_dict: dict) -> RDMs:
     """creates a RDMs object from a dictionary
 
     Args:
-        rdm_dict(dict): dictionary with information
+        rdm_dict: dictionary with information
 
     Returns:
-        rdms(RDMs): the regenerated RDMs object
+        the regenerated RDMs object
 
     """
     rdms = RDMs(
@@ -215,12 +217,12 @@ def rdms_from_dict(rdm_dict: dict) -> RDMs:
     return rdms
 
 
-def load_rdm(filename: Union[str, IO], file_type: Optional[str] = None) -> RDMs:
+def load_rdm(filename: str | IO, file_type: str | None = None) -> RDMs:
     """loads a RDMs object from disk
 
     Args:
-        filename(String): path to file to load or open file
-        file_type(String): Type of file to load:
+        filename: path to file to load or open file
+        file_type: Type of file to load:
             "hdf5": hdf5 file
             "pkl": pickle file
             the file type is optional for filenames,
@@ -243,18 +245,18 @@ def load_rdm(filename: Union[str, IO], file_type: Optional[str] = None) -> RDMs:
 
 
 @overload
-def concat(*rdms: List[RDMs], target_pdesc: Optional[str] = None) -> RDMs:
+def concat(*rdms: list[RDMs], target_pdesc: str | None = None) -> RDMs:
     """Concatenates a list of RDMs objects: concat([rdms1, rdms2])"""
     ...
 
 
 @overload
-def concat(*rdms: RDMs, target_pdesc: Optional[str] = None) -> RDMs:
+def concat(*rdms: RDMs, target_pdesc: str | None = None) -> RDMs:
     """Concatenates RDMs objects passed as separate arguments: concat(rdms1, rdms2)"""
     ...
 
 
-def concat(*rdms, target_pdesc: Optional[str] = None) -> RDMs:
+def concat(*rdms, target_pdesc: str | None = None) -> RDMs:
     """Merge into single RDMs object
     requires that the rdms have the same shape
     descriptor and pattern descriptors are taken from the first rdms object
@@ -264,10 +266,10 @@ def concat(*rdms, target_pdesc: Optional[str] = None) -> RDMs:
     Args:
         rdms(iterable of rsatoolbox.rdm.RDMs): RDMs objects to be concatenated
             or multiple RDMs as separate arguments
-        target_pdesc(optional, str): a pattern descriptor to use for sorting
+        target_pdesc: a pattern descriptor to use for sorting
 
     Returns:
-        rsatoolbox.rdm.RDMs: concatenated rdms object
+        concatenated rdms object
 
     """
     if len(rdms) == 1:  # single argument
@@ -340,18 +342,18 @@ def concat(*rdms, target_pdesc: Optional[str] = None) -> RDMs:
     return rdm
 
 
-def permute_rdms(rdms: RDMs, p: ndarray | None = None) -> RDMs:
+def permute_rdms(rdms: RDMs, p: NDArray | None = None) -> RDMs:
     """Permute rows, columns and corresponding pattern descriptors
     of RDM matrices according to a permutation vector
 
     Args:
-        p (numpy.ndarray):
+        p:
            permutation vector (values must be unique integers
            from 0 to n_cond of RDM matrix).
            If p = None, a random permutation vector is created.
 
     Returns:
-        rdm_p(rsatoolbox.rdm.RDMs): the rdm object with a permuted matrix
+        the rdm object with a permuted matrix
             and pattern descriptors
 
     """
@@ -398,19 +400,19 @@ def inverse_permute_rdms(rdms: RDMs) -> RDMs:
 
 
 def get_categorical_rdm(
-        category_vector: Sequence | ndarray,
+        category_vector: Sequence | NDArray,
         category_name: str = "category",
         ) -> RDMs:
     """generates an RDM object containing a categorical RDM, i.e. RDM = 0
     if the category is the same and 1 if they are different
 
     Args:
-        category_vector(iterable): a category index per condition
-        category_name(String): name for the descriptor in the object, defaults
+        category_vector: a category index per condition
+        category_name: name for the descriptor in the object, defaults
             to 'category'
 
     Returns:
-        rsatoolbox.rdm.RDMs: constructed RDM
+        constructed RDM
 
     """
     n = len(category_vector)

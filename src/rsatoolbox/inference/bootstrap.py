@@ -1,13 +1,21 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """inference module: bootstrapping
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from rsatoolbox.util.rdm_utils import add_pattern_index
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+    from rsatoolbox.rdm import RDMs
 
 
-def bootstrap_sample(rdms, rdm_descriptor='index', pattern_descriptor='index'):
+def bootstrap_sample(
+        rdms: RDMs,
+        rdm_descriptor: str = 'index',
+        pattern_descriptor: str = 'index',
+) -> tuple[RDMs, NDArray, NDArray]:
     """Draws a bootstrap_sample from the data.
 
     This function generates a bootstrap sample of RDMs resampled over
@@ -16,7 +24,7 @@ def bootstrap_sample(rdms, rdm_descriptor='index', pattern_descriptor='index'):
     descriptors and in pattern_descriptors to group rdms instead.
 
     Args:
-        rdms(rsatoolbox.rdm.rdms.RDMs): Data to be used
+        rdms: Data to be used
 
         rdm_descriptors(String):
             descriptor to group the samples by. For each unique value of
@@ -54,7 +62,7 @@ def bootstrap_sample(rdms, rdm_descriptor='index', pattern_descriptor='index'):
     return rdms, rdm_idx, pattern_idx
 
 
-def bootstrap_sample_rdm(rdms, rdm_descriptor='index'):
+def bootstrap_sample_rdm(rdms: RDMs, rdm_descriptor: str = 'index') -> tuple[RDMs, NDArray]:
     """Draws a bootstrap_sample from the data.
 
     This function generates a bootstrap sample of RDMs resampled over
@@ -62,7 +70,7 @@ def bootstrap_sample_rdm(rdms, rdm_descriptor='index'):
     If desired a descriptor name can be passed inrdm_descriptor to group rdms.
 
     Args:
-        rdms(rsatoolbox.rdm.rdms.RDMs): Data to be used
+        rdms: Data to be used
 
         rdm_descriptors(String):
             descriptor to group the samples by. For each unique value of
@@ -88,7 +96,10 @@ def bootstrap_sample_rdm(rdms, rdm_descriptor='index'):
     return rdms, rdm_idx
 
 
-def bootstrap_sample_pattern(rdms, pattern_descriptor='index'):
+def bootstrap_sample_pattern(
+        rdms: RDMs,
+        pattern_descriptor: str = 'index',
+) -> tuple[RDMs, NDArray]:
     """Draws a bootstrap_sample from the data.
 
     This function generates a bootstrap sample of RDMs resampled over
@@ -96,7 +107,7 @@ def bootstrap_sample_pattern(rdms, pattern_descriptor='index'):
     a descriptor name can be passed in pattern_descriptor to group patterns.
 
     Args:
-        rdms(rsatoolbox.rdm.rdms.RDMs): Data to be used
+        rdms: Data to be used
 
         pattern_descriptors(string):
             descriptor to group the patterns by. Each group of patterns will

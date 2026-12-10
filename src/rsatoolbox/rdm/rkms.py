@@ -14,22 +14,24 @@ from rsatoolbox.io.hdf5 import read_dict_hdf5
 from rsatoolbox.io.pkl import read_dict_pkl
 from rsatoolbox.rdm.rms import RMs
 if TYPE_CHECKING:
+    from numpy.typing import ArrayLike
     from rsatoolbox.rdm.rdms import RDMs
+
 
 
 class RKMs(RMs):
     """Representational kernel matrices
 
     Args:
-        values (numpy.ndarray): the kernel matrices, as a 2d array (n_rkm x
+        values: the kernel matrices, as a 2d array (n_rkm x
             the upper triangle including the diagonal), a 1d array for a
             single kernel matrix, or a 3d array (n_rkm x n_cond x n_cond), of
             which the upper triangle is used
-        kernel_measure (str): a description of the kernel measure, e.g.
+        kernel_measure: a description of the kernel measure, e.g.
             'inner product'
-        descriptors (dict): descriptors with 1 value per RKMs object
-        rkm_descriptors (dict): descriptors with 1 value per kernel matrix
-        pattern_descriptors (dict): descriptors with 1 value per pattern
+        descriptors: descriptors with 1 value per RKMs object
+        rkm_descriptors: descriptors with 1 value per kernel matrix
+        pattern_descriptors: descriptors with 1 value per pattern
 
     Attributes:
         n_rkm (int): number of kernel matrices
@@ -49,11 +51,11 @@ class RKMs(RMs):
 
     def __init__(
         self,
-        values,
-        kernel_measure=None,
-        descriptors=None,
-        rkm_descriptors=None,
-        pattern_descriptors=None,
+        values: ArrayLike,
+        kernel_measure: str | None = None,
+        descriptors: dict | None = None,
+        rkm_descriptors: dict | None = None,
+        pattern_descriptors: dict | None = None,
     ):
         super().__init__(
             values,
@@ -105,7 +107,7 @@ class RKMs(RMs):
         channels, unlike calc_rdm's 'euclidean' distances.
 
         Returns:
-            RDMs: one RDM per kernel matrix
+            one RDM per kernel matrix
         """
         from rsatoolbox.rdm.rdms import RDMs
         matrices = self.get_matrices()
@@ -127,10 +129,10 @@ def rkms_from_dict(rkm_dict: dict) -> RKMs:
     """creates an RKMs object from a dictionary
 
     Args:
-        rkm_dict(dict): dictionary with information
+        rkm_dict: dictionary with information
 
     Returns:
-        rkms(RKMs): the regenerated RKMs object
+        the regenerated RKMs object
     """
     return RKMs(
         values=rkm_dict["values"],
@@ -145,8 +147,8 @@ def load_rkm(filename: str | IO, file_type: str | None = None) -> RKMs:
     """loads an RKMs object from disk
 
     Args:
-        filename(String): path to file to load or open file
-        file_type(String): Type of file to load:
+        filename: path to file to load or open file
+        file_type: Type of file to load:
             "hdf5": hdf5 file
             "pkl": pickle file
             the file type is optional for filenames,

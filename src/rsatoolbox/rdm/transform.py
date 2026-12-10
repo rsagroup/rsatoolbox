@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """ transforms, which can be applied to RDMs
 """
 from __future__ import annotations
+from collections.abc import Callable
 from copy import deepcopy
+
 import numpy as np
 import networkx as nx
 from scipy.stats import rankdata
@@ -20,13 +21,13 @@ def rank_transform(rdms: RDMs, method: str = 'average') -> RDMs:
     n_dim x n_dim.
 
     Args:
-        rdms(RDMs): RDMs object
-        method(String):
+        rdms: RDMs object
+        method:
             controls how ranks are assigned to equal values
             options are: ‘average’, ‘min’, ‘max’, ‘dense’, ‘ordinal’
 
     Returns:
-        rdms_new(RDMs): RDMs object with rank transformed dissimilarities
+        RDMs object with rank transformed dissimilarities
 
     """
     dissimilarities = rdms.get_vectors()
@@ -52,10 +53,10 @@ def sqrt_transform(rdms: RDMs) -> RDMs:
     It also adds a sqrt to the dissimilarity_measure entry.
 
     Args:
-        rdms(RDMs): RDMs object
+        rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with sqrt transformed dissimilarities
+        RDMs object with sqrt transformed dissimilarities
 
     """
     dissimilarities = rdms.get_vectors()
@@ -81,10 +82,10 @@ def positive_transform(rdms: RDMs) -> RDMs:
     """ sets all negative entries in an RDM to zero and returns a new RDMs
 
     Args:
-        rdms(RDMs): RDMs object
+        rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with sqrt transformed dissimilarities
+        RDMs object with sqrt transformed dissimilarities
 
     """
     dissimilarities = rdms.get_vectors()
@@ -97,15 +98,15 @@ def positive_transform(rdms: RDMs) -> RDMs:
     return rdms_new
 
 
-def transform(rdms: RDMs, fun) -> RDMs:
+def transform(rdms: RDMs, fun: Callable) -> RDMs:
     """ applies an arbitray function ``fun`` to the dissimilarities and
     returns a new RDMs object.
 
     Args:
-        rdms(RDMs): RDMs object
+        rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with sqrt transformed dissimilarities
+        RDMs object with sqrt transformed dissimilarities
 
     """
     dissimilarities = rdms.get_vectors()
@@ -127,10 +128,10 @@ def minmax_transform(rdms: RDMs) -> RDMs:
     RDMs object.
 
     Args:
-        rdms(RDMs): RDMs object
+        rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with minmax transformed dissimilarities
+        RDMs object with minmax transformed dissimilarities
     '''
     dissimilarities = rdms.get_vectors()
     for i in range(rdms.n_rdm):
@@ -157,12 +158,12 @@ def geotopological_transform(rdms: RDMs, low: float, up: float) -> RDMs:
     of Neural Representations. arXiv preprint arXiv:2309.11028.
 
     Args:
-        rdms(RDMs): RDMs object
-        low(float): lower quantile
-        up(float): upper quantile
+        rdms: RDMs object
+        low: lower quantile
+        up: upper quantile
 
     Returns:
-        rdms_new(RDMs): RDMs object with geotopological transformed dissimilarities
+        RDMs object with geotopological transformed dissimilarities
     '''
     dissimilarities = rdms.get_vectors()
     gt_min = np.quantile(dissimilarities, low)
@@ -192,10 +193,10 @@ def geodesic_transform(rdms: RDMs) -> RDMs:
     of Neural Representations. arXiv preprint arXiv:2309.11028.
 
     Args:
-        rdms(RDMs): RDMs object
+        rdms: RDMs object
 
     Returns:
-        rdms_new(RDMs): RDMs object with geodesic transformed dissimilarities
+        RDMs object with geodesic transformed dissimilarities
     '''
     dissimilarities = minmax_transform(rdms).get_vectors()
     for i in range(rdms.n_rdm):

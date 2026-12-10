@@ -1,13 +1,11 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Calculation of RDMs from datasets
-@author: heiko, benjamin
 """
 from __future__ import annotations
 from collections.abc import Iterable
 from copy import deepcopy
-from typing import TYPE_CHECKING, Optional, Tuple, List, Union
+from typing import TYPE_CHECKING
 import numpy as np
 from rsatoolbox.rdm.rdms import concat
 from rsatoolbox.rdm.calc_unbalanced import calc_rdm_unbalanced, is_precision_matrix
@@ -25,18 +23,20 @@ if TYPE_CHECKING:
     from rsatoolbox.rdm.rdms import RDMs
     from rsatoolbox.rdm.rkms import RKMs
     from rsatoolbox.data.base import DatasetBase
+    from rsatoolbox.data.dataset import TemporalDataset
+
     from numpy.typing import NDArray
 
 
 def calc_rdm(
         dataset: DatasetBase,
-        method: Union[str, DissimilarityMeasure] = 'euclidean',
-        descriptor: Optional[str] = None,
-        noise: Optional[Union[NDArray, List[NDArray]]] = None,
-        cv_descriptor: Optional[str] = None,
-        prior_lambda: Optional[float] = None,
-        prior_weight: Optional[float] = None,
-        remove_mean: bool = False) -> Union[RDMs, List[RDMs]]:
+        method: str | DissimilarityMeasure = 'euclidean',
+        descriptor: str | None = None,
+        noise: NDArray | list[NDArray] | None = None,
+        cv_descriptor: str | None = None,
+        prior_lambda: float | None = None,
+        prior_weight: float | None = None,
+        remove_mean: bool = False) -> RDMs | list[RDMs]:
     """
     calculates an RDM from an input dataset
 
@@ -45,42 +45,42 @@ def calc_rdm(
     belong to which condition.
 
     Args:
-        dataset (rsatoolbox.data.dataset.DatasetBase):
+        dataset:
             The dataset the RDM is computed from
-        method (String or DissimilarityMeasure):
+        method:
             the dissimilarity measure: its name (e.g. 'euclidean'), or for
             measures with parameters an object that sets them (e.g.
             Minkowski(degree=1), Poisson(prior_lambda=2)); a name uses the
             default parameters
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
-        noise (numpy.ndarray):
+        noise:
             dataset.n_channel x dataset.n_channel
             precision matrix used to calculate the RDM
             used only for Mahalanobis and Crossnobis estimators
             defaults to an identity matrix, i.e. euclidean distance.
             For a list of datasets, either one matrix used for all of them
             or a list with one matrix per dataset.
-        cv_descriptor (String):
+        cv_descriptor:
             obs_descriptor that defines the crossvalidation folds,
             used only for Crossnobis and Poisson_cv estimators
-        prior_lambda (float):
+        prior_lambda:
             deprecated, will be removed in rsatoolbox 1.1; use
             method=Poisson(prior_lambda=...) or PoissonCV(...)
-        prior_weight (float):
+        prior_weight:
             deprecated, will be removed in rsatoolbox 1.1; use
             method=Poisson(prior_weight=...) or PoissonCV(...)
-        remove_mean (bool):
+        remove_mean:
             whether the mean of each pattern shall be removed before distance calculation.
             This has no effect on poisson based and correlation distances.
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     measure = _resolve_method(method, prior_lambda, prior_weight)
     if isinstance(dataset, Iterable):
-        rdms: List[RDMs] = []
+        rdms: list[RDMs] = []
         for i_dat, ds_i in enumerate(dataset):
             if is_precision_matrix(noise):
                 noise_i = noise
@@ -102,9 +102,9 @@ def calc_rdm(
 def _calc_rdm_single(
         dataset: DatasetBase,
         measure: DissimilarityMeasure,
-        descriptor: Optional[str],
-        noise: Optional[Union[NDArray, List[NDArray]]],
-        cv_descriptor: Optional[str],
+        descriptor: str | None,
+        noise: NDArray | list[NDArray] | None,
+        cv_descriptor: str | None,
         remove_mean: bool) -> RDMs:
     """Create RDMs object for a single Dataset
     """
@@ -155,18 +155,18 @@ def calc_rkm(
     patterns; its diagonal holds their squared norms.
 
     Args:
-        dataset (rsatoolbox.data.dataset.DatasetBase):
+        dataset:
             The dataset the kernel matrix is computed from
-        method (String or KernelMeasure):
+        method:
             the kernel measure: its name (e.g. 'inner_product'), or an object
             that sets its parameters (e.g. InnerProduct(remove_mean=True))
-        descriptor (String):
+        descriptor:
             obs_descriptor that defines the rows/columns of the kernel matrix;
             observations with the same value are averaged. Defaults to one
             row/column per observation.
 
     Returns:
-        rsatoolbox.rdm.rkms.RKMs: RKMs object with one kernel matrix
+        RKMs object with one kernel matrix
     """
     measure = _resolve_kernel_method(method)
     if isinstance(measure, InnerProduct):
@@ -181,42 +181,49 @@ def calc_rkm(
 
 
 def calc_rdm_movie(
-        dataset, method: Union[str, DissimilarityMeasure] = 'euclidean',
-        descriptor=None, noise=None,
-        cv_descriptor=None, prior_lambda=None, prior_weight=None,
-        time_descriptor='time', bins=None, unbalanced=False):
+        dataset: TemporalDataset | list[TemporalDataset],
+        method: str | DissimilarityMeasure = 'euclidean',
+        descriptor: str | None = None,
+        noise: NDArray | list[NDArray] | None = None,
+        cv_descriptor: str | None = None,
+        prior_lambda: float | None = None,
+        prior_weight: float | None = None,
+        time_descriptor: str = 'time',
+        bins=None,
+        unbalanced: bool = False,
+) -> RDMs:
     """
     calculates an RDM movie from an input TemporalDataset
 
     Args:
-        dataset (rsatoolbox.data.dataset.TemporalDataset):
+        dataset:
             The dataset the RDM is computed from
-        method (String or DissimilarityMeasure):
+        method:
             the dissimilarity measure, as for calc_rdm
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
-        noise (numpy.ndarray):
+        noise:
             dataset.n_channel x dataset.n_channel
             precision matrix used to calculate the RDM
             used only for Mahalanobis and Crossnobis estimators
             defaults to an identity matrix, i.e. euclidean distance
-        cv_descriptor (String):
+        cv_descriptor:
             obs_descriptor that defines the crossvalidation folds
-        prior_lambda (float):
+        prior_lambda:
             deprecated, will be removed in rsatoolbox 1.1; use
             method=Poisson(prior_lambda=...) or PoissonCV(...)
-        prior_weight (float):
+        prior_weight:
             deprecated, will be removed in rsatoolbox 1.1; use
             method=Poisson(prior_weight=...) or PoissonCV(...)
-        time_descriptor (String): descriptor key that points to the time
+        time_descriptor: descriptor key that points to the time
             dimension in dataset.time_descriptors. Defaults to 'time'.
         bins (array-like): list of bins, with bins[i] containing the vector
             of time-points for the i-th bin. Defaults to no binning.
-        unbalanced (bool): if set to True use calc_rdm_unbalanced,
+        unbalanced: if set to True use calc_rdm_unbalanced,
             else and by default use calc_rdm
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with RDM movie
+        RDMs object with RDM movie
     """
     measure = _resolve_method(method, prior_lambda, prior_weight)
     if isinstance(dataset, Iterable):
@@ -272,20 +279,20 @@ def calc_rdm_movie(
 
 def calc_rdm_euclidean(
         dataset: DatasetBase,
-        descriptor: Optional[str] = None,
-        remove_mean: bool = False):
+        descriptor: str | None = None,
+        remove_mean: bool = False) -> RDMs:
     """
     Args:
-        dataset (rsatoolbox.data.DatasetBase):
+        dataset:
             The dataset the RDM is computed from
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
             defaults to one row/column per row in the dataset
-        remove_mean (bool):
+        remove_mean:
             whether the mean of each pattern shall be removed
             before calculating distances.
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
     """
     measurements, desc = _parse_input(dataset, descriptor, remove_mean)
     sum_sq_measurements = np.sum(measurements**2, axis=1, keepdims=True)
@@ -297,23 +304,23 @@ def calc_rdm_euclidean(
 
 def calc_rdm_minkowski(
         dataset: DatasetBase,
-        descriptor: Optional[str] = None,
+        descriptor: str | None = None,
         degree: float = 2,
         root: bool = True,
-        remove_mean: bool = False):
+        remove_mean: bool = False) -> RDMs:
     """
     Args:
-        dataset (rsatoolbox.data.DatasetBase):
+        dataset:
             The dataset the RDM is computed from
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
             defaults to one row/column per row in the dataset
-        degree (float):
+        degree:
             the exponent; 1 gives the city-block distance, 2 the Euclidean
             distance (not divided by the number of channels)
-        root (bool):
+        root:
             whether to take the root of the sum
-        remove_mean (bool):
+        remove_mean:
             whether the mean of each pattern shall be removed
             before calculating distances.
     Returns:
@@ -331,21 +338,21 @@ def calc_rdm_minkowski(
     return _build_rdms(rdm, dataset, Minkowski(degree, root), descriptor, desc)
 
 
-def calc_rdm_correlation(dataset, descriptor=None):
+def calc_rdm_correlation(dataset: DatasetBase, descriptor: str | None = None) -> RDMs:
     """
     calculates an RDM from an input dataset using correlation distance
     If multiple instances of the same condition are found in the dataset
     they are averaged.
 
     Args:
-        dataset (rsatoolbox.data.DatasetBase):
+        dataset:
             The dataset the RDM is computed from
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
             defaults to one row/column per row in the dataset
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     ma, desc = _parse_input(dataset, descriptor, remove_mean=True)
@@ -354,28 +361,33 @@ def calc_rdm_correlation(dataset, descriptor=None):
     return _build_rdms(rdm, dataset, Correlation(), descriptor, desc)
 
 
-def calc_rdm_mahalanobis(dataset, descriptor=None, noise=None, remove_mean: bool = False):
+def calc_rdm_mahalanobis(
+        dataset: DatasetBase,
+        descriptor: str | None = None,
+        noise=None,
+        remove_mean: bool = False,
+) -> RDMs:
     """
     calculates an RDM from an input dataset using mahalanobis distance
     If multiple instances of the same condition are found in the dataset
     they are averaged.
 
     Args:
-        dataset (rsatoolbox.data.dataset.DatasetBase):
+        dataset:
             The dataset the RDM is computed from
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
             defaults to one row/column per row in the dataset
         noise (numpy.ndarray):
             dataset.n_channel x dataset.n_channel
             precision matrix used to calculate the RDM
             default: identity matrix, i.e. euclidean distance
-        remove_mean (bool):
+        remove_mean:
             whether the mean of each pattern shall be removed
             before calculating distances.
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     if noise is None:
@@ -396,8 +408,13 @@ def calc_rdm_mahalanobis(dataset, descriptor=None, noise=None, remove_mean: bool
     )
 
 
-def calc_rdm_crossnobis(dataset, descriptor, noise=None,
-                        cv_descriptor=None, remove_mean: bool = False):
+def calc_rdm_crossnobis(
+        dataset,
+        descriptor,
+        noise=None,
+        cv_descriptor: str | None = None,
+        remove_mean: bool = False,
+) -> RDMs:
     """
     calculates an RDM from an input dataset using Cross-nobis distance
     This performs leave one out crossvalidation over the cv_descriptor.
@@ -428,14 +445,14 @@ def calc_rdm_crossnobis(dataset, descriptor, noise=None,
             dataset.n_channel x dataset.n_channel
             precision matrix used to calculate the RDM
             default: identity matrix, i.e. euclidean distance
-        cv_descriptor (String):
+        cv_descriptor:
             obs_descriptor which determines the cross-validation folds
-        remove_mean (bool):
+        remove_mean:
             whether the mean of each pattern shall be removed
             before calculating distances.
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     noise = _check_noise(noise, dataset.n_channel)
@@ -500,8 +517,12 @@ def calc_rdm_crossnobis(dataset, descriptor, noise=None,
     )
 
 
-def calc_rdm_poisson(dataset, descriptor=None, prior_lambda=1.0,
-                     prior_weight=0.1):
+def calc_rdm_poisson(
+        dataset: DatasetBase,
+        descriptor: str | None = None,
+        prior_lambda: float = 1.0,
+        prior_weight: float = 0.1,
+) -> RDMs:
     """
     calculates an RDM from an input dataset using the symmetrized
     KL-divergence assuming a poisson distribution.
@@ -509,14 +530,14 @@ def calc_rdm_poisson(dataset, descriptor=None, prior_lambda=1.0,
     they are averaged.
 
     Args:
-        dataset (rsatoolbox.data.DatasetBase):
+        dataset:
             The dataset the RDM is computed from
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
             defaults to one row/column per row in the dataset
-        prior_lambda (float):
+        prior_lambda:
             mean of the prior
-        prior_weight (float):
+        prior_weight:
             weight of the prior relative to one observation
 
     Returns:
@@ -534,8 +555,14 @@ def calc_rdm_poisson(dataset, descriptor=None, prior_lambda=1.0,
     return _build_rdms(rdm, dataset, Poisson(prior_lambda, prior_weight), descriptor, desc)
 
 
-def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
-                        prior_weight=0.1, cv_descriptor=None):
+def calc_rdm_poisson_cv(
+        dataset,
+
+        descriptor: str | None = None,
+        prior_lambda: float = 1.0,
+        prior_weight: float = 0.1,
+        cv_descriptor: str | None = None,
+) -> RDMs:
     """
     calculates an RDM from an input dataset using the crossvalidated
     symmetrized KL-divergence assuming a poisson distribution
@@ -551,14 +578,14 @@ def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
     Args:
         dataset (rsatoolbox.data.DatasetBase):
             The dataset the RDM is computed from
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
             defaults to one row/column per row in the dataset
-        prior_lambda (float):
+        prior_lambda:
             mean of the prior
-        prior_weight (float):
+        prior_weight:
             weight of the prior relative to one observation
-        cv_descriptor (str): The descriptor that indicates the folds
+        cv_descriptor: The descriptor that indicates the folds
             to use for crossvalidation
 
     Returns:
@@ -599,14 +626,14 @@ def calc_rdm_poisson_cv(dataset, descriptor=None, prior_lambda=1.0,
                        descriptor, cv=cv_descriptor)
 
 
-def _calc_rdm_crossnobis_single(meas1, meas2, noise) -> NDArray:
+def _calc_rdm_crossnobis_single(meas1: NDArray, meas2: NDArray, noise: NDArray) -> NDArray:
     kernel = meas1 @ noise @ meas2.T
     rdm = np.expand_dims(np.diag(kernel), 0) + \
         np.expand_dims(np.diag(kernel), 1) - kernel - kernel.T
     return _extract_triu_(rdm) / meas1.shape[1]
 
 
-def _gen_default_cv_descriptor(dataset, descriptor) -> np.ndarray:
+def _gen_default_cv_descriptor(dataset: DatasetBase, descriptor: str) -> NDArray:
     """ generates a default cv_descriptor for crossnobis
     This assumes that the first occurence each descriptor value forms the
     first group, the second occurence forms the second group, etc.
@@ -626,9 +653,9 @@ def _gen_default_cv_descriptor(dataset, descriptor) -> np.ndarray:
 
 def _parse_input(
             dataset: DatasetBase,
-            descriptor: Optional[str],
+            descriptor: str | None,
             remove_mean: bool = False
-        ) -> Tuple[np.ndarray, Optional[np.ndarray]]:
+        ) -> tuple[NDArray, NDArray | None]:
     if descriptor is None:
         measurements = dataset.measurements
         desc = None
@@ -639,7 +666,7 @@ def _parse_input(
     return measurements, desc
 
 
-def _check_noise(noise, n_channel):
+def _check_noise(noise, n_channel: int):
     """
     checks that a noise pattern is a matrix with correct dimension
     n_channel x n_channel

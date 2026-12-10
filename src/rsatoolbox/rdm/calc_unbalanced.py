@@ -1,13 +1,10 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Calculation of RDMs from unbalanced datasets, i.e. datasets with different
 channels or numbers of measurements per dissimilarity
-
-@author: heiko
 """
 from __future__ import annotations
-from typing import TYPE_CHECKING, Tuple, Union, List
+from typing import TYPE_CHECKING
 from collections.abc import Iterable
 from copy import deepcopy
 import warnings
@@ -25,42 +22,50 @@ from rsatoolbox.cengine.similarity import calc_one, calc
 if TYPE_CHECKING:
     from rsatoolbox.data.base import DatasetBase
     from numpy.typing import NDArray
-    SingleOrMultiDataset = Union[DatasetBase, List[DatasetBase]]
+    SingleOrMultiDataset = DatasetBase | list[DatasetBase]
 
 
-def calc_rdm_unbalanced(dataset: SingleOrMultiDataset,
-                        method: Union[str, DissimilarityMeasure] = 'euclidean',
-                        descriptor=None, noise=None, cv_descriptor=None,
-                        prior_lambda=None, prior_weight=None,
-                        weighting='number', enforce_same=False,
-                        progress_bar=False) -> RDMs:
+
+def calc_rdm_unbalanced(
+        dataset: SingleOrMultiDataset,
+        method: str | DissimilarityMeasure = 'euclidean',
+        descriptor: str | None = None,
+        noise=None,
+        cv_descriptor: str | None = None,
+        prior_lambda: float | None = None,
+        prior_weight: float | None = None,
+        weighting: str = 'number',
+
+        enforce_same: bool = False,
+        progress_bar: bool = False,
+) -> RDMs:
     """
     calculate a RDM from an input dataset for unbalanced datasets.
 
     Args:
-        dataset (rsatoolbox.data.dataset.DatasetBase):
+        dataset:
             The dataset the RDM is computed from
-        method (String or DissimilarityMeasure):
+        method:
             the dissimilarity measure: its name (e.g. 'euclidean'), or
             Poisson(...) or PoissonCV(...) to set the priors
-        descriptor (String):
+        descriptor:
             obs_descriptor used to define the rows/columns of the RDM
         noise (numpy.ndarray):
             dataset.n_channel x dataset.n_channel
             precision matrix used to calculate the RDM
             used only for Mahalanobis and Crossnobis estimators
             defaults to an identity matrix, i.e. euclidean distance
-        cv_descriptor (String):
+        cv_descriptor:
             obs_descriptor that defines the crossvalidation folds
-        prior_lambda (float):
+        prior_lambda:
             deprecated, will be removed in rsatoolbox 1.1; use
             method=Poisson(prior_lambda=...) or PoissonCV(...)
-        prior_weight (float):
+        prior_weight:
             deprecated, will be removed in rsatoolbox 1.1; use
             method=Poisson(prior_weight=...) or PoissonCV(...)
 
     Returns:
-        rsatoolbox.rdm.rdms.RDMs: RDMs object with the one RDM
+        RDMs object with the one RDM
 
     """
     measure = _resolve_method(method, prior_lambda, prior_weight)
@@ -158,25 +163,30 @@ def calc_rdm_unbalanced(dataset: SingleOrMultiDataset,
     return rdm
 
 
-def calc_one_similarity(data_i: DatasetBase, data_j: DatasetBase,
-                        cv_desc_i: NDArray, cv_desc_j: NDArray,
-                        method='euclidean',
-                        noise=None, weighting='number',
-                        prior_lambda=1, prior_weight=0.1
-                        ) -> Tuple[NDArray, NDArray]:
+def calc_one_similarity(
+        data_i: DatasetBase,
+        data_j: DatasetBase,
+        cv_desc_i: NDArray,
+        cv_desc_j: NDArray,
+        method: str = 'euclidean',
+        noise: NDArray | None = None,
+        weighting: str = 'number',
+        prior_lambda: float = 1,
+        prior_weight: float = 0.1,
+) -> tuple[NDArray, NDArray]:
     """
     finds all pairs of vectors to be compared and calculates one distance
 
     Args:
-        data_i (rsatoolbox.data.DatasetBase):
+        data_i:
             dataset for condition i
-        data_j (rsatoolbox.data.DatasetBase):
+        data_j:
             dataset for condition j
-        cv_desc_i(numpy.ndarray):
+        cv_desc_i:
             crossvalidation descriptor for condition i
-        cv_desc_j(numpy.ndarray):
+        cv_desc_j:
             crossvalidation descriptor for condition j
-        method (string):
+        method:
             which dissimilarity to compute
         noise : numpy.ndarray (n_channels x n_channels), optional
             the covariance or precision matrix over channels
@@ -223,10 +233,10 @@ def ensure_double(a: NDArray) -> NDArray[np.float64]:
     If it is an integer, a converted copy will be made.
 
     Args:
-        a (NDArray): Numeric numpy array
+        a: Numeric numpy array
 
     Returns:
-        NDArray[np.float64]: The float64 version of the array
+        The float64 version of the array
     """
     return np.require(a, dtype=np.float64, requirements=['C_CONTIGUOUS'])
 
@@ -238,6 +248,6 @@ def is_precision_matrix(noise) -> bool:
         noise: the noise argument passed by the user
 
     Returns:
-        bool: True if noise is one two-dimensional array
+        True if noise is one two-dimensional array
     """
     return isinstance(noise, np.ndarray) and noise.ndim == 2

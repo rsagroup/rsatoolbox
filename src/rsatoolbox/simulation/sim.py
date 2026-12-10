@@ -1,28 +1,31 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Functions for data simulation a specific RSA-model
 
     make_design: creates design and condition vectors for fMRI design
 
     make_dataset: creates a data set based on an RDM model
-
-@author: jdiedrichsen
 """
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 import scipy.stats as ss
 import scipy.linalg as sl
 from scipy.spatial.distance import squareform
 import rsatoolbox
+if TYPE_CHECKING:
+    from numpy.typing import NDArray
+    from rsatoolbox.data.dataset import Dataset
+    from rsatoolbox.model import Model
 
 
-def make_design(n_cond, n_part):
+def make_design(n_cond: int, n_part: int) -> tuple[NDArray, NDArray]:
     """
     Makes simple fMRI design with n_cond, each measures n_part times
 
     Args:
-        n_cond (int):          Number of conditions
-        n_part (int):          Number of partitions
+        n_cond: Number of conditions
+        n_part: Number of partitions
 
     Returns:
         Tuple (cond_vec, part_vec)
@@ -37,38 +40,48 @@ def make_design(n_cond, n_part):
     return (cond_vec, part_vec)
 
 
-def make_dataset(model, theta, cond_vec, n_channel=30, n_sim=1,
-                 signal=1, noise=1, signal_cov_channel=None,
-                 noise_cov_channel=None, noise_cov_trial=None,
-                 use_exact_signal=False, use_same_signal=False):
+def make_dataset(
+        model: Model,
+        theta,
+        cond_vec: NDArray,
+        n_channel: int = 30,
+        n_sim: int = 1,
+        signal: float = 1,
+        noise: float = 1,
+        signal_cov_channel: NDArray | None = None,
+        noise_cov_channel: NDArray | None = None,
+        noise_cov_trial: NDArray | None = None,
+        use_exact_signal: bool = False,
+        use_same_signal: bool = False,
+) -> list[Dataset]:
     """
     Simulates a fMRI-style data set
 
     Args:
-        model (rsatoolbox.Model):        the model from which to generate data
+        model: the model from which to generate data
         theta (numpy.ndarray):    vector of parameters (one dimensional)
-        cond_vec (numpy.ndarray): RSA-style model:
+        cond_vec: RSA-style model:
                                       vector of experimental conditions
                                   Encoding-style:
                                       design matrix (n_obs x n_cond)
-        n_channel (int):          Number of channels (default = 30)
-        n_sim (int):              Number of simulation with the same signal
+        n_channel: Number of channels (default = 30)
+        n_sim: Number of simulation with the same signal
                                       (default = 1)
-        signal (float):            Signal variance (multiplied by predicted G)
-        signal_cov_channel(numpy.ndarray):
+        signal: Signal variance (multiplied by predicted G)
+        signal_cov_channel:
             Covariance matrix of signal across channels
-        noise (float):
+        noise:
             Noise variance
-        noise_cov_channel(numpy.ndarray):
+        noise_cov_channel:
             Covariance matrix of noise (default = identity)
-        noise_cov_trial(numpy.ndarray):
+        noise_cov_trial:
             Covariance matrix of noise across trials
-        use_exact_signal (bool):  Makes the signal so that G is exactly as
+        use_exact_signal: Makes the signal so that G is exactly as
                                   specified (default: False)
-        use_same_signal (bool):   Uses the same signal for all simulation
+        use_same_signal: Uses the same signal for all simulation
                                   (default: False)
     Returns:
-        data (list):              List of rsatoolbox.Dataset with obs_descriptors
+        List of rsatoolbox.Dataset with obs_descriptors
     """
 
     # Get the model prediction and build second moment matrix
@@ -149,7 +162,12 @@ def make_dataset(model, theta, cond_vec, n_channel=30, n_sim=1,
     return dataset_list
 
 
-def make_signal(G, n_channel, make_exact=False, chol_channel=None):
+def make_signal(
+        G: NDArray,
+        n_channel: int,
+        make_exact: bool = False,
+        chol_channel: NDArray | None = None,
+) -> NDArray:
     """
     Generates signal exactly with a specified second-moment matrix (G)
 
@@ -159,14 +177,14 @@ def make_signal(G, n_channel, make_exact=False, chol_channel=None):
     number of dimensions.
 
     Args:
-        G(np.array)        : desired second moment matrix (ncond x ncond)
-        n_channel (int)    : Number of channels
-        make_exact (bool)  : enforce exact signal distances
+        G: desired second moment matrix (ncond x ncond)
+        n_channel: Number of channels
+        make_exact: enforce exact signal distances
                              (default: False)
         chol_channel: Cholensky decomposition of the signal covariance matrix
                              (default: None - makes signal i.i.d.)
     Returns:
-        np.array (n_cond x n_channel): random signal
+        random signal
 
     """
     # Generate the true patterns with exactly correct second moment matrix

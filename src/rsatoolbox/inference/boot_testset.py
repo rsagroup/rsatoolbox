@@ -1,33 +1,46 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 boostrap-testset evaluation methods
 variants of taking a bootstrap sample and taking the unsampled patterns as
 a testset
 """
 
+from __future__ import annotations
+from typing import TYPE_CHECKING
 import numpy as np
 from rsatoolbox.util.inference_util import input_check_model
 from .bootstrap import bootstrap_sample
 from .bootstrap import bootstrap_sample_rdm
 from .bootstrap import bootstrap_sample_pattern
 from .evaluate import crossval
+if TYPE_CHECKING:
+    from collections.abc import Callable
+    from numpy.typing import NDArray
+    from rsatoolbox.model import Model
+    from rsatoolbox.rdm import RDMs
 
 
-def bootstrap_testset(models, data, method='cosine', fitter=None, N=1000,
-                      pattern_descriptor=None, rdm_descriptor=None):
+def bootstrap_testset(
+        models: Model | list[Model],
+        data: RDMs,
+        method: str = 'cosine',
+        fitter: Callable | list[Callable] | None = None,
+        N: int = 1000,
+        pattern_descriptor: str | None = None,
+        rdm_descriptor: str | None = None,
+) -> tuple[NDArray, NDArray, NDArray]:
     """takes a bootstrap sample and evaluates on the rdms and patterns not
     sampled
     also returns the size of each test_set to allow later weighting
     or selection if this is desired.
 
     Args:
-        models(rsatoolbox.model.Model): Models to be evaluated
-        data(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function
-        pattern_descriptor(string): descriptor to group patterns
-        rdm_descriptor(string): descriptor to group rdms
+        models: Models to be evaluated
+        data: RDM data to use
+        method: comparison method to use
+        fitter: fitting function
+        pattern_descriptor: descriptor to group patterns
+        rdm_descriptor: descriptor to group rdms
 
     Returns:
         numpy.ndarray: vector of evaluations of length N
@@ -70,19 +83,25 @@ def bootstrap_testset(models, data, method='cosine', fitter=None, N=1000,
     return evaluations, n_rdm, n_pattern
 
 
-def bootstrap_testset_pattern(models, data, method='cosine', fitter=None,
-                              N=1000, pattern_descriptor=None):
+def bootstrap_testset_pattern(
+        models: Model | list[Model],
+        data: RDMs,
+        method: str = 'cosine',
+        fitter: Callable | list[Callable] | None = None,
+        N: int = 1000,
+        pattern_descriptor: str | None = None,
+) -> tuple[NDArray, NDArray]:
     """takes a bootstrap sample and evaluates on the patterns not
     sampled
     also returns the size of each test_set to allow later weighting
     or selection if this is desired.
 
     Args:
-        models(rsatoolbox.model.Model): Model to be evaluated
+        models: Model to be evaluated
         datat(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function for the model
-        pattern_descriptor(string): descriptor to group patterns
+        method: comparison method to use
+        fitter: fitting function for the model
+        pattern_descriptor: descriptor to group patterns
 
     Returns:
         numpy.ndarray: vector of evaluations of length
@@ -114,8 +133,14 @@ def bootstrap_testset_pattern(models, data, method='cosine', fitter=None,
     return evaluations, n_pattern
 
 
-def bootstrap_testset_rdm(models, data, method='cosine', fitter=None, N=1000,
-                          rdm_descriptor=None):
+def bootstrap_testset_rdm(
+        models: Model | list[Model],
+        data: RDMs,
+        method: str = 'cosine',
+        fitter: Callable | list[Callable] | None = None,
+        N: int = 1000,
+        rdm_descriptor: str | None = None,
+) -> tuple[NDArray, NDArray]:
     """takes a bootstrap sample and evaluates on the patterns not
     sampled
     also returns the size of each test_set to allow later weighting
@@ -124,8 +149,8 @@ def bootstrap_testset_rdm(models, data, method='cosine', fitter=None, N=1000,
     Args:
         model(rsatoolbox.model.Model): Model to be evaluated
         datat(rsatoolbox.rdm.RDMs): RDM data to use
-        method(string): comparison method to use
-        fitter(function): fitting function for the model
+        method: comparison method to use
+        fitter: fitting function for the model
         pattern_descriptor(string): descriptor to group patterns
 
     Returns:

@@ -1,5 +1,6 @@
+"""Read MNE epochs (FIF files) into a TemporalDataset"""
 from __future__ import annotations
-from typing import Optional, Dict, TYPE_CHECKING
+from typing import TYPE_CHECKING
 from os.path import basename
 from rsatoolbox.data.dataset import TemporalDataset
 if TYPE_CHECKING:
@@ -10,10 +11,10 @@ def read_epochs(fpath: str) -> TemporalDataset:
     """Create TemporalDataset from epochs in mne FIF file
 
     Args:
-        fpath (str): Full path to epochs file
+        fpath: Full path to epochs file
 
     Returns:
-        TemporalDataset: dataset with epochs
+        dataset with epochs
     """
     # pylint: disable-next=import-outside-toplevel
     from mne import read_epochs as mne_read_epochs
@@ -25,7 +26,7 @@ def read_epochs(fpath: str) -> TemporalDataset:
 
 def dataset_from_epochs(
             epochs: EpochsFIF,
-            descriptors: Optional[Dict] = None
+            descriptors: dict | None = None
         ) -> TemporalDataset:
     """Create TemporalDataset from MNE epochs object
 
@@ -33,7 +34,7 @@ def dataset_from_epochs(
         fpath (str): Full path to epochs file
 
     Returns:
-        TemporalDataset: dataset with epochs
+        dataset with epochs
     """
     descriptors = descriptors or dict()
     return TemporalDataset(
@@ -45,14 +46,14 @@ def dataset_from_epochs(
     )
 
 
-def descriptors_from_bids_filename(fname: str) -> Dict[str, str]:
+def descriptors_from_bids_filename(fname: str) -> dict[str, str]:
     """parse a filename for BIDS-style entities
 
     Args:
-        fname (str): filename
+        fname: filename
 
     Returns:
-        Dict[str, str]: sub, run or task descriptors
+        sub, run or task descriptors
     """
     descs = dict()
     for dname in ['sub', 'run', 'task']:

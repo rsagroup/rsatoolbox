@@ -3,7 +3,7 @@ saving to and reading from HDF5 files
 """
 
 from __future__ import annotations
-from typing import Union, Dict, List, IO
+from typing import IO
 import os
 from collections.abc import Iterable
 
@@ -15,13 +15,13 @@ from h5py import File, Group, Empty
 import numpy as np
 
 
-def write_dict_hdf5(fhandle: Union[str, IO], dictionary: Dict) -> None:
+def write_dict_hdf5(fhandle: str | IO, dictionary: dict) -> None:
     """writes a nested dictionary containing strings & arrays as data into
     a hdf5 file
 
     Args:
         file: a filename or opened writable file
-        dictionary(dict): the dict to be saved
+        dictionary: the dict to be saved
 
     """
     if isinstance(fhandle, str):
@@ -32,7 +32,7 @@ def write_dict_hdf5(fhandle: Union[str, IO], dictionary: Dict) -> None:
     _write_to_group(file, dictionary)
 
 
-def _write_to_group(group: Group, dictionary: Dict) -> None:
+def _write_to_group(group: Group, dictionary: dict) -> None:
     """writes a dictionary to a hdf5 group, which can recurse"""
     for key in dictionary.keys():
         value = dictionary[key]
@@ -59,7 +59,7 @@ def _write_to_group(group: Group, dictionary: Dict) -> None:
             group[key] = value
 
 
-def _write_list(group: Group, key: str, value: List) -> None:
+def _write_list(group: Group, key: str, value: list) -> None:
     """
     writes a list to a hdf5 file. First tries conversion to np.array.
     If this fails the list is converted to a dict with integer keys.
@@ -88,7 +88,7 @@ def _write_list(group: Group, key: str, value: List) -> None:
             l_group[str(i)] = v
 
 
-def read_dict_hdf5(fhandle: Union[str, IO]) -> Dict:
+def read_dict_hdf5(fhandle: str | IO) -> dict:
     """writes a nested dictionary containing strings & arrays as data into
     a hdf5 file
 
@@ -96,14 +96,14 @@ def read_dict_hdf5(fhandle: Union[str, IO]) -> Dict:
         file: a filename or opened readable file
 
     Returns:
-        dictionary(dict): the loaded dict
+        the loaded dict
 
     """
     file = File(fhandle, "r")
     return _read_group(file)
 
 
-def _read_group(group: Group) -> Dict:
+def _read_group(group: Group) -> dict:
     """reads a group from a hdf5 file into a dict, which allows recursion"""
     dictionary = {}
     for key in group.keys():

@@ -5,7 +5,7 @@ from glob import glob
 import json
 import os
 from os.path import join, isdir, relpath, normpath, basename
-from typing import TYPE_CHECKING, List, Optional, Dict, Any
+from typing import TYPE_CHECKING, Any
 from rsatoolbox.io.optional import import_nibabel
 import pandas
 if TYPE_CHECKING:
@@ -14,16 +14,21 @@ if TYPE_CHECKING:
 
 
 class BidsFile:
+    """A file in a BIDS layout
 
-    _meta: Optional[BidsJsonFile]
-    sub: Optional[str]
-    ses: Optional[str]
-    run: Optional[str]
-    task: Optional[str]
-    space: Optional[str]
-    modality: Optional[str]
-    derivative: Optional[str]
-    desc: Optional[str]
+    The BIDS entities (``sub``, ``ses``, ``task``, ``run``, ``space``, ``desc``), ``suffix``, ``ext`` and the
+    derivative name are parsed from its path, relative to the layout's root.
+    """
+
+    _meta: BidsJsonFile | None
+    sub: str | None
+    ses: str | None
+    run: str | None
+    task: str | None
+    space: str | None
+    modality: str | None
+    derivative: str | None
+    desc: str | None
     suffix: str
     ext: str
 
@@ -33,7 +38,7 @@ class BidsFile:
         self._meta = None
         self._deconstruct()
 
-    def _deconstruct(self):
+    def _deconstruct(self) -> None:
         parts = normpath(self.relpath).split(os.sep)
         fname = basename(self.relpath)
         if parts[0] == 'derivatives':
@@ -56,7 +61,7 @@ class BidsFile:
         self.suffix = suffix_ext.split('.')[0]
         self.ext = '.'.join(suffix_ext.split('.')[1:])
 
-    def _findEntity(self, entity: str, in_fname: str) -> Optional[str]:
+    def _findEntity(self, entity: str, in_fname: str) -> str | None:
         in_fname.split('_')
         for ent_seg in in_fname.split('_'):
             if ent_seg.startswith(f'{entity}-'):
@@ -64,18 +69,22 @@ class BidsFile:
 
     @property
     def fpath(self) -> str:
+        """Absolute path of the file"""
         return self.layout.abs_path(self)
 
-    def get_meta(self) -> Dict[str, Any]:
+    def get_meta(self) -> dict[str, Any]:
+        """Metadata from the JSON sidecar with the same name"""
         if self._meta is None:
             self._meta = self.layout.find_meta_for(self)
         return self._meta.get_data()
 
     def get_table_sibling(self, desc: str, suffix: str) -> BidsTableFile:
+        """The ``.tsv`` table next to this file with the given ``desc`` and ``suffix``, and no ``space``"""
         return self.layout.find_table_sibling_of(self, desc, suffix)
 
 
 class BidsTableFile(BidsFile):
+    """A tab-separated (``.tsv``) BIDS table"""
 
     def get_frame(self) -> DataFrame:
         return pandas.read_csv(self.fpath, sep='\t')
@@ -83,13 +92,14 @@ class BidsTableFile(BidsFile):
 
 class BidsJsonFile(BidsFile):
 
-    _data: Optional[Dict]
+    _data: dict | None
 
     def __init__(self, relpath: str, layout: BidsLayout) -> None:
         super().__init__(relpath, layout)
         self._data = None
 
-    def get_data(self) -> Dict:
+    def get_data(self) -> dict:
+        """The file's contents, read once and then cached"""
         if self._data is None:
             with open(self.fpath) as fhandle:
                 self._data = json.load(fhandle)
@@ -97,39 +107,56 @@ class BidsJsonFile(BidsFile):
 
 
 class BidsMriFile(BidsFile):
+    """An MRI image file, read with nibabel"""
 
     def __init__(self, relpath: str, layout: BidsLayout, nibabel) -> None:
         self.nibabel = nibabel
         super().__init__(relpath, layout)
 
     def get_data(self) -> NDArray:
+        """Image data as a float array"""
         return self.nibabel.load(self.fpath).get_fdata()
 
     def get_events(self) -> DataFrame:
+        """Events table of the run, from the raw data
+
+        For a derivative file, this is the ``events.tsv`` of the raw run it was made from.
+        """
         return self.layout.find_events_for(self).get_frame()
 
     def get_mri_sibling(self, desc: str, suffix: str) -> BidsMriFile:
+        """The image next to this file with the given ``desc`` and ``suffix``"""
         return self.layout.find_mri_sibling_of(self, desc, suffix)
 
     def get_key(self) -> BidsTableFile:
+        """Table of this file's labels
+
+        Read from ``desc-<desc>_<suffix>.tsv`` at the top of the derivative folder.
+        """
         return self.layout.find_table_key_for(self)
 
 
 class BidsLayout:
+    """A BIDS dataset folder: finds files and the files that belong with them
+
+    Args:
+        path: Root folder of the dataset.
+        nibabel: Module used to read images. Defaults to nibabel, imported when first needed.
+    """
 
     _path: str
-    _nibabel: Optional[Any]
+    _nibabel: Any | None
 
-    def __init__(self, path: str, nibabel: Optional[Any] = None):
+    def __init__(self, path: str, nibabel: Any | None = None):
         self._path = path
         self._nibabel = nibabel
 
     def abs_path(self, file: BidsFile) -> str:
         return join(self._path, file.relpath)
 
-    def _replace(self, base: BidsFile, replace_entities: Dict) -> str:
+    def _replace(self, base: BidsFile, replace_entities: dict) -> str:
 
-        def replace_or_inherit(base: BidsFile, entity: str) -> Optional[str]:
+        def replace_or_inherit(base: BidsFile, entity: str) -> str | None:
             if entity in replace_entities:
                 return replace_entities[entity]
             return getattr(base, entity)
@@ -204,8 +231,20 @@ class BidsLayout:
                 self,
                 derivative: str,
                 desc: str,
-                tasks: Optional[List[str]] = None
-            ) -> List[BidsMriFile]:
+                tasks: list[str] | None = None
+            ) -> list[BidsMriFile]:
+        """Image files of a derivative whose name contains ``desc-<desc>``
+
+        JSON sidecars are left out.
+
+        Args:
+            derivative: Name of the folder under ``derivatives``, e.g. ``fmriprep``.
+            desc: Value of the ``desc`` entity, e.g. ``preproc_bold``.
+            tasks: Keep only files of these tasks. Defaults to all tasks.
+
+        Raises:
+            ValueError: If the derivative folder doesn't exist.
+        """
         deriv_dir = join(self._path, 'derivatives', derivative)
         if not isdir(deriv_dir):
             raise ValueError(f'Derivative directory not found: {deriv_dir}')

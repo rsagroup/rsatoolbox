@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
 Collection of helper methods for data module
-
-@author: baihan
 """
-
+from __future__ import annotations
 from collections.abc import Iterable
+from typing import TYPE_CHECKING
 import numpy as np
+if TYPE_CHECKING:
+    from numpy.typing import ArrayLike, NDArray
 
 
-def extract_dict(dictionary, indices):
+def extract_dict(dictionary: dict, indices) -> dict:
     """extract key-value pairs with values given indexes.
     """
     extracted_dictionary = dictionary.copy()
@@ -22,7 +22,7 @@ def extract_dict(dictionary, indices):
     return extracted_dictionary
 
 
-def get_unique_unsorted(array):
+def get_unique_unsorted(array: ArrayLike) -> NDArray:
     """return a unique unsorted list
     """
     u, indices = np.unique(array, return_index=True)
@@ -30,7 +30,7 @@ def get_unique_unsorted(array):
     return u[temp]
 
 
-def get_unique_inverse(array):
+def get_unique_inverse(array: ArrayLike) -> tuple[NDArray, NDArray]:
     """return a unique list in original order + inverse index to get
     which entries correspond to which unique value
     """
