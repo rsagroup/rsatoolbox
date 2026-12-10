@@ -5,8 +5,6 @@ Computes and projects data onto a subspace defined by a set of components.
 RDMs can then be visualized in that subspace.
 
 See demo_component_projection.ipynb
-
-@author: snormanhaignere
 """
 
 from __future__ import annotations

@@ -1,8 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """Collection of helper methods for rdm module
-
-@author: baihan
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING
@@ -175,8 +173,6 @@ def category_condition_idxs(
         categories (Dict[str, List[int]]):
             A dictionary mapping the strings in `category_names` to lists of
             integer indices of categories within the RDMs.
-
-    @author: caiw
     """
     _msg_arg_category_selector = (
         "Argument category_selector must be a string specifying a "

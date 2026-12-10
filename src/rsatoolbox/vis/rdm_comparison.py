@@ -2,8 +2,6 @@
 # -*- coding: utf-8 -*-
 """
 Created on 2020-09-17
-
-@author: caiw
 """
 
 

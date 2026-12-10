@@ -2,8 +2,6 @@
 # -*- coding: utf-8 -*-
 """
 Definition of RSA Dataset class and TemporalDataset
-
-@author: baihan, jdiedrichsen, bpeters, adkipnis
 """
 
 from __future__ import annotations

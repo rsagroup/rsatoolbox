@@ -2,8 +2,6 @@
 # -*- coding: utf-8 -*-
 """
 Collection of helper methods for data module
-
-@author: baihan
 """
 from __future__ import annotations
 from collections.abc import Iterable

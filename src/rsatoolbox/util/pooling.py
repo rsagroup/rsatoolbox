@@ -2,8 +2,6 @@
 # -*- coding: utf-8 -*-
 """
 Created on Tue Oct 20 23:58:28 2020
-
-@author: heiko
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING

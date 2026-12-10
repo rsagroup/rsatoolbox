@@ -5,8 +5,6 @@ Descriptor handling.
 Note: descriptor is assumed to be a list, to accommodate objects that don't fit well into strings,
 such as arrays of varying sizes.
 Some of these methods may convert numpy-array descriptors to list-types.
-
-@author: adkipnis
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING

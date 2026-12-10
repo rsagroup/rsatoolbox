@@ -6,8 +6,6 @@ Functions for data simulation a specific RSA-model
     make_design: creates design and condition vectors for fMRI design
 
     make_dataset: creates a data set based on an RDM model
-
-@author: jdiedrichsen
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING

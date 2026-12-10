@@ -4,8 +4,6 @@
 
 + Weighted_MDS:       an MDS class that incorporates weighting
 
-@author: baihan
-
 Notice:
 
 The functions of MDS in this module are modified from

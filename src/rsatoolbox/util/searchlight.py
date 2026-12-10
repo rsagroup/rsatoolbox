@@ -3,8 +3,6 @@
 """
 This code was initially inspired by the following :
 https://github.com/machow/pysearchlight
-
-@author: Daniel Lindh
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING

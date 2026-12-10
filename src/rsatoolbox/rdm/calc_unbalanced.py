@@ -3,8 +3,6 @@
 """
 Calculation of RDMs from unbalanced datasets, i.e. datasets with different
 channels or numbers of measurements per dissimilarity
-
-@author: heiko
 """
 from __future__ import annotations
 from typing import TYPE_CHECKING
