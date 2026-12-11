@@ -98,7 +98,7 @@ def _set_pattern_descriptors(
             else:
                 rms.pattern_descriptors[dname] = avg_dvals
     else:
-        rms.pattern_descriptors = deepcopy(ds.obs_descriptors)
+        rms.pattern_descriptors.update(deepcopy(ds.obs_descriptors))
 
 
 def _averaging_occurred(
