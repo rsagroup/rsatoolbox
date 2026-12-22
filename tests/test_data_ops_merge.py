@@ -7,6 +7,46 @@ from numpy.testing import assert_array_equal
 
 class MergeTests(TestCase):
 
+    def test_merge_datasets_empty(self):
+        """An empty input produces a dataset with no observations or channels."""
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.ops import merge_datasets
+        with self.assertWarnsRegex(UserWarning, 'Received empty list'):
+            merged = merge_datasets([])
+        self.assertIsInstance(merged, Dataset)
+        self.assertEqual(merged.measurements.shape, (0, 0))
+
+    def test_merge_datasets_sequence_descriptors(self):
+        """Keep shared sequences and repeat varying ones whole per observation."""
+        import numpy
+
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.ops import merge_datasets
+        ds1 = Dataset(
+            measurements=numpy.zeros((2, 1)),
+            descriptors={
+                'axes': numpy.array([1, 2]),
+                'labels': ['a', 'b'],
+                'position': numpy.array([0, 1])
+            }
+        )
+        ds2 = Dataset(
+            measurements=numpy.zeros((1, 1)),
+            descriptors={
+                'axes': numpy.array([1, 2]),
+                'labels': ['c'],
+                'position': numpy.array([2, 3])
+            }
+        )
+        merged = merge_datasets([ds1, ds2])
+        assert_array_equal(merged.descriptors['axes'], [1, 2])
+        self.assertNotIn('labels', merged.descriptors)
+        self.assertEqual(list(merged.obs_descriptors['labels']),
+                         [['a', 'b'], ['a', 'b'], ['c']])
+        positions = merged.obs_descriptors['position']
+        self.assertEqual(positions.shape, (3,))
+        assert_array_equal(numpy.stack(positions), [[0, 1], [0, 1], [2, 3]])
+
     def test_merge_datasets_standard(self):
         """Merge two standard datasets
         """
