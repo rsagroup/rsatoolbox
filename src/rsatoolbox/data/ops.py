@@ -8,7 +8,7 @@ try:
     from typing import Literal  # pylint: disable=ungrouped-imports
 except ImportError:
     from typing_extensions import Literal
-from numpy import concatenate, repeat
+from numpy import array_equal, concatenate, empty, isscalar, repeat
 import rsatoolbox
 if TYPE_CHECKING:
     DESC_LEVEL = Literal['obs', 'set']
@@ -46,7 +46,7 @@ def merge_datasets(
     """
     if len(sets) == 0:
         warn('[merge_datasets] Received empty list, returning empty Dataset')
-        return rsatoolbox.data.dataset.Dataset(measurements=[])
+        return rsatoolbox.data.dataset.Dataset(measurements=empty((0, 0)))
     if len({type(s) for s in sets}) > 1:
         raise ValueError('All datasets must be of the same type')
     ds0 = sets[0]
@@ -58,15 +58,17 @@ def merge_datasets(
         obs_descs[k] = concatenate([ds.obs_descriptors[k] for ds in sets])
     dat_decs = dict()
     for k in _shared_descriptors(sets):
-        if len({s.descriptors[k] for s in sets}) == 1:
+        values = [ds.descriptors[k] for ds in sets]
+        if all(array_equal(value, values[0]) for value in values[1:]):
             # descriptor always has the same value
-            dat_decs[k] = ds0.descriptors[k]
+            dat_decs[k] = values[0]
         else:
-            # descriptor varies across subsets, so repeat it by observation
-            obs_descs[k] = repeat(
-                [ds.descriptors[k] for ds in sets],
-                [ds.n_obs for ds in sets]
-            )
+            if not all(isscalar(value) for value in values):
+                # Keep each sequence in one slot so repeat cannot flatten it.
+                objects = empty(len(values), dtype=object)
+                objects[:] = values
+                values = objects
+            obs_descs[k] = repeat(values, [ds.n_obs for ds in sets])
     # order is important as long as TemporalDataset inherits from Dataset
     if isinstance(ds0, rsatoolbox.data.dataset.TemporalDataset):
         return rsatoolbox.data.dataset.TemporalDataset(
