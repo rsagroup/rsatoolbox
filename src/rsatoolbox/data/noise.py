@@ -8,6 +8,7 @@ either the residuals (temporal based precision matrix) or of the measurements
 from __future__ import annotations
 from collections.abc import Iterable
 from typing import TYPE_CHECKING
+import warnings
 import numpy as np
 from rsatoolbox.data.computations import average_dataset_by
 from rsatoolbox.util.data_utils import get_unique_inverse
@@ -379,7 +380,10 @@ def cov_from_unbalanced(
     """
     Estimates a covariance matrix from an unbalanced dataset, i.e. from a
     dataset that contains different numbers of samples for different
-    stimuli.
+    stimuli. Conditions with only a single observation have zero residual
+    degrees of freedom, trigger a ``UserWarning``, and are excluded from the
+    estimate (raising ``ValueError`` if all conditions have a single
+    observation).
 
     Args:
         dataset:
@@ -414,12 +418,27 @@ def cov_from_unbalanced(
         assert obs_desc in dataset.obs_descriptors.keys(), \
             "obs_desc not contained in the dataset's obs_descriptors"
         matrix = dataset.measurements.copy()
-        means, values, _ = average_dataset_by(dataset, obs_desc)
+        means, values, n_obs = average_dataset_by(dataset, obs_desc)
         values, inverse = get_unique_inverse(dataset.obs_descriptors[obs_desc])
         matrix -= means[inverse]
         # calculate sample covariance matrix s
         if dof is None:
             dof = matrix.shape[0] - len(values)
+        single_cond = n_obs == 1
+        if np.any(single_cond):
+            if np.all(single_cond):
+                raise ValueError(
+                    f"Cannot estimate noise covariance: all conditions in "
+                    f"'{obs_desc}' have only a single observation."
+                )
+            n_single = int(np.sum(single_cond))
+            warnings.warn(
+                f"{n_single} condition(s) in '{obs_desc}' have only a single "
+                f"observation and are excluded from covariance estimation.",
+                UserWarning,
+                stacklevel=2,
+            )
+            matrix = matrix[n_obs[inverse] > 1]
         cov_mat = _estimate_covariance(matrix, dof, method)
     return cov_mat
 
