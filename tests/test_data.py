@@ -651,6 +651,72 @@ class TestNoiseComputations(unittest.TestCase):
         # Var(r) = 1/8 and r^2 = 1/4, so lambda = Var(r) / r^2 = 1/2
         assert_allclose(cov, [[2, 1 / 2], [1 / 2, 2]])
 
+    def test_cov_from_unbalanced_single_obs_shrinkage_analytical(self):
+        """Single-observation conditions are warned and excluded so their zero
+        residual rows do not bias shrinkage_diag estimation."""
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import cov_from_unbalanced
+        agree = [[1, 1], [-1, -1]]
+        disagree = [[1, -1], [-1, 1]]
+        extra = [[10, -5], [-3, 7], [4, 2], [-8, -1]]
+        dataset = Dataset(
+            np.array(agree * 3 + disagree + extra, dtype=float),
+            obs_descriptors={'conds': np.concatenate([
+                np.repeat(np.arange(4), 2), np.arange(4, 8)
+            ])}
+        )
+        with self.assertWarns(UserWarning):
+            cov = cov_from_unbalanced(dataset, 'conds', method='shrinkage_diag')
+        assert_allclose(cov, [[2, 1 / 2], [1 / 2, 2]])
+
+    def test_cov_from_unbalanced_single_obs_matches_without_singletons(self):
+        """Appending single-observation conditions warns and yields the exact
+        same covariance and precision matrices as the dataset without them."""
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import cov_from_unbalanced, prec_from_unbalanced
+        counts = [3, 4, 2, 5, 3]
+        measurements = self.rng.normal(size=(sum(counts), 8))
+        conds = np.repeat(np.arange(len(counts)), counts)
+        extra = self.rng.normal(scale=10.0, size=(3, 8))
+        extra_conds = np.array([5, 6, 7])
+        ds_clean = Dataset(measurements, obs_descriptors={'conds': conds})
+        ds_single = Dataset(
+            np.vstack([measurements, extra]),
+            obs_descriptors={'conds': np.concatenate([conds, extra_conds])}
+        )
+        for method in ['full', 'diag', 'shrinkage_eye', 'shrinkage_diag']:
+            cov_clean = cov_from_unbalanced(ds_clean, 'conds', method=method)
+            with self.assertWarns(UserWarning):
+                cov_single = cov_from_unbalanced(ds_single, 'conds', method=method)
+            assert_allclose(cov_single, cov_clean)
+        prec_clean = prec_from_unbalanced(ds_clean, 'conds', method='shrinkage_diag')
+        with self.assertWarns(UserWarning):
+            prec_single = prec_from_unbalanced(
+                ds_single, 'conds', method='shrinkage_diag'
+            )
+        assert_allclose(prec_single, prec_clean)
+
+    def test_cov_from_unbalanced_all_single_obs_raises(self):
+        """Raise ValueError when every condition has only a single observation."""
+        from rsatoolbox.data.dataset import Dataset
+        from rsatoolbox.data.noise import cov_from_unbalanced
+        dataset = Dataset(
+            self.rng.normal(size=(5, 3)),
+            obs_descriptors={'conds': np.arange(5)}
+        )
+        with self.assertRaises(ValueError):
+            cov_from_unbalanced(dataset, 'conds')
+
+    def test_cov_from_unbalanced_no_warning_without_singletons(self):
+        """Emit no warning when every condition has at least two observations."""
+        import warnings
+
+        from rsatoolbox.data.noise import cov_from_unbalanced
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always")
+            cov_from_unbalanced(self.dataset, 'obs')
+        self.assertEqual(len(caught), 0)
+
 
 class TestSigmaK(unittest.TestCase):
     def setUp(self):
