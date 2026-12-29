@@ -301,6 +301,26 @@ class TestTemporalDataset(unittest.TestCase):
         self.assertEqual(binned_data.measurements[0, 0, 0], np.mean(
             measurements[0, 0, :3]))
 
+    def test_temporaldataset_bin_time_multiple_descriptors(self):
+        """Every numeric time descriptor is averaged within the bins, also when
+        there are as many bins as time points; other descriptors are dropped"""
+        data = rsd.TemporalDataset(
+            measurements=self.rng.random((2, 3, 6)),
+            time_descriptors={
+                'time': np.arange(6) * 10.0,
+                'sample': np.arange(6),
+                'phase': ['pre', 'pre', 'pre', 'post', 'post', 'post'],
+            })
+        by_time = data.bin_time('time', np.array([[0, 10, 20], [30, 40, 50]]))
+        assert_array_equal(by_time.time_descriptors['time'], [10, 40])
+        assert_array_equal(by_time.time_descriptors['sample'], [1, 4])
+        self.assertNotIn('phase', by_time.time_descriptors)
+        by_sample = data.bin_time('sample', np.array([[0, 1, 2], [3, 4, 5]]))
+        assert_array_equal(by_sample.time_descriptors['time'], [10, 40])
+        assert_array_equal(by_sample.measurements, by_time.measurements)
+        reordered = data.bin_time('sample', np.arange(6)[::-1, None])
+        assert_array_equal(reordered.time_descriptors['time'], [50, 40, 30, 20, 10, 0])
+
     def test_temporaldataset_subset_obs(self):
         measurements = np.zeros((10, 5, 15))
         des = {'session': 0, 'subj': 0}
@@ -814,6 +834,25 @@ class TestOESplit(unittest.TestCase):
         self.assertEqual(even_split.measurements.shape, (0, 3))
         self.assertEqual(even_split.descriptors, {'subj': 0})
         assert_array_equal(even_split.channel_descriptors['rois'], ['A', 'B', 'C'])
+
+    def test_odd_even_split_empty_half_temporal(self):
+        """The empty half of a TemporalDataset keeps its type, channels and
+        time points, also for the nested split"""
+        dataset = rsd.TemporalDataset(
+            measurements=self.rng.random((3, 2, 4)),
+            descriptors={'subj': 0},
+            obs_descriptors={'conds': np.array(['1', '2', '1']), 'runs': np.array([1, 1, 1])},
+            channel_descriptors={'rois': np.array(['A', 'B'])},
+            time_descriptors={'time': np.array([0, 10, 20, 30])},
+        )
+        for odd_split, even_split in (dataset.odd_even_split('runs'),
+                                      dataset.nested_odd_even_split('conds', 'runs')):
+            self.assertEqual(odd_split.n_obs, 3)
+            self.assertIsInstance(even_split, rsd.TemporalDataset)
+            self.assertEqual(even_split.measurements.shape, (0, 2, 4))
+            self.assertEqual(even_split.descriptors, {'subj': 0})
+            assert_array_equal(even_split.channel_descriptors['rois'], ['A', 'B'])
+            assert_array_equal(even_split.time_descriptors['time'], [0, 10, 20, 30])
 
     def test_odd_even_split_nested(self):
         measurements = self.rng.random((16, 10))
