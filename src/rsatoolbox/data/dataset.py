@@ -564,6 +564,13 @@ class TemporalDataset(Dataset):
             time_descriptors=deepcopy(self.time_descriptors)
         )
 
+    def _merge_obs_parts(self, parts: list) -> TemporalDataset:
+        if parts:
+            return merge_datasets(parts)
+        return TemporalDataset(self.measurements[:0], self.descriptors,
+                               subset_descriptor(self.obs_descriptors, []),
+                               self.channel_descriptors, self.time_descriptors)
+
     def split_obs(self, by: str):
         """ Returns a list TemporalDataset splited by obs
 
@@ -665,24 +672,28 @@ class TemporalDataset(Dataset):
         Returns:
             a single TemporalDataset object
                 Data is averaged within time-bins.
-                'time' descriptor is set to the average of the
-                binned time-points.
+                Numeric time descriptors are set to their average over the
+                binned time-points; other time descriptors are dropped.
         """
 
         time = self.time_descriptors[by]
         n_bins = len(bins)
 
         binned_measurements = np.zeros((self.n_obs, self.n_channel, n_bins))
-        binned_time = np.zeros(n_bins)
+        numeric_descriptors = {
+            key: np.asarray(values) for key, values in self.time_descriptors.items()
+            if np.issubdtype(np.asarray(values).dtype, np.number)}
+        binned_descriptors = {key: [] for key in numeric_descriptors}
 
         for t in range(n_bins):
             t_idx = np.isin(time, bins[t])
             binned_measurements[:, :, t] = np.mean(
                 self.measurements[:, :, t_idx], axis=2)
-            binned_time[t] = np.mean(time[t_idx])
+            for key, values in numeric_descriptors.items():
+                binned_descriptors[key].append(np.mean(values[t_idx], axis=0))
 
-        time_descriptors = self.time_descriptors.copy()
-        time_descriptors[by] = binned_time
+        time_descriptors: dict = {
+            key: np.array(values) for key, values in binned_descriptors.items()}
 
         # adding the bins as an additional descriptor currently
         # does not work because of check_descriptor_length which transforms
