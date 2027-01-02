@@ -873,7 +873,7 @@ class TemporalDataset(Dataset):
                          if val == v]
 
             measurements = np.concatenate((
-                measurements, self.measurements[:, :, selection].squeeze()),
+                measurements, self.measurements[:, :, selection].squeeze(axis=2)),
                 axis=0)
 
             for key in self.obs_descriptors:
