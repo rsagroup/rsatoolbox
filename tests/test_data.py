@@ -402,6 +402,23 @@ class TestTemporalDataset(unittest.TestCase):
         self.assertEqual(data.obs_descriptors['conds'][0], obs_des['conds'][0])
         self.assertEqual(data.obs_descriptors['conds'][1], obs_des['conds'][1])
 
+    def test_temporaldataset_time_as_observations_single_dimension(self):
+        tim_des = {'time': np.array([0, 100, 200])}
+        for n_obs, n_channel in ((4, 1), (1, 5), (1, 1)):
+            with self.subTest(n_obs=n_obs, n_channel=n_channel):
+                measurements = np.random.rand(n_obs, n_channel, 3)
+                data_temporal = rsd.TemporalDataset(
+                    measurements=measurements,
+                    obs_descriptors={'conds': np.arange(n_obs)},
+                    time_descriptors=tim_des)
+                data = data_temporal.time_as_observations('time')
+                np.testing.assert_array_equal(
+                    data.measurements,
+                    np.concatenate([measurements[:, :, t] for t in range(3)]))
+                np.testing.assert_array_equal(
+                    data.obs_descriptors['time'],
+                    np.repeat(tim_des['time'], n_obs))
+
     def test_temporaldataset_time_as_channels(self):
         from rsatoolbox.data.dataset import TemporalDataset
         measurements = np.zeros((3, 2, 4))  # 3 trials, 2 channels, 4 timepoints
