@@ -377,6 +377,16 @@ class TestTemporalDataset(unittest.TestCase):
         self.assertEqual(
             subset.time_descriptors['time'][-1], tim_des['time'][5])
 
+    def test_temporaldataset_time_as_observations_descriptor_types(self):
+        """Descriptor values keep their type (#345)"""
+        data_temporal = rsd.TemporalDataset(
+            np.zeros((3, 2, 4)),
+            obs_descriptors={'conds': np.array([1, 2, 3])},
+            time_descriptors={'time': np.arange(4)})
+        data = data_temporal.time_as_observations('time')
+        self.assertEqual(data.obs_descriptors['conds'].dtype.kind, 'i')
+        self.assertEqual(data.obs_descriptors['time'].dtype.kind, 'i')
+
     def test_temporaldataset_time_as_observations(self):
         measurements = np.zeros((10, 5, 15))
         des = {'session': 0, 'subj': 0}

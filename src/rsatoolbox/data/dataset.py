@@ -863,10 +863,10 @@ class TemporalDataset(Dataset):
         channel_descriptors = self.channel_descriptors.copy()
 
         measurements = np.empty([0, self.n_channel])
-        obs_descriptors = dict.fromkeys(self.obs_descriptors, [])
-
-        for key in self.time_descriptors:
-            obs_descriptors[key] = np.array([])
+        # start from empty slices to keep the type of the descriptor values
+        obs_descriptors = {
+            key: np.asarray(values)[:0]
+            for key, values in (self.obs_descriptors | self.time_descriptors).items()}
 
         for v in time:
             selection = [i for i, val in enumerate(self.time_descriptors[by])
